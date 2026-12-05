@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { computeProjectDigest } from '../src/fixer/snapshot.ts';
+import { enrichProjectOnlineViaCli } from '../src/specs/spec-cache.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const examplesDir = path.join(repoRoot, 'examples');
@@ -61,6 +62,33 @@ test('CLI doctor, audit, fix dry-run, run Case-04, and run Case-05B work without
   const run05b = JSON.parse(runCli(['run', path.join(examplesDir, '05b_unknown_part_offline'), '--audit', '--json']));
   assert.equal(run05b.counts.critical, 0);
   assert.ok(run05b.findings.some((f) => f.code === 'PART_SPEC_UNKNOWN'));
+});
+
+test('CLI --export-report before <project> does not swallow target path and enrichProjectOnlineViaCli populates otherProperty', async (t) => {
+  const tmpCopy = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-online-m2-'));
+  const defaultReportDir = path.join(repoRoot, 'circuitguard-reports', path.basename(tmpCopy));
+  t.after(() => {
+    fs.rmSync(tmpCopy, { recursive: true, force: true });
+    fs.rmSync(defaultReportDir, { recursive: true, force: true });
+    const parentReports = path.join(repoRoot, 'circuitguard-reports');
+    if (fs.existsSync(parentReports) && fs.readdirSync(parentReports).length === 0) {
+      fs.rmSync(parentReports, { recursive: true, force: true });
+    }
+  });
+  fs.cpSync(path.join(examplesDir, '04_clean_reference_board'), tmpCopy, { recursive: true });
+
+  // 1. --export-report before <project>
+  const auditOut = JSON.parse(runCli(['audit', '--export-report', tmpCopy, '--json']));
+  assert.equal(auditOut.counts.critical, 0);
+  assert.ok(auditOut.visualReport?.markdownPath && fs.existsSync(auditOut.visualReport.markdownPath));
+
+  // 2. Online LIB_Device enrichment populates nested otherProperty metadata
+  const onlineRes = await enrichProjectOnlineViaCli(tmpCopy, { saveToCache: true });
+  assert.ok(onlineRes.fetchedCount >= 10, `Expected >= 10 LCSC lookups, got ${onlineRes.fetchedCount}`);
+  assert.equal(onlineRes.cache.lcscMetadata['C15850']?.mpn, 'CL21A106KAYNNNE');
+  assert.equal(onlineRes.cache.lcscMetadata['C15850']?.packageName, '0805');
+  assert.equal(onlineRes.cache.lcscMetadata['C15850']?.partClass, 'Basic Part');
+  assert.equal(onlineRes.cache.lcscMetadata['C15850']?.ratedVoltageV, 25);
 });
 
 test('circuitguard-mcp JSONL stdio exposes all 12 tools and handles live tool calls', async () => {

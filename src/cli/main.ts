@@ -35,7 +35,6 @@ interface ParsedCliArgs {
 
 const VALUE_FLAGS = new Set([
   'out',
-  'export-report',
   'copy-to',
   'min-pwr-width',
   'max-decouple-mm',
@@ -51,6 +50,19 @@ const VALUE_FLAGS = new Set([
   'max-turns',
   'save-log',
 ]);
+
+function looksLikeEprj3Target(token: string): boolean {
+  if (token.toLowerCase().endsWith('.eprj3')) return true;
+  try {
+    const abs = path.resolve(token);
+    if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
+      return fs.readdirSync(abs).some((f) => f.toLowerCase().endsWith('.eprj3'));
+    }
+  } catch {
+    // ignore fs probe error
+  }
+  return false;
+}
 
 function parseCliArgs(argv: string[]): ParsedCliArgs {
   const positionals: string[] = [];
@@ -71,7 +83,21 @@ function parseCliArgs(argv: string[]): ParsedCliArgs {
       } else {
         const key = token.slice(2);
         const next = argv[i + 1];
-        if (VALUE_FLAGS.has(key) && next !== undefined && !next.startsWith('-')) {
+        if (key === 'export-report') {
+          const hasTargetElsewhere =
+            positionals.length >= 2 || argv.slice(i + 2).some((t) => !t.startsWith('-'));
+          if (
+            next !== undefined &&
+            !next.startsWith('-') &&
+            !looksLikeEprj3Target(next) &&
+            hasTargetElsewhere
+          ) {
+            flags[key] = next;
+            i++;
+          } else {
+            flags[key] = true;
+          }
+        } else if (VALUE_FLAGS.has(key) && next !== undefined && !next.startsWith('-')) {
           flags[key] = next;
           i++;
         } else {

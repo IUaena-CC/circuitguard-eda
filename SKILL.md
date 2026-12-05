@@ -44,6 +44,10 @@ circuitguard fix <projectDir> --apply    # snapshots, patches, 5-gate verifies, 
 # Unified single-command workflow:
 circuitguard run <projectDir> --audit --json
 circuitguard run <projectDir> --fix --copy-to ./fixed-copy --json
+
+# Multi-vendor LLM Tool-Calling Agent loop (supports 16 vendors + OpenRouter/SiliconFlow):
+circuitguard providers
+circuitguard agent <projectDir> --provider deepseek --fix --copy-to ./agent-out --json
 ```
 
 ## MCP Server Configuration (`circuitguard-mcp`)

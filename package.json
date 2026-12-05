@@ -16,7 +16,8 @@
     "verify-cases": "node scripts/verify-cases.mjs",
     "mcp": "node bin/circuitguard-mcp.mjs",
     "bench": "node benchmarks/run_multi_model_bench.mjs",
-    "bench:list": "node benchmarks/run_multi_model_bench.mjs --list"
+    "bench:list": "node benchmarks/run_multi_model_bench.mjs --list",
+    "preflight": "node scripts/preflight-check.mjs"
   },
   "engines": {
     "node": ">=22.0.0"

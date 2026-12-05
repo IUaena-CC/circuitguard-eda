@@ -114,7 +114,7 @@ flowchart TD
 
 针对专家评审中 **“使用同一作品版本和同一组测试样例验证不同厂商，实测通过越多兼容性加分越多”** 的规则，CircuitGuard 在架构设计上做出专门优化：
 
-1. **统一 OpenAI-Compatible Tool Calling + MCP 双接口**：通过标准 JSON Schema 暴露 12 个确定性硬件审查/修复原子工具（如 `inspect_project_hsg`、`query_lcsc_specs`、`run_electrical_audit`、`highlight_eda_markers`、`apply_sch_patch_tx`、`apply_pcb_rule_tx`、`verify_and_rollback`）。无论底层切换哪家模型，模型只需要做“推理判断 + 传参调用工具”，不直接手拼脆性脚本。
+1. **统一 OpenAI-Compatible Tool Calling + MCP 双接口**：通过标准 JSON Schema 暴露 12 个确定性硬件审查/修复原子工具（如 `inspect_project_hsg`、`query_lcsc_specs`、`extract_datasheet_constraints`、`run_electrical_audit`、`highlight_eda_markers`、`export_visual_audit_report`、`plan_auto_fixes`、`apply_atomic_autofix`、`verify_five_gates`、`diff_project_netlists`）。无论底层切换哪家模型，模型只需要做“推理判断 + 传参调用工具”，不直接手拼脆性脚本。
 2. **模型无关的结构化输出约束与容错重试**：对不支持严格 `response_format` 的模型自动降级为正则提取 + Schema 校验重试；提供统一 Runner 脚本 `npm run bench -- --providers all --cases all`，一键对同一套 5 个测试工程依次跑完所有模型并自动生成可复现实验日志与得分对比矩阵。
 3. **计划实测覆盖（≥ 10 家厂商）**：
    - 海外厂商：OpenAI（GPT 系列）、Anthropic（Claude 系列）、Google（Gemini 系列）

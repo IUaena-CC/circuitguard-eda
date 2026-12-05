@@ -15,6 +15,8 @@ export interface LcscDeviceMetadata {
   partClass?: string | null;
   value?: string | null;
   ratedVoltageV?: number | null;
+  voltageRatingRaw?: string | null;
+  datasheetUrl?: string | null;
   description?: string | null;
   deviceUuid?: string | null;
   libraryUuid?: string | null;
@@ -324,7 +326,16 @@ export async function enrichProjectOnlineViaCli(
     ),
   );
 
-  if (lcscIds.length === 0) {
+  const mpnFallbacks = Array.from(
+    new Set(
+      hsg.components
+        .filter((c) => !c.lcscPart && c.mpn && c.mpn.trim().length >= 3)
+        .map((c) => c.mpn!.trim())
+        .filter((mpn) => !/^(R|C|L)?\d+(?:R|K|M|uF|nF|pF)?$/i.test(mpn)),
+    ),
+  ).slice(0, 10);
+
+  if (lcscIds.length === 0 && mpnFallbacks.length === 0) {
     const cachePath = options.saveToCache ? saveSpecCache(hsg.projectDir, existingCache) : null;
     return { cache: existingCache, cachePath, fetchedCount: 0 };
   }
@@ -339,36 +350,81 @@ export async function enrichProjectOnlineViaCli(
   let fetchedCount = 0;
   try {
     const code = `
+const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('enr-' + Math.random(), ms, r));
+for (let i = 0; i < 30; i++) {
+  const cur = await eda.dmt_Project.getCurrentProjectInfo();
+  if (cur && cur.uuid) {
+    await eda.dmt_Project.waitForReady(cur.uuid, 30000);
+    break;
+  }
+  await sleep(500);
+}
+
+const mapDevice = (fallbackCid, item) => {
+  const prop = item.otherProperty && typeof item.otherProperty === 'object' ? item.otherProperty : {};
+  return {
+    lcscPart: String(prop['Supplier Part'] || item.supplierId || fallbackCid).toUpperCase(),
+    mpn: prop['Manufacturer Part'] || item.mpn || item.manufacturerPartNumber || item.name || null,
+    manufacturer: prop['Manufacturer'] || item.manufacturer || item.brand || null,
+    packageName: prop['Supplier Footprint'] || item.footprintName || item.package || null,
+    partClass: prop['JLCPCB Part Class'] || item.partClass || (item.isBasic ? 'Basic Part' : null),
+    value: prop['Value'] || prop['LCSC Part Name'] || item.value || null,
+    voltageRatingRaw: prop['Voltage Rating'] || prop['Voltage Rated'] || null,
+    datasheetUrl: prop['Datasheet'] || null,
+    description: item.description || prop['LCSC Part Name'] || item.title || null,
+    deviceUuid: item.uuid || null,
+    libraryUuid: item.libraryUuid || null,
+  };
+};
+
 const lcscIds = ${JSON.stringify(lcscIds)};
+const mpnFallbacks = ${JSON.stringify(mpnFallbacks)};
 const out = {};
+
 for (const cid of lcscIds) {
   try {
     const res = await eda.lib_Device.getByLcscIds(cid);
     const item = Array.isArray(res) ? res[0] : res;
     if (item && typeof item === 'object') {
-      out[cid] = {
-        lcscPart: cid,
-        mpn: item.mpn || item.manufacturerPartNumber || item.name || null,
-        manufacturer: item.manufacturer || item.brand || null,
-        packageName: item.footprintName || item.package || null,
-        partClass: item.partClass || (item.isBasic ? 'Basic' : null),
-        value: item.value || null,
-        description: item.description || item.title || null,
-        deviceUuid: item.uuid || null,
-        libraryUuid: item.libraryUuid || null,
-      };
+      out[cid] = mapDevice(cid, item);
     }
   } catch {
     // ignore offline/miss per part to keep non-hallucination fallback intact
   }
 }
+
+for (const mpn of mpnFallbacks) {
+  try {
+    const list = await eda.lib_Device.search(mpn, undefined, undefined, undefined, 3, 1);
+    const match = Array.isArray(list)
+      ? list.find((it) => {
+          const sid = String(it?.supplierId || '');
+          const name = String(it?.name || '');
+          return /^C\\d+$/i.test(sid) && name.toUpperCase().includes(mpn.toUpperCase());
+        })
+      : null;
+    if (match?.supplierId) {
+      const cid = String(match.supplierId).toUpperCase();
+      if (!out[cid]) {
+        const res = await eda.lib_Device.getByLcscIds(cid);
+        const item = Array.isArray(res) ? res[0] : res;
+        if (item && typeof item === 'object') {
+          out[cid] = mapDevice(cid, item);
+        }
+      }
+    }
+  } catch {
+    // ignore search miss/offline
+  }
+}
+
 return out;
 `;
     const inv = runner.invoke<Record<string, LcscDeviceMetadata>>(sessionId, code, options.timeoutMs ?? 90_000);
     if (inv.ok && inv.value) {
       for (const [cid, meta] of Object.entries(inv.value)) {
         const descText = `${meta.value ?? ''} ${meta.description ?? ''} ${meta.mpn ?? ''}`;
-        const parsedV = parseVoltageVolts(descText);
+        const parsedV = parseVoltageVolts(meta.voltageRatingRaw, descText);
         existingCache.lcscMetadata[cid.toUpperCase()] = {
           ...meta,
           lcscPart: cid.toUpperCase(),

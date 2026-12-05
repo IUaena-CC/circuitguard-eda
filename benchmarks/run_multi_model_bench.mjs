@@ -176,12 +176,21 @@ export function renderMultiModelMatrix(outDir) {
   }
 
   const verifiedVendors = Array.from(byVendor.values()).filter((r) => r.allPassed);
+  const uniqueCommits = Array.from(
+    new Set(verifiedVendors.map((r) => r.gitCommit).filter(Boolean)),
+  );
+  const versionConsistency =
+    uniqueCommits.length <= 1
+      ? `✅ 一致（提交 \`${uniqueCommits[0] ?? getGitSha()}\`）`
+      : `⚠️ 存在跨版本记录（${uniqueCommits.map((c) => `\`${c}\``).join(', ')}），封板前须统一重跑`;
+
   const lines = [
     '# CircuitGuard 多模型厂商横向实测矩阵（`A2` Multi-Vendor Benchmark）',
     '',
     '> **统计规则**：严格遵守赛事规范，使用**同一代码版本**与**同一组标准测试工程（`examples/01..05b`）**验证不同大模型厂商；仅真实实测通过且保留完整日志的厂商计入通过数量，同一厂商仅计 1 次。',
     '',
     `- **实测已通过厂商数**：**${verifiedVendors.length}** / 目标 **≥ 10 家**（当前代码内置 **${MODEL_VENDOR_PRESETS.length} 家**厂商协议适配）`,
+    `- **同版本一致性核验**：${versionConsistency}`,
     `- **最近更新时间**：${new Date().toISOString()}`,
     '',
     '## 一、实测通过与运行记录汇总',
@@ -343,11 +352,22 @@ async function runBench() {
       }
 
       const durationMs = Math.round(performance.now() - started);
+      const replaceBothSlashes = (str, needle, token) => {
+        if (!needle) return str;
+        const fwd = needle.replace(/\\/g, '/');
+        return str.split(needle).join(token).split(fwd).join(token);
+      };
       const sanitizeArgsForLog = (rawArgs) => {
         const out = {};
+        const sysTmp = os.tmpdir();
+        const homeDir = os.homedir();
         for (const [k, v] of Object.entries(rawArgs || {})) {
           if (typeof v === 'string') {
-            out[k] = v.split(tmpDir).join('<projectDir>').split(tmpDir.replace(/\\/g, '/')).join('<projectDir>');
+            let s = replaceBothSlashes(v, tmpDir, '<projectDir>');
+            s = replaceBothSlashes(s, repoRoot, '<repoRoot>');
+            s = replaceBothSlashes(s, sysTmp, '<tmpDir>');
+            s = replaceBothSlashes(s, homeDir, '<homeDir>');
+            out[k] = s;
           } else {
             out[k] = v;
           }

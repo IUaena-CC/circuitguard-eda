@@ -67,7 +67,7 @@ circuitguard-eda/
 │   ├── auditor/
 │   │   ├── ipc2221.ts              # IPC-2221 外层载流线宽计算公式
 │   │   ├── rail-inference.ts       # 电源轨电压传播、反馈分压与充电电流反推
-│   │   ├── auditor.ts              # 五大类 14 项确定性语义与 PCB 版图审查内核
+│   │   ├── auditor.ts              # 五大类 15 项确定性语义与 PCB 版图审查内核
 │   │   ├── types.ts
 │   │   └── index.ts
 │   ├── report/
@@ -127,8 +127,9 @@ npm run typecheck
 npm run verify:eprj3
 npm test
 
-# 2. 一键隔离复现 Case-01 ~ Case-05B 全部 6 套基准测试工程
+# 2. 一键隔离复现 Case-01 ~ Case-05B 全部 6 套基准测试工程 & 封板合规预检
 npm run verify-cases
+npm run preflight
 ```
 
 ### CLI 常用命令（`circuitguard`）
