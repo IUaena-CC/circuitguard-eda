@@ -232,7 +232,7 @@ export function parsePcbFile(filePath: string): ParsedPcbDocument {
         viasCount++;
         break;
       case 'POLY':
-        if (Number(r.payload?.layer) === 11) boardOutlinesCount++;
+        if (Number(r.payload?.layerId ?? r.payload?.layer) === 11) boardOutlinesCount++;
         break;
     }
   }
