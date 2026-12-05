@@ -1,0 +1,96 @@
+{
+  "name": "Case05a-ConflictRollback",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-05 21:56:21",
+  "updated_at": "2026-12-05 21:56:21",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "CircuitGuard Case-05A: Tightly routed board requiring 45mil power track width rollback test",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "816ea858347c0aaa",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "2d30163542c1768e": {
+        "uuid": "2d30163542c1768e",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "3a6d3e2e88c7bb85": {
+        "uuid": "3a6d3e2e88c7bb85",
+        "name": "Schematic1",
+        "board": "2d30163542c1768e",
+        "source": "",
+        "version": "1796478998247",
+        "updateTime": 1796478998247
+      }
+    },
+    "sheets": {
+      "3d9fdd61ce82e1e5": {
+        "uuid": "3d9fdd61ce82e1e5",
+        "title": "P1",
+        "schematic_uuid": "3a6d3e2e88c7bb85",
+        "zIndex": 1,
+        "source": "",
+        "version": "1796478998247",
+        "updateTime": 1796478998247
+      }
+    },
+    "pcbs": {
+      "a7dd29c48347d608": {
+        "uuid": "a7dd29c48347d608",
+        "title": "PCB1",
+        "board": "2d30163542c1768e",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1796479006598",
+        "updateTime": 1796479006598
+      }
+    },
+    "panels": {
+      "a8726efa7df70e17": {
+        "uuid": "a8726efa7df70e17",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "816ea858347c0aaa",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

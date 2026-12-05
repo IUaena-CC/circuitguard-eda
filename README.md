@@ -42,15 +42,42 @@ circuitguard-eda/
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 5 个标准测试案例
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
+├── examples/
+│   ├── 01_ldo_dcdc_overvoltage/    # Case-01: SY8089 反馈过压 + 电容耐压倒挂
+│   ├── 02_typec_i2c_power_track/   # Case-02: Type-C CC 悬空 + I2C 漏上拉 + 6mil 细线
+│   ├── 03_level_mismatch_decoupling/ # Case-03: 5V->3.3V IO 过压 + PMOS 反接 + 去耦过远
+│   ├── 04_clean_reference_board/   # Case-04: 零误报基线参考板 (BREATH-555)
+│   ├── 05a_conflict_rollback/      # Case-05A: 紧凑布线冲突回滚样例
+│   └── 05b_unknown_part_offline/   # Case-05B: 未知冷门 ASIC 离线降级样例
 ├── src/
 │   ├── bridge/
 │   │   └── lceda-runner.ts         # lceda-pro CLI 检测与 --code-file - 管道执行器
-│   └── parser/
-│       └── eprj3-parser.ts         # .eprj3 / .esch2 / .epcb2 多 DOCHEAD 记录流解析器
+│   ├── parser/
+│   │   ├── types.ts                # 硬件语义图谱 (HSG) 核心类型定义
+│   │   ├── eprj3-parser.ts         # .esch2 / .epcb2 事件流与墓碑回放解析器
+│   │   ├── hsg-builder.ts          # 纯离线网表重建 + PCB 焊盘/走线几何对齐
+│   │   └── index.ts
+│   ├── specs/
+│   │   ├── value-parser.ts         # 工程单位解析 (阻值/容值/电感/耐压/SMD编码)
+│   │   ├── datasheet-db.ts         # 主流电源/MCU/接口芯片规格参数库
+│   │   ├── enricher.ts             # 元器件参数补全与 UNKNOWN 防幻觉护栏
+│   │   └── index.ts
+│   ├── auditor/
+│   │   ├── ipc2221.ts              # IPC-2221 外层载流线宽计算公式
+│   │   ├── rail-inference.ts       # 电源轨电压传播、反馈分压与充电电流反推
+│   │   ├── auditor.ts              # 五大类 14 项确定性语义与 PCB 版图审查内核
+│   │   ├── types.ts
+│   │   └── index.ts
+│   └── report/
+│       └── audit-report.ts         # Markdown 审计报告与 EDA 双画布高亮脚本生成器
 ├── scripts/
+│   ├── build-benchmarks/           # 自动化生成真实 JLCEDA .eprj3 基准工程脚本
 │   └── verify-apis/                # 6 个核心 EDA API 实机验证脚本与截图证据
 ├── tests/
-│   └── parser.test.mjs             # 解析器自动化测试
+│   ├── parser.test.mjs             # 记录流墓碑回放与解析测试
+│   ├── hsg.test.mjs                # BREATH-555 100% 网表等价与 PCB 坐标测试
+│   ├── specs.test.mjs              # 工程单位解析与立创/Datasheet 补全测试
+│   └── auditor.test.mjs            # 6 套基准工程回归零误报/全检出测试
 ├── package.json
 └── tsconfig.json
 ```
@@ -76,7 +103,7 @@ npm test
 ## 研发路线图
 
 - [x] **Milestone 0**：完成立项设计、量化验收契约与 `BREATH-555` 全流程 CLI 基线工程跑通
-- [x] **Milestone 1**：完成 6 大核心嘉立创EDA接口实机边界验证与 `.eprj3` 多 `DOCHEAD` 解析器底座
-- [ ] **Milestone 2**：五大跨手册语义与 PCB 版图审查求解器 + 画布高亮报告
+- [x] **Milestone 1**：完成 6 大核心嘉立创EDA接口实机边界验证与 `.eprj3` 多 `DOCHEAD` 解析器底座（含纯离线 HSG 100% 网表重建）
+- [x] **Milestone 2**：立创属性/Datasheet 参数补全、五大类跨手册语义与 PCB 版图审查求解器、6 套 `.eprj3` 基准工程与报告/高亮生成器
 - [ ] **Milestone 3**：`SCH_Source*` 保 ID 修复与 `PCB_Drc` 规则写回 + 快照回滚护栏
 - [ ] **Milestone 4**：`circuitguard` CLI + MCP Server + `SKILL.md` 封装与 ≥10 家模型横向实测
