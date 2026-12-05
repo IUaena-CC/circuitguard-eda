@@ -27,19 +27,73 @@ export interface LcedaSessionInfo {
 }
 
 /**
- * Probe common installation locations and PATH commands for the JLCEDA Pro / EasyEDA Pro CLI.
+ * Probe common installation locations, Windows Uninstall registry, environment overrides,
+ * and PATH commands for the JLCEDA Pro / EasyEDA Pro CLI across Windows, macOS, and Linux.
  */
 export function detectLcedaExecutable(preferred?: string): string {
   const candidates: string[] = [];
-  if (preferred) candidates.push(preferred);
-  candidates.push('lceda-pro');
-  candidates.push('D:/jialicchuang/lceda-pro/lceda-pro.exe');
-  if (process.env.LOCALAPPDATA) {
-    candidates.push(
-      path.join(process.env.LOCALAPPDATA, 'Programs', 'JLCEDA-Pro', 'lceda-pro.exe').replace(/\\/g, '/'),
-    );
+  const pushUnique = (cand?: string | null) => {
+    if (!cand) return;
+    const norm = cand.trim();
+    if (norm && !candidates.includes(norm)) candidates.push(norm);
+  };
+
+  pushUnique(preferred);
+  pushUnique(process.env.LCEDA_PRO_PATH);
+  pushUnique(process.env.EASYEDA_PRO_PATH);
+  pushUnique('lceda-pro');
+  pushUnique('easyeda-pro');
+
+  if (process.platform === 'win32') {
+    const roots = [
+      process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs') : null,
+      process.env.LOCALAPPDATA ?? null,
+      process.env.ProgramFiles ?? null,
+      process.env['ProgramFiles(x86)'] ?? null,
+    ].filter((r): r is string => Boolean(r));
+
+    for (const root of roots) {
+      for (const dirName of ['lceda-pro', 'JLCEDA-Pro', 'easyeda-pro', 'EasyEDA-Pro']) {
+        for (const exeName of ['lceda-pro.exe', 'easyeda-pro.exe']) {
+          pushUnique(path.join(root, dirName, exeName).replace(/\\/g, '/'));
+        }
+      }
+    }
+
+    const uninstallKeys = [
+      'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+      'HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+      'HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall',
+    ];
+    for (const regKey of uninstallKeys) {
+      try {
+        const regOut = execFileSync('reg', ['query', regKey, '/s', '/v', 'InstallLocation'], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        });
+        for (const line of regOut.split(/\r?\n/)) {
+          const match = line.match(/InstallLocation\s+REG_SZ\s+(.+)$/i);
+          if (!match) continue;
+          const loc = match[1].trim();
+          if (!/lceda|easyeda/i.test(loc) && !fs.existsSync(path.join(loc, 'lceda-pro.exe')) && !fs.existsSync(path.join(loc, 'easyeda-pro.exe'))) {
+            continue;
+          }
+          pushUnique(path.join(loc, 'lceda-pro.exe').replace(/\\/g, '/'));
+          pushUnique(path.join(loc, 'easyeda-pro.exe').replace(/\\/g, '/'));
+        }
+      } catch {
+        // registry key may not exist or reg query unavailable
+      }
+    }
+  } else if (process.platform === 'darwin') {
+    pushUnique('/Applications/JLCEDA Pro.app/Contents/MacOS/lceda-pro');
+    pushUnique('/Applications/EasyEDA Pro.app/Contents/MacOS/easyeda-pro');
+  } else {
+    pushUnique('/opt/lceda-pro/lceda-pro');
+    pushUnique('/opt/easyeda-pro/easyeda-pro');
+    pushUnique('/usr/local/bin/lceda-pro');
+    pushUnique('/usr/local/bin/easyeda-pro');
   }
-  candidates.push('easyeda-pro');
 
   for (const cand of candidates) {
     try {

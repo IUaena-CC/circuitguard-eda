@@ -3,7 +3,58 @@ import { auditProject } from '../auditor/auditor.ts';
 import type { AuditOptions, AuditResult } from '../auditor/types.ts';
 import type { LcedaRunner } from '../bridge/lceda-runner.ts';
 import { resolveEprj3Project } from '../parser/hsg-builder.ts';
+import type { HardwareSemanticGraph } from '../parser/types.ts';
 import type { FiveGateReport } from './types.ts';
+
+export interface HsgPinNetDiffEntry {
+  domain: 'sch' | 'pcb';
+  pinKey: string;
+  beforeNet: string;
+  afterNet: string;
+}
+
+/**
+ * Compute pin-to-net differences across two Hardware Semantic Graphs (`schematic` pins
+ * and `pcb` pads), used to guarantee zero drift on `NO_CHANGES_NEEDED` and `ROLLBACK_SAFE`.
+ */
+export function computeHsgPinNetDiff(
+  before: HardwareSemanticGraph,
+  after: HardwareSemanticGraph,
+): HsgPinNetDiffEntry[] {
+  const diffs: HsgPinNetDiffEntry[] = [];
+  const collect = (
+    hsg: HardwareSemanticGraph,
+    domain: 'sch' | 'pcb',
+  ): Map<string, string> => {
+    const map = new Map<string, string>();
+    for (const c of hsg.components) {
+      if (domain === 'sch') {
+        for (const p of c.schematic?.pins ?? []) {
+          map.set(`${c.designator}.${p.pinNumber}`, p.net ?? '');
+        }
+      } else {
+        for (const pad of c.pcb?.pads ?? []) {
+          map.set(`${c.designator}.${pad.padNumber}`, pad.net ?? '');
+        }
+      }
+    }
+    return map;
+  };
+
+  for (const domain of ['sch', 'pcb'] as const) {
+    const a = collect(before, domain);
+    const b = collect(after, domain);
+    const keys = new Set([...a.keys(), ...b.keys()]);
+    for (const key of Array.from(keys).sort()) {
+      const va = a.get(key) ?? '';
+      const vb = b.get(key) ?? '';
+      if (va !== vb) {
+        diffs.push({ domain, pinKey: key, beforeNet: va, afterNet: vb });
+      }
+    }
+  }
+  return diffs;
+}
 
 function isSchErrorEntry(v: unknown): boolean {
   if (typeof v === 'string') return true;
@@ -94,6 +145,8 @@ const pcbPassed = Boolean(await eda.pcb_Drc.check(true, false, false));
 const pcbViolations = pcbPassed ? [] : ((await eda.pcb_Drc.check(true, false, true)) || []);
 const ratlinesRes = await eda.pcb_Document.getRatlines({ limit: 200 });
 const unroutedCount = ratlinesRes?.total ?? ratlinesRes?.items?.length ?? 0;
+// SYS_Tool.netlistComparison validates live PCB netlist engine consistency;
+// true cross-domain SCH <-> PCB pin-to-pad net equivalence is checked below via postAudit.hsg.discrepancies.
 const netlistSelfDiff = (await eda.sys_Tool.netlistComparison(pcbUuid, pcbUuid)) || [];
 
 return {

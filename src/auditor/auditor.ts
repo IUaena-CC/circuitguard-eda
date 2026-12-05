@@ -79,7 +79,7 @@ export function auditHardwareGraph(
 ): AuditResult {
   const startedAt = performance.now();
   const effectiveOpts = mergeAuditOptions(hsg.projectDir, options);
-  const enriched = enrichHsgSpecs(hsg);
+  const enriched = enrichHsgSpecs(hsg, options?.enrichOptions);
   const rails = inferPowerRails(hsg, enriched, effectiveOpts);
   const findings: AuditFinding[] = [];
   let seq = 1;
@@ -177,6 +177,19 @@ export function auditHardwareGraph(
         });
       } else if (fb.voutSetpointV + 0.05 < spec.vddMinV) {
         fbReportedIcPairs.add(`${c.designator}:${rail.net}`);
+        const regComp = byDes.get(fb.regulatorDesignator);
+        const rTopComp = byDes.get(fb.rTopDesignator);
+        const rBotComp = byDes.get(fb.rBotDesignator);
+        const vTarget = spec.nominalVddV ?? round2((spec.vddMinV + spec.vddMaxV) / 2);
+        const idealRTop = Math.round(fb.rBotOhms * (vTarget / fb.vrefV - 1));
+        const schMarkers = [regComp, rTopComp, rBotComp, c]
+          .filter((x): x is EnrichedComponent => Boolean(x))
+          .map((x) => makeSchMarker(x));
+        const pcbMarkers = [regComp, rTopComp, rBotComp, c]
+          .filter((x): x is EnrichedComponent => Boolean(x))
+          .map((x) => makePcbCompMarker(x))
+          .filter((m): m is NonNullable<typeof m> => m !== null);
+
         pushFinding({
           code: 'PWR_FB_UNDER_VOLTAGE',
           severity: 'critical',
@@ -186,11 +199,21 @@ export function auditHardwareGraph(
           mathEvidence: `Vout = ${fb.vrefV}V × (1 + ${fb.rTopOhms} / ${fb.rBotOhms}) = ${fb.voutSetpointV}V < ${spec.vddMinV}V`,
           components: [fb.regulatorDesignator, fb.rTopDesignator, fb.rBotDesignator, c.designator],
           nets: [rail.net],
-          schematicMarkers: [makeSchMarker(c)],
-          pcbMarkers: [],
+          schematicMarkers: schMarkers,
+          pcbMarkers,
           autoFixable: true,
           remediation: {
-            summary: `重新计算反馈电阻比值，使 ${rail.net} 抬升至 ${spec.nominalVddV ?? spec.vddMinV}V。`,
+            summary: `保持下偏置 ${fb.rBotDesignator}=${fb.rBotOhms}Ω，将上偏置 ${fb.rTopDesignator} 原位替换为约 ${idealRTop}Ω，使 ${rail.net} 抬升至 ${vTarget}V ±2%。`,
+            suggestedAction: {
+              action: 'replace_feedback_resistor',
+              regulator: fb.regulatorDesignator,
+              rTop: fb.rTopDesignator,
+              rBot: fb.rBotDesignator,
+              rBotOhms: fb.rBotOhms,
+              vrefV: fb.vrefV,
+              targetVoutV: vTarget,
+              idealRTopOhms: idealRTop,
+            },
           },
         });
       }
@@ -245,7 +268,7 @@ export function auditHardwareGraph(
       });
     } else if (vin + 0.05 < minV) {
       pushFinding({
-        code: 'PWR_VIN_EXCEED_MAX',
+        code: 'PWR_VIN_UNDER_MIN',
         severity: 'warning',
         category: 'power_tree',
         title: `器件供电电压低于推荐最小值 (${c.designator})`,
@@ -323,6 +346,7 @@ export function auditHardwareGraph(
     } else {
       const iChgA = round4(spec.progK / rProg.resistanceOhms!);
       if (iChgA > spec.maxChargeCurrentA + 0.05) {
+        const minSafeOhms = Math.ceil(spec.progK / spec.maxChargeCurrentA);
         pushFinding({
           code: 'PWR_CHARGER_PROG_INVALID',
           severity: 'critical',
@@ -335,7 +359,16 @@ export function auditHardwareGraph(
           schematicMarkers: [makeSchMarker(c, progPin), makeSchMarker(rProg)],
           pcbMarkers: [],
           autoFixable: true,
-          remediation: { summary: `将 ${rProg.designator} 阻值增大至 ≥ ${Math.ceil(spec.progK / spec.maxChargeCurrentA)}Ω（推荐 2kΩ 对应 0.6A）。` },
+          remediation: {
+            summary: `将 ${rProg.designator} 阻值增大至 ≥ ${minSafeOhms}Ω（推荐 2kΩ 对应 0.6A，C22975）。`,
+            suggestedAction: {
+              action: 'replace_prog_resistor',
+              charger: c.designator,
+              resistor: rProg.designator,
+              minSafeOhms,
+              lcscCandidates: ['C22975', 'C23162'],
+            },
+          },
         });
       }
     }
@@ -650,7 +683,7 @@ export function auditHardwareGraph(
         nets: [railNet],
         schematicMarkers: [makeSchMarker(cap)],
         pcbMarkers: mPcb ? [mPcb] : [],
-        autoFixable: true,
+        autoFixable: false,
         remediation: { summary: `建议升级为 ≥25V/50V 额定电压电容以提升陶瓷电容直流偏置余量。` },
       });
     }
@@ -727,6 +760,12 @@ export function auditHardwareGraph(
         autoFixable: true,
         remediation: {
           summary: `对调 ${mos.designator} Source 与 Drain 网络，使高边开关 S 接上游电源、D 接负载。`,
+          suggestedAction: {
+            action: 'swap_pmos_source_drain',
+            designator: mos.designator,
+            sourceNet: sPin.net,
+            drainNet: dPin.net,
+          },
         },
       });
     }

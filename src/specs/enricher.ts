@@ -2,11 +2,23 @@ import type { HardwareSemanticGraph, HsgComponent } from '../parser/types.ts';
 import { lookupCuratedSpec } from './datasheet-db.ts';
 import type { DatasheetSpec } from './datasheet-db.ts';
 import {
+  extractSpecFromDatasheetText,
+  loadSpecCache,
+  lookupCachedSpec,
+  type SpecCacheFile,
+} from './spec-cache.ts';
+import {
   parseCapacitanceFarads,
   parseInductanceHenries,
   parseResistanceOhms,
   parseVoltageVolts,
 } from './value-parser.ts';
+
+export interface EnrichOptions {
+  specCache?: SpecCacheFile | null;
+  specCachePath?: string;
+  datasheetTexts?: Record<string, string>;
+}
 
 export type ComponentCategory =
   | 'resistor'
@@ -127,20 +139,55 @@ function formatSpecRanges(dsSpec: DatasheetSpec | null): {
 
 /**
  * Enrich every component in an HSG with parsed electrical values, LCSC metadata,
- * and curated datasheet constraints, flagging unknown active ICs as `UNKNOWN`
- * with `confidence: 'low'` to prevent parameter hallucination.
+ * optional local `circuitguard.specs.json` / datasheet text extracts, and curated
+ * datasheet constraints, flagging unknown active ICs as `UNKNOWN` with
+ * `confidence: 'low'` to prevent parameter hallucination.
  */
-export function enrichHsgSpecs(hsg: HardwareSemanticGraph): EnrichedComponent[] {
+export function enrichHsgSpecs(
+  hsg: HardwareSemanticGraph,
+  options: EnrichOptions = {},
+): EnrichedComponent[] {
+  const cache =
+    options.specCache !== undefined
+      ? options.specCache
+      : loadSpecCache(options.specCachePath ?? hsg.projectDir);
+
   return hsg.components.map((comp) => {
     const lcscPart = comp.lcscPart && comp.lcscPart.trim() ? comp.lcscPart.trim() : null;
-    const mpn = comp.mpn && comp.mpn.trim() ? comp.mpn.trim() : null;
+    const cachedMeta =
+      lcscPart && cache?.lcscMetadata
+        ? cache.lcscMetadata[lcscPart.toUpperCase()] ?? cache.lcscMetadata[lcscPart] ?? null
+        : null;
+    const mpn =
+      (comp.mpn && comp.mpn.trim() ? comp.mpn.trim() : null) ??
+      (cachedMeta?.mpn && cachedMeta.mpn.trim() ? cachedMeta.mpn.trim() : null);
     const nameAttr = comp.attributes.Name ?? comp.attributes.DeviceName ?? null;
-    const dsSpec = lookupCuratedSpec(lcscPart, mpn, nameAttr);
+
+    let dsSpec: DatasheetSpec | null = null;
+    if (options.datasheetTexts) {
+      const candidates = [comp.designator, lcscPart, mpn, nameAttr].filter((s): s is string =>
+        Boolean(s),
+      );
+      for (const k of candidates) {
+        const raw = options.datasheetTexts[k] ?? options.datasheetTexts[k.toUpperCase()];
+        if (raw) {
+          dsSpec = extractSpecFromDatasheetText(raw, mpn ?? comp.designator);
+          if (dsSpec) break;
+        }
+      }
+    }
+    if (!dsSpec) {
+      dsSpec = lookupCachedSpec(cache, lcscPart, mpn, nameAttr);
+    }
+    if (!dsSpec) {
+      dsSpec = lookupCuratedSpec(lcscPart, mpn, nameAttr);
+    }
+
     const category = classifyComponent(comp, dsSpec);
 
-    const valAttr = comp.value ?? comp.attributes.Value ?? null;
-    const lcscName = comp.attributes['LCSC Part Name'] ?? null;
-    const descAttr = comp.attributes.Description ?? null;
+    const valAttr = comp.value ?? comp.attributes.Value ?? cachedMeta?.value ?? null;
+    const lcscName = comp.attributes['LCSC Part Name'] ?? cachedMeta?.description ?? null;
+    const descAttr = comp.attributes.Description ?? cachedMeta?.description ?? null;
 
     const resistanceOhms =
       category === 'resistor' ? parseResistanceOhms(valAttr ?? lcscName, mpn) : null;
@@ -148,13 +195,16 @@ export function enrichHsgSpecs(hsg: HardwareSemanticGraph): EnrichedComponent[] 
       category === 'capacitor' ? parseCapacitanceFarads(valAttr, lcscName ?? descAttr) : null;
     const inductanceHenries =
       category === 'inductor' ? parseInductanceHenries(valAttr, lcscName ?? descAttr) : null;
-    const ratedVoltageV = parseVoltageVolts(
-      comp.attributes['Voltage Rating'],
-      comp.attributes['Voltage Rated'],
-      comp.attributes['Voltage-Supply(Max)'],
-      lcscName,
-      descAttr,
-    );
+    const ratedVoltageV =
+      parseVoltageVolts(
+        comp.attributes['Voltage Rating'],
+        comp.attributes['Voltage Rated'],
+        comp.attributes['Voltage-Supply(Max)'],
+        lcscName,
+        descAttr,
+      ) ??
+      cachedMeta?.ratedVoltageV ??
+      null;
 
     let specStatus: 'KNOWN' | 'UNKNOWN' = 'KNOWN';
     let confidence: 'high' | 'medium' | 'low' = 'high';
@@ -201,8 +251,8 @@ export function enrichHsgSpecs(hsg: HardwareSemanticGraph): EnrichedComponent[] 
       confidence,
       lcscPart,
       mpn,
-      packageName: comp.packageName,
-      partClass: comp.partClass,
+      packageName: comp.packageName ?? cachedMeta?.packageName ?? null,
+      partClass: comp.partClass ?? cachedMeta?.partClass ?? null,
       resistanceOhms,
       capacitanceFarads,
       inductanceHenries,

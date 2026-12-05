@@ -54,6 +54,7 @@ export interface AutoFixResult {
   digestBefore: string;
   digestAfter: string;
   byteIdenticalToInitial: boolean;
+  pinNetDiffFromInitialCount: number;
   appliedFixes: AppliedFixRecord[];
   gates: FiveGateReport | null;
   rollbackReason?: string;

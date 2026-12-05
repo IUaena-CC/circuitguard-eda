@@ -1,11 +1,13 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { LcedaRunner } from '../../src/bridge/lceda-runner.ts';
 import { resolveEprj3Project } from '../../src/parser/index.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 const examplesRoot = path.join(repoRoot, 'examples');
-const lcedaProjectsRoot = 'C:/Users/谢佳言/Documents/LCEDA-Pro/projects';
+const lcedaProjectsRoot =
+  process.env.LCEDA_PROJECTS_DIR ?? path.join(os.homedir(), 'Documents', 'LCEDA-Pro', 'projects');
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));

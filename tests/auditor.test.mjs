@@ -178,4 +178,17 @@ test('Auditor covers EN floating, charger PROG overcurrent, ESP32 reset pullup, 
   const schHighlight = buildCanvasHighlightScript(result, 'sch');
   assert.ok(schHighlight.includes('generateIndicatorMarkers'));
   assert.ok(schHighlight.includes('"r":255'));
+
+  const progFinding = result.findings.find((f) => f.code === 'PWR_CHARGER_PROG_INVALID');
+  assert.equal(progFinding?.remediation.suggestedAction?.action, 'replace_prog_resistor');
+
+  // Invariant: every autoFixable finding across all audit rules must provide a suggestedAction
+  for (const f of result.findings) {
+    if (f.autoFixable) {
+      assert.ok(
+        f.remediation.suggestedAction && typeof f.remediation.suggestedAction.action === 'string',
+        `Finding ${f.code} marked autoFixable=true without remediation.suggestedAction`,
+      );
+    }
+  }
 });

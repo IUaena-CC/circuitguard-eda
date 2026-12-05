@@ -19,7 +19,7 @@
                                  ├─ 跨电压域 IO 绝对耐压匹配
                                  ├─ I2C / Type-C CC / 复位外围完整性
                                  ├─ 电容耐压降额 (≥1.5x) 与 MOS 极性
-                                 └─ 跨端 PCB 去耦距离 & IPC-2152 载流线宽
+                                 └─ 跨端 PCB 去耦距离 & IPC-2221/IPC-2152 载流线宽
                                         │
         ┌───────────────────────────────┴───────────────────────────────┐
         ▼                                                               ▼
@@ -61,6 +61,7 @@ circuitguard-eda/
 │   ├── specs/
 │   │   ├── value-parser.ts         # 工程单位解析 (阻值/容值/电感/耐压/SMD编码)
 │   │   ├── datasheet-db.ts         # 主流电源/MCU/接口芯片规格参数库
+│   │   ├── spec-cache.ts           # 本地 JSON 规格缓存、Datasheet 文本提取与立创库补全
 │   │   ├── enricher.ts             # 元器件参数补全与 UNKNOWN 防幻觉护栏
 │   │   └── index.ts
 │   ├── auditor/
@@ -100,8 +101,10 @@ circuitguard-eda/
 - Node.js `>= 22.0.0`（支持直接运行 TypeScript strip-types 与 `node --test`）
 - 嘉立创EDA专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）
 
-### 运行测试
+### 运行类型检查、接口验证与集成测试
 ```bash
+npm run typecheck
+npm run verify:eprj3
 npm test
 ```
 > 当前 23/23 项单测与真实 JLCEDA Pro 端到端集成测试全部通过（覆盖 `Case-01~03` 五重门禁自动修复、`Case-04` 零改动、`Case-05A` `ROLLBACK_SAFE` 字节级 SHA-256 还原及 `Case-05B` 未知器件零幻觉保护）。

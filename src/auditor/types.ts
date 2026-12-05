@@ -1,10 +1,11 @@
 import type { HardwareSemanticGraph } from '../parser/types.ts';
-import type { EnrichedComponent } from '../specs/enricher.ts';
+import type { EnrichOptions, EnrichedComponent } from '../specs/enricher.ts';
 
 export type AuditRuleCode =
   | 'PWR_FB_OVER_VOLTAGE'
   | 'PWR_FB_UNDER_VOLTAGE'
   | 'PWR_VIN_EXCEED_MAX'
+  | 'PWR_VIN_UNDER_MIN'
   | 'PWR_EN_FLOATING'
   | 'PWR_CHARGER_PROG_INVALID'
   | 'IO_LEVEL_EXCEED_MAX'
@@ -70,6 +71,7 @@ export interface AuditOptions {
   netCurrentsA?: Record<string, number>;
   minPowerTrackWidthMil?: number;
   maxDecouplingDistanceMm?: number;
+  enrichOptions?: EnrichOptions;
 }
 
 export interface AuditResult {

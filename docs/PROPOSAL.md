@@ -22,7 +22,7 @@
 | **跨电压域直连** | `5V` 串口/传感器 TX 直接连入仅 `3.3V` 耐压（非 5V-Tolerant）的 MCU GPIO，导致倒灌烧毁 | 电气连接合法，无悬空脚 | 识别两端器件供电轨与引脚绝对最大耐压参数，检出超压风险并高亮定位，给出限流/分压/电平转换修复方案 |
 | **接口与总线漏配** | I2C 开漏总线漏接上拉电阻；Type-C 受电端 CC1/CC2 漏接双 `5.1kΩ` 下拉导致 C-to-C 线无 5V 输出；芯片使能/复位脚误悬空 | I2C 双线各自连通多颗芯片故无单端报警；Type-C CC 脚被标为 NC 后 ERC 静默通过 | 基于接口协议状态机检测总线/CC/EN 必备外围，一键通过 `SCH_Source*` 在原理图补全 `5.1kΩ` / `4.7kΩ` 基础库器件并精准布线连通 |
 | **降额与极性隐患** | `12V` 输入端误用耐压仅 `6.3V` 的 X5R 电容；防反接 PMOS 源漏接反导致体二极管常通失效；锂电充电电流设置超标 | 电容/MOS 符号管脚连通即算合格，不管额定耐压与体二极管方向 | 结合网络工作电压与电容 `Voltage Rating` 校验 `≥ 1.5x` 降额，检出后**保 `Unique ID` 原位替换**同封装高耐压立创基础库器件 |
-| **跨原理图-PCB 物理失效** | 高速芯片去耦电容在 PCB 上距 `VDD` 引脚高达 `25mm`；`2A` 电源主干道走线仅 `6mil` 发热严重 | 传统 DRC 默认全局线宽不区分大电流网络，且不检查原理图去耦意图与 PCB 实际坐标间距 | 关联 `.esch2` 与 `.epcb2`（及 `PCB_Primitive*` 坐标），实测焊盘欧氏距离与 IPC-2152 载流线宽，调用 `PCB_Drc.createNetClass` 写回加粗规则并触发局部重连 |
+| **跨原理图-PCB 物理失效** | 高速芯片去耦电容在 PCB 上距 `VDD` 引脚高达 `25mm`；`2A` 电源主干道走线仅 `6mil` 发热严重 | 传统 DRC 默认全局线宽不区分大电流网络，且不检查原理图去耦意图与 PCB 实际坐标间距 | 关联 `.esch2` 与 `.epcb2`（及 `PCB_Primitive*` 坐标），实测焊盘欧氏距离与 IPC-2221 / IPC-2152 载流线宽，调用 `PCB_Drc.createNetClass` 写回加粗规则并触发局部重连 |
 
 ### 1.3 目标用户与高频使用场景
 - **电子工程师 / 硬件创客**：打样前最后一道“AI 原理图 + PCB 联合 Review”，30 秒内生成可核验的红黄风险清单并在编辑器内一键定位。
@@ -82,7 +82,7 @@ flowchart TD
 3. **公开桌面版下的跨端 PCB 版图分析与规则写回（绕开私有化 `PCB_Dfm` 限制）**
    - 实测确认 `PCB_Dfm.checkDfm` 在当前公开版 `4.1.123` 中仅限企业私有化构建可用。因此，CircuitGuard 不依赖 `PCB_Dfm`，而是**直接解析 `.epcb2` JSON 记录流并结合 `eda.pcb_PrimitiveComponent.getAll` / `getAllPinsByPrimitiveId` / `eda.pcb_PrimitiveLine.getAllPrimitiveId` 获取焊盘与导线精确坐标（`mil`）**，确定性地计算：
      - ① 去耦电容焊盘到目标 IC `VDD/VCC` 焊盘的最近曼哈顿/欧氏距离（判定是否超过 `5mm / 200mil` 阈值）；
-     - ② 电源网络（根据估算负载电流与 IPC-2152 1oz 外层温升公式）实际最细线段宽度是否达标。
+     - ② 电源网络（根据估算负载电流与 IPC-2221 / IPC-2152 1oz 外层温升公式）实际最细线段宽度是否达标。
    - 修复时，通过 **`eda.pcb_Drc.createNetClass` 与 `eda.pcb_Drc.overwriteNetRules`** 将加粗后的线宽约束直接写回 PCB 规则系统，调用 `eda.pcb_Document.importChanges(undefined, true)` 同步原理图增量改动，必要时调用 `startAutoRouting` 完成局部重连并重建铜皮。
 
 4. **双层事务护栏与可视化原位定位**

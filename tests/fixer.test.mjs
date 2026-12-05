@@ -136,6 +136,7 @@ test('Case-04 Guardrail: clean reference board BREATH-555 executes zero writes (
 
     assert.equal(res.status, 'NO_CHANGES_NEEDED');
     assert.equal(res.byteIdenticalToInitial, true);
+    assert.equal(res.pinNetDiffFromInitialCount, 0);
     assert.equal(res.digestBefore, digestBefore);
     assert.equal(res.digestAfter, digestAfter);
     assert.equal(digestBefore, digestAfter);
@@ -152,6 +153,7 @@ test('Case-05A Rollback Guardrail: impossible 45mil power width rolls back byte-
     assert.ok(res.rollbackReason && !res.rollbackReason.includes('EXECUTION_ERROR'), res.rollbackReason);
     assert.ok(res.gates && res.gates.allPassed === false);
     assert.equal(res.byteIdenticalToInitial, true);
+    assert.equal(res.pinNetDiffFromInitialCount, 0);
     assert.equal(res.digestBefore, digestBefore);
     assert.equal(res.digestAfter, digestAfter);
     assert.equal(digestBefore, digestAfter);
@@ -167,6 +169,7 @@ test('Case-05B Guardrail: UNKNOWN proprietary ASIC causes zero hallucinated edit
 
     assert.equal(res.status, 'NO_CHANGES_NEEDED');
     assert.equal(res.byteIdenticalToInitial, true);
+    assert.equal(res.pinNetDiffFromInitialCount, 0);
     assert.equal(res.digestBefore, digestBefore);
     assert.equal(res.digestAfter, digestAfter);
     assert.equal(digestBefore, digestAfter);

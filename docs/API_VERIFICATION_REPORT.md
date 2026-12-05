@@ -37,8 +37,8 @@
 ### 2. 双画布原位高亮定位（`v02_indicator_markers.js`）
 - **实测返回**：`schGen: true`, `schRemoved: true`, `pcbGen: true`, `pcbRemoved: true`。
 - **实测截图证据**：
-  - 原理图（`0.01 inch` 坐标系）高亮 `J1` 与 `U1`：![原理图高亮标记](../../scripts/verify-apis/screenshots/v02_sch_markers.png)
-  - PCB（`mil` 坐标系）高亮 `J1` 与 `U1`：![PCB 高亮标记](../../scripts/verify-apis/screenshots/v02_pcb_markers.png)
+  - 原理图（`0.01 inch` 坐标系）高亮 `J1` 与 `U1`：![原理图高亮标记](../scripts/verify-apis/screenshots/v02_sch_markers.png)
+  - PCB（`mil` 坐标系）高亮 `J1` 与 `U1`：![PCB 高亮标记](../scripts/verify-apis/screenshots/v02_pcb_markers.png)
 - **关键使用注意**：多窗口并发打开同一工程时，第二窗口的 `openDocument` 会因工程锁返回 `waitForDocumentReady = false`；Agent 必须确保单工程单活跃会话。
 
 ### 3. 保 `Unique ID` 原位替换与属性更新（`v03_source_replace_update.js`）

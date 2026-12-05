@@ -6,7 +6,7 @@ import { resolveEprj3Project } from '../parser/hsg-builder.ts';
 import type { HardwareSemanticGraph, HsgBoardOutline } from '../parser/types.ts';
 import { computeProjectDigest, createProjectSnapshot, restoreProjectSnapshot } from './snapshot.ts';
 import type { AppliedFixRecord, AutoFixOptions, AutoFixResult } from './types.ts';
-import { runFiveGateVerification } from './verifier.ts';
+import { computeHsgPinNetDiff, runFiveGateVerification } from './verifier.ts';
 
 interface BasicResistorSpec {
   lcsc: string;
@@ -14,6 +14,7 @@ interface BasicResistorSpec {
 }
 
 const BASIC_RESISTOR_CATALOG: BasicResistorSpec[] = [
+  { lcsc: 'C22975', ohms: 2000 },
   { lcsc: 'C23162', ohms: 4700 },
   { lcsc: 'C23186', ohms: 5100 },
   { lcsc: 'C25804', ohms: 10000 },
@@ -317,6 +318,7 @@ export async function autoFixProject(
       digestBefore,
       digestAfter: digestBefore,
       byteIdenticalToInitial: true,
+      pinNetDiffFromInitialCount: 0,
       appliedFixes: [],
       gates: null,
       preAudit,
@@ -392,6 +394,20 @@ export async function autoFixProject(
         action: actionName,
         summary: `Tuned ${act.regulator} divider (${rTop}=${pick.rTopOhms}Ω, ${rBot}=${pick.rBotOhms}Ω) for Vout=${pick.expectedVoutV}V`,
         details: { ...pick, rTop, rBot },
+      });
+    } else if (actionName === 'replace_prog_resistor') {
+      const designator = String(act.resistor);
+      const candidates = Array.isArray(act.lcscCandidates)
+        ? act.lcscCandidates.map(String)
+        : ['C22975', 'C23162'];
+      for (const cid of candidates) lcscNeeded.add(cid);
+      schOps.push({ kind: 'replace', designator, lcscCandidates: candidates });
+      plannedFixes.push({
+        findingId: f.id,
+        code: f.code,
+        action: actionName,
+        summary: `Replaced ${act.charger} PROG resistor ${designator} using safe Basic Part (${candidates[0]})`,
+        details: { charger: act.charger, designator, candidates },
       });
     } else if (actionName === 'add_typec_cc_pulldowns') {
       const connector = String(act.connector);
@@ -942,6 +958,7 @@ return { groupId, routeStatus };
       sleepSync(300);
       restoreProjectSnapshot(snapshot, projectDir);
       const digestAfter = computeProjectDigest(projectDir).rootSha256;
+      const postAudit = auditProject(projectDir, options.auditOptions);
       return {
         status: 'ROLLBACK_SAFE',
         projectDir,
@@ -949,11 +966,12 @@ return { groupId, routeStatus };
         digestBefore,
         digestAfter,
         byteIdenticalToInitial: digestAfter === digestBefore,
+        pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, postAudit.hsg).length,
         appliedFixes: plannedFixes,
         gates: null,
         rollbackReason: errMsg,
         preAudit,
-        postAudit: auditProject(projectDir, options.auditOptions),
+        postAudit,
       };
     }
 
@@ -979,6 +997,7 @@ return { groupId, routeStatus };
         digestBefore,
         digestAfter,
         byteIdenticalToInitial: digestAfter === digestBefore,
+        pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, postAudit.hsg).length,
         appliedFixes: plannedFixes,
         gates,
         preAudit,
@@ -1018,6 +1037,7 @@ return { groupId, routeStatus };
       digestBefore,
       digestAfter,
       byteIdenticalToInitial: digestAfter === digestBefore,
+      pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, restoredAudit.hsg).length,
       appliedFixes: plannedFixes,
       gates,
       rollbackReason: `Verification failed at [${failedGates.join(', ')}]; project restored byte-for-byte to pre-fix snapshot.`,
@@ -1031,6 +1051,7 @@ return { groupId, routeStatus };
       restoreProjectSnapshot(snapshot, projectDir);
     }
     const digestAfter = computeProjectDigest(projectDir).rootSha256;
+    const restoredAudit = auditProject(projectDir, options.auditOptions);
     return {
       status: 'ROLLBACK_SAFE',
       projectDir,
@@ -1038,11 +1059,12 @@ return { groupId, routeStatus };
       digestBefore,
       digestAfter,
       byteIdenticalToInitial: digestAfter === digestBefore,
+      pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, restoredAudit.hsg).length,
       appliedFixes: plannedFixes,
       gates: null,
       rollbackReason: err instanceof Error ? err.message : String(err),
       preAudit,
-      postAudit: auditProject(projectDir, options.auditOptions),
+      postAudit: restoredAudit,
     };
   } finally {
     closeOnce();
