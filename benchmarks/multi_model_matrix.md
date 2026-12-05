@@ -2,12 +2,14 @@
 
 > **统计规则**：严格遵守赛事规范，使用**同一代码版本**与**同一组标准测试工程（`examples/01..05b`）**验证不同大模型厂商；仅真实实测通过且保留完整日志的厂商计入通过数量，同一厂商仅计 1 次。
 
-- **实测已通过厂商数**：**0** / 目标 **≥ 10 家**（当前代码内置 **16 家**厂商协议适配）
-- **最近更新时间**：2026-12-05T22:23:09.088Z
+- **实测已通过厂商数**：**1** / 目标 **≥ 10 家**（当前代码内置 **16 家**厂商协议适配）
+- **最近更新时间**：2026-12-05T23:23:57.941Z
 
 ## 一、实测通过与运行记录汇总
 
-> 暂无真实模型在线实测日志（当前仓库未附带任何伪造模型日志）。配置 `.env` 中的各厂商或统一网关 Key 后，执行 `npm run bench -- --providers all --cases all` 即可自动生成实测日志并刷新本表。
+| # | 厂商 (`vendor`) | 实测模型版本 | 协议/路由 | 代码提交 | 用例通过率 | 日志文件 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **DeepSeek** | `deepseek-flash` | `openai-compatible` (`direct`) | `9f0a502` | **6/6** (PASS) | [`logs/deepseek.json`](./logs/deepseek.json) |
 
 ## 二、全量支持厂商清单与一键复现命令（16 家）
 
@@ -16,7 +18,7 @@
 | 1 | OpenAI | `openai` | `openai-compatible` | `gpt-4.1-mini` | `OPENAI_API_KEY` | ⏳ MISSING_KEY |
 | 2 | Anthropic | `anthropic` | `anthropic` | `claude-sonnet-4-20250514` | `ANTHROPIC_API_KEY` | ⏳ MISSING_KEY |
 | 3 | Google | `gemini` | `gemini` | `gemini-2.5-flash` | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | ⏳ MISSING_KEY |
-| 4 | DeepSeek | `deepseek` | `openai-compatible` | `deepseek-chat` | `DEEPSEEK_API_KEY` | ⏳ MISSING_KEY |
+| 4 | DeepSeek | `deepseek` | `openai-compatible` | `deepseek-chat` | `DEEPSEEK_API_KEY` | ✅ VERIFIED (deepseek-flash) |
 | 5 | Alibaba Qwen | `qwen` | `openai-compatible` | `qwen-plus` | `DASHSCOPE_API_KEY` / `QWEN_API_KEY` | ⏳ MISSING_KEY |
 | 6 | Zhipu GLM | `zhipu` | `openai-compatible` | `glm-4-plus` | `ZHIPU_API_KEY` / `ZHIPUAI_API_KEY` | ⏳ MISSING_KEY |
 | 7 | ByteDance Doubao | `doubao` | `openai-compatible` | `doubao-1-5-pro-32k-250115` | `ARK_API_KEY` / `DOUBAO_API_KEY` | ⏳ MISSING_KEY |
