@@ -342,20 +342,42 @@ async function runBench() {
         fs.rmSync(tmpDir, { recursive: true, force: true });
       }
 
+      const durationMs = Math.round(performance.now() - started);
+      const sanitizeArgsForLog = (rawArgs) => {
+        const out = {};
+        for (const [k, v] of Object.entries(rawArgs || {})) {
+          if (typeof v === 'string') {
+            out[k] = v.split(tmpDir).join('<projectDir>').split(tmpDir.replace(/\\/g, '/')).join('<projectDir>');
+          } else {
+            out[k] = v;
+          }
+        }
+        return out;
+      };
+
+      console.log(`[Bench] ${pid} ${c.id}: ${passed ? 'PASS' : 'FAIL'} (${durationMs}ms) - ${summary}`);
       caseResults.push({
         caseId: c.id,
         folder: c.folder,
         mode: c.mode,
         passed,
-        durationMs: Math.round(performance.now() - started),
+        durationMs,
         reportedModelVersion: agentRes?.reportedModelVersion ?? providerCfg.model,
         turnsUsed: agentRes?.turnsUsed ?? 0,
-        toolCalls: (agentRes?.toolCalls ?? []).map((t) => ({
-          turn: t.turn,
-          toolName: t.toolName,
-          durationMs: t.durationMs,
-          isError: t.isError,
-        })),
+        toolCalls: (agentRes?.toolCalls ?? []).map((t) => {
+          const entry = {
+            turn: t.turn,
+            toolName: t.toolName,
+            args: sanitizeArgsForLog(t.args),
+            durationMs: t.durationMs,
+            isError: t.isError,
+          };
+          if (t.output && typeof t.output === 'object') {
+            if (typeof t.output.status === 'string') entry.status = t.output.status;
+            if (typeof t.output.rollbackReason === 'string') entry.rollbackReason = t.output.rollbackReason;
+          }
+          return entry;
+        }),
         byteIdenticalToInitial: agentRes?.byteIdenticalToInitial ?? null,
         pinNetDiffFromInitialCount: agentRes?.pinNetDiffFromInitialCount ?? null,
         tokenUsage: agentRes?.tokenUsage ?? { promptTokens: 0, completionTokens: 0, totalTokens: 0 },

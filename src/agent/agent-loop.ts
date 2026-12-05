@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { computeProjectDigest } from '../fixer/snapshot.ts';
 import { computeHsgPinNetDiff } from '../fixer/verifier.ts';
@@ -89,6 +90,11 @@ function sanitizeToolArgs(
     return targetDir;
   };
 
+  const isInsideTarget = (candidatePath: string): boolean => {
+    const resolved = path.resolve(candidatePath);
+    return resolved === targetDir || resolved.startsWith(targetDir + path.sep);
+  };
+
   if (
     toolName === 'inspect_project_hsg' ||
     toolName === 'query_lcsc_specs' ||
@@ -96,12 +102,27 @@ function sanitizeToolArgs(
     toolName === 'plan_auto_fixes' ||
     toolName === 'apply_atomic_autofix' ||
     toolName === 'verify_five_gates' ||
-    toolName === 'highlight_eda_markers'
+    toolName === 'highlight_eda_markers' ||
+    toolName === 'export_visual_audit_report'
   ) {
     args.projectPath = resolveInsideTarget(args.projectPath);
     if (toolName === 'apply_atomic_autofix' && 'workingCopyDir' in args) {
       delete args.workingCopyDir;
     }
+  }
+  if (toolName === 'export_visual_audit_report') {
+    const fallbackOut = path.join(os.tmpdir(), 'circuitguard-agent-reports', path.basename(targetDir));
+    if (typeof args.outDir !== 'string' || !args.outDir.trim() || isInsideTarget(args.outDir)) {
+      args.outDir = fallbackOut;
+    }
+  }
+  if (toolName === 'inspect_project_hsg' && typeof args.outPath === 'string' && args.outPath.trim()) {
+    if (isInsideTarget(args.outPath)) {
+      args.outPath = path.join(os.tmpdir(), 'circuitguard-agent-reports', path.basename(args.outPath));
+    }
+  }
+  if (toolName === 'query_lcsc_specs' && (options.mode ?? 'audit') === 'audit') {
+    args.saveCache = false;
   }
   if (toolName === 'diff_project_netlists') {
     args.projectPathA = resolveInsideTarget(args.projectPathA);
@@ -111,24 +132,29 @@ function sanitizeToolArgs(
   }
 
   if (
-    options.minPowerTrackWidthMil !== undefined &&
-    (toolName === 'run_electrical_audit' ||
-      toolName === 'plan_auto_fixes' ||
-      toolName === 'apply_atomic_autofix' ||
-      toolName === 'verify_five_gates') &&
-    args.minPowerTrackWidthMil === undefined
+    toolName === 'run_electrical_audit' ||
+    toolName === 'plan_auto_fixes' ||
+    toolName === 'apply_atomic_autofix' ||
+    toolName === 'verify_five_gates' ||
+    toolName === 'export_visual_audit_report'
   ) {
-    args.minPowerTrackWidthMil = options.minPowerTrackWidthMil;
+    if (options.minPowerTrackWidthMil !== undefined) {
+      args.minPowerTrackWidthMil = options.minPowerTrackWidthMil;
+    } else {
+      delete args.minPowerTrackWidthMil;
+    }
   }
 
   if (
-    options.maxDecouplingDistanceMm !== undefined &&
-    (toolName === 'run_electrical_audit' ||
-      toolName === 'plan_auto_fixes' ||
-      toolName === 'apply_atomic_autofix') &&
-    args.maxDecouplingDistanceMm === undefined
+    toolName === 'run_electrical_audit' ||
+    toolName === 'plan_auto_fixes' ||
+    toolName === 'apply_atomic_autofix'
   ) {
-    args.maxDecouplingDistanceMm = options.maxDecouplingDistanceMm;
+    if (options.maxDecouplingDistanceMm !== undefined) {
+      args.maxDecouplingDistanceMm = options.maxDecouplingDistanceMm;
+    } else {
+      delete args.maxDecouplingDistanceMm;
+    }
   }
 
   return args;
@@ -281,6 +307,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
     '2. Zero Parameter Hallucination: if a component has specStatus="UNKNOWN" (PART_SPEC_UNKNOWN), never invent datasheet limits; report it honestly as requiring manual datasheet confirmation.',
     '3. Clean Baseline Preservation: if run_electrical_audit shows critical=0 and autoFixable=0, do NOT modify files; verify byte identity.',
     '4. Transactional Repair & Byte-Exact Rollback: in "fix" mode, when critical auto-fixable findings exist, call apply_atomic_autofix. If it returns status="ROLLBACK_SAFE", trust the 5-gate guardrail, confirm byteIdenticalToInitial=true, and explain the physical layout conflict clearly.',
+    '5. Tool Efficiency: apply_atomic_autofix already executes all 5 verification gates internally; do not call redundant verify_five_gates or export_visual_audit_report unless explicitly requested.',
     '',
     'After completing tool calls, respond concisely with engineering evidence and end with a ```json``` summary block containing:',
     '{"finalStatus": "FIXED_VERIFIED|NO_CHANGES_NEEDED|ROLLBACK_SAFE|AUDIT_COMPLETE", "detectedCodes": ["..."], "byteIdentical": true|false}',
