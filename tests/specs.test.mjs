@@ -9,7 +9,9 @@ import {
   createEmptySpecCache,
   enrichHsgSpecs,
   extractSpecFromDatasheetText,
+  getCuratedDbStats,
   loadSpecCache,
+  lookupCuratedSpec,
   parseCapacitanceFarads,
   parseInductanceHenries,
   parseResistanceOhms,
@@ -111,4 +113,49 @@ test('saveSpecCache and loadSpecCache resolve custom unknown parts in enrichHsgS
   assert.equal(u1.specStatus, 'KNOWN');
   assert.equal(u1.confidence, 'high');
   assert.equal(u1.supplyRange, '1.8V-3.6V');
+});
+
+test('CURATED_DATASHEET_DB contains 68 verified families with non-colliding MPN patterns', () => {
+  const stats = getCuratedDbStats();
+  assert.equal(stats.totalFamilies, 68);
+  assert.ok(stats.totalFamilies >= 50);
+
+  // AMS1117 variants
+  assert.equal(lookupCuratedSpec(null, 'AMS1117-5.0')?.partFamily, 'AMS1117-5.0');
+  assert.equal(lookupCuratedSpec(null, 'AMS1117-3.3')?.partFamily, 'AMS1117-3.3');
+  assert.equal(lookupCuratedSpec(null, 'AMS1117-1.8')?.partFamily, 'AMS1117-1.8');
+  assert.equal(lookupCuratedSpec(null, 'AMS1117-ADJ')?.kind, 'regulator_adj');
+
+  // LM2596 fixed vs adj ordering
+  assert.equal(lookupCuratedSpec(null, 'LM2596S-5.0')?.kind, 'regulator_fixed');
+  assert.equal(lookupCuratedSpec(null, 'LM2596S-3.3')?.kind, 'regulator_fixed');
+  assert.equal(lookupCuratedSpec(null, 'LM2596S-ADJ')?.kind, 'regulator_adj');
+
+  // CH32V003 (5V-capable) vs RP2040 / CH32V203 (3.3V-only)
+  const ch32v003 = lookupCuratedSpec(null, 'CH32V003F4P6');
+  assert.ok(ch32v003?.kind === 'ic' && ch32v003.vddMaxV === 5.5);
+  const rp2040 = lookupCuratedSpec(null, 'RP2040');
+  assert.ok(rp2040?.kind === 'ic' && rp2040.vddMaxV === 3.6 && rp2040.resetHasInternalPullup === false);
+
+  // MAX3485 (3.3V) vs MAX485 (5V)
+  const max3485 = lookupCuratedSpec(null, 'MAX3485ESA');
+  assert.ok(max3485?.kind === 'ic' && max3485.vddMaxV === 3.6);
+  const max485 = lookupCuratedSpec(null, 'MAX485ESA');
+  assert.ok(max485?.kind === 'ic' && max485.vddMinV === 4.75 && max485.drivesRailVoltage === true);
+
+  // MP2359 vs MP1584
+  const mp2359 = lookupCuratedSpec(null, 'MP2359DJ-LF-Z');
+  assert.ok(mp2359?.kind === 'regulator_adj' && mp2359.vrefV === 0.81);
+  const mp1584 = lookupCuratedSpec(null, 'MP1584EN-LF-Z');
+  assert.ok(mp1584?.kind === 'regulator_adj' && mp1584.vrefV === 0.8);
+
+  // XC6206 (no EN) vs ME6211 (EN pull-up required)
+  const xc6206 = lookupCuratedSpec(null, 'XC6206P332MR');
+  assert.ok(xc6206?.kind === 'regulator_fixed' && !xc6206.enPins);
+  const me6211 = lookupCuratedSpec(null, 'ME6211C33M5G-N');
+  assert.ok(me6211?.kind === 'regulator_fixed' && me6211.enRequiresPullup === true);
+
+  // SPI Flash
+  const w25q = lookupCuratedSpec('C179171', 'W25Q64JVSSIQ');
+  assert.ok(w25q?.kind === 'ic' && w25q.vddMaxV === 3.6);
 });

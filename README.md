@@ -60,7 +60,7 @@ circuitguard-eda/
 │   │   └── index.ts
 │   ├── specs/
 │   │   ├── value-parser.ts         # 工程单位解析 (阻值/容值/电感/耐压/SMD编码)
-│   │   ├── datasheet-db.ts         # 主流电源/MCU/接口芯片规格参数库
+│   │   ├── datasheet-db.ts         # 68 类主流电源/MCU/接口/存储/传感器芯片规格参数库
 │   │   ├── spec-cache.ts           # 本地 JSON 规格缓存、Datasheet 文本提取与立创库补全
 │   │   ├── enricher.ts             # 元器件参数补全与 UNKNOWN 防幻觉护栏
 │   │   └── index.ts
@@ -188,4 +188,4 @@ npm run bench -- --providers all --cases all
 - [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏
 - [x] **Milestone 4A**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装与 `npm run verify-cases` 全基准自动化验收
 - [x] **Milestone 4B**：大模型 Tool-Calling Agent 循环（OpenAI-Compatible / Anthropic / Gemini 三协议适配，`circuitguard providers / agent` 命令及 `benchmarks/` 横向评测矩阵体系）
-- [ ] **真机多模型实测与封板**：填入多厂商 API Key 运行 `npm run bench -- --providers all --cases all` 存档 ≥ 10 家真实实测日志，补齐常用器件库至 50+ 并录制最终演示视频
+- [ ] **真机多模型实测与封板**：填入多厂商 API Key 运行 `npm run bench -- --providers all --cases all` 存档 ≥ 10 家真实实测日志，扩展真实开源板测试并录制最终演示视频

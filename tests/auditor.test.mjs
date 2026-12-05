@@ -192,3 +192,98 @@ test('Auditor covers EN floating, charger PROG overcurrent, ESP32 reset pullup, 
     }
   }
 });
+
+test('Auditor triggers semantic faults out-of-the-box for expanded DB chips (W25Q64, MAX485, RP2040, DS3231)', (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-aud-exp-'));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  const row = (h, p) => `${JSON.stringify(h)}||${p === null ? '' : JSON.stringify(p)}|`;
+  const syms = [];
+  const comps = [];
+  let wireIdx = 1;
+
+  const addSymbol = (uuid, name, pins) => {
+    syms.push(row({ type: 'DOCHEAD', ticket: 1 }, { docType: 'SYMBOL', uuid }));
+    syms.push(row({ type: 'META', ticket: 2, id: 'META' }, { title: name, docType: 2 }));
+    syms.push(row({ type: 'PART', ticket: 3, id: `${name}.1` }, { title: `${name}.1` }));
+    pins.forEach((pin, idx) => {
+      const pid = `${name}_p${idx + 1}`;
+      syms.push(row({ type: 'PIN', ticket: 10 + idx, id: pid }, { partId: `${name}.1`, x: pin.x, y: pin.y, length: 10, rotation: 0 }));
+      syms.push(row({ type: 'ATTR', ticket: 30 + idx, id: `${pid}a` }, { parentId: pid, key: 'Pin Number', value: pin.num }));
+      syms.push(row({ type: 'ATTR', ticket: 50 + idx, id: `${pid}b` }, { parentId: pid, key: 'Pin Name', value: pin.name }));
+    });
+  };
+
+  addSymbol('sym_w25q', 'W25Q64', [
+    { num: '8', name: 'VCC', x: -20, y: 20 },
+    { num: '4', name: 'GND', x: -20, y: 0 },
+  ]);
+  addSymbol('sym_m485', 'MAX485', [
+    { num: '8', name: 'VCC', x: -20, y: 20 },
+    { num: '5', name: 'GND', x: -20, y: 0 },
+    { num: '1', name: 'RO', x: 20, y: 20 },
+  ]);
+  addSymbol('sym_rp', 'RP2040', [
+    { num: '1', name: 'IOVDD', x: -20, y: 20 },
+    { num: '2', name: 'GND', x: -20, y: 0 },
+    { num: '3', name: 'RUN', x: -20, y: -20 },
+    { num: '4', name: 'GPIO1', x: 20, y: 20 },
+  ]);
+  addSymbol('sym_rtc', 'DS3231', [
+    { num: '2', name: 'VCC', x: -20, y: 20 },
+    { num: '13', name: 'GND', x: -20, y: 0 },
+    { num: '15', name: 'SDA', x: 20, y: 20 },
+    { num: '16', name: 'SCL', x: 20, y: 0 },
+  ]);
+
+  const place = (id, uid, des, symUuid, partId, mpn, x, y, pinNets) => {
+    comps.push(row({ type: 'COMPONENT', ticket: 1, id }, { partId, x, y, rotation: 0, isMirror: false }));
+    comps.push(row({ type: 'ATTR', ticket: 2, id: `${id}_s` }, { parentId: id, key: 'Symbol', value: symUuid }));
+    comps.push(row({ type: 'ATTR', ticket: 3, id: `${id}_d` }, { parentId: id, key: 'Designator', value: des }));
+    comps.push(row({ type: 'ATTR', ticket: 4, id: `${id}_u` }, { parentId: id, key: 'Unique ID', value: uid }));
+    comps.push(row({ type: 'ATTR', ticket: 5, id: `${id}_m` }, { parentId: id, key: 'Manufacturer Part', value: mpn }));
+    for (const [px, py, net] of pinNets) {
+      if (!net) continue;
+      const wid = `w_${wireIdx++}`;
+      comps.push(row({ type: 'WIRE', ticket: 7, id: wid }, {}));
+      comps.push(row({ type: 'LINE', ticket: 8, id: `${wid}_l` }, { lineGroup: wid, startX: x + px, startY: y + py, endX: x + px + 10, endY: y + py }));
+      comps.push(row({ type: 'ATTR', ticket: 9, id: `${wid}_n` }, { parentId: wid, key: 'NET', value: net }));
+    }
+  };
+
+  place('c_f1', 'gge1', 'U1', 'sym_w25q', 'W25Q64.1', 'W25Q64JVSSIQ', 100, 100, [
+    [-20, 20, 'VCC_5V'],
+    [-20, 0, 'GND'],
+  ]);
+  place('c_rs', 'gge2', 'U2', 'sym_m485', 'MAX485.1', 'MAX485ESA', 200, 100, [
+    [-20, 20, 'VCC_5V'],
+    [-20, 0, 'GND'],
+    [20, 20, 'RS485_RO'],
+  ]);
+  place('c_rp', 'gge3', 'U3', 'sym_rp', 'RP2040.1', 'RP2040', 300, 100, [
+    [-20, 20, 'VCC_3V3'],
+    [-20, 0, 'GND'],
+    [20, 20, 'RS485_RO'],
+  ]);
+  place('c_rtc', 'gge4', 'U4', 'sym_rtc', 'DS3231.1', 'DS3231SN', 400, 100, [
+    [-20, 20, 'VCC_3V3'],
+    [-20, 0, 'GND'],
+    [20, 20, 'I2C_SDA'],
+    [20, 0, 'I2C_SCL'],
+  ]);
+
+  const schFile = path.join(tmpDir, 'expanded.esch2');
+  fs.writeFileSync(
+    schFile,
+    [...syms, row({ type: 'DOCHEAD', ticket: 99 }, { docType: 'SCH_PAGE', uuid: 'page_1' }), row({ type: 'META', ticket: 100, id: 'META' }, { title: 'Expanded' }), ...comps].join('\n'),
+    'utf8',
+  );
+
+  const hsg = buildHsgFromFiles({ schFiles: [schFile], projectName: 'ExpandedDbAudit' });
+  const res = auditHardwareGraph(hsg);
+  const codes = res.findings.map((f) => f.code);
+  assert.ok(codes.includes('PWR_VIN_EXCEED_MAX'), 'W25Q64 at 5V must trigger PWR_VIN_EXCEED_MAX');
+  assert.ok(codes.includes('IO_LEVEL_EXCEED_MAX'), 'MAX485 5V RO -> RP2040 must trigger IO_LEVEL_EXCEED_MAX');
+  assert.ok(codes.includes('MCU_RESET_MISSING_PULLUP'), 'RP2040 floating RUN must trigger MCU_RESET_MISSING_PULLUP');
+  assert.ok(codes.includes('I2C_MISSING_PULLUP'), 'DS3231 missing SDA/SCL pullups must trigger I2C_MISSING_PULLUP');
+});
