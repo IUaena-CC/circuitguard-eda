@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { resolveEprj3Project } from '../parser/hsg-builder.ts';
 
 export interface CliEnvelope<T = unknown> {
   ok: boolean;
@@ -13,6 +16,45 @@ export interface LcedaRunnerOptions {
   timeoutMs?: number;
 }
 
+export interface LcedaSessionInfo {
+  sessionId: string;
+  renderId: number;
+  status: string;
+  headless: boolean;
+  origin: 'cli' | 'user' | string;
+  path: string | null;
+  title: string | null;
+}
+
+/**
+ * Probe common installation locations and PATH commands for the JLCEDA Pro / EasyEDA Pro CLI.
+ */
+export function detectLcedaExecutable(preferred?: string): string {
+  const candidates: string[] = [];
+  if (preferred) candidates.push(preferred);
+  candidates.push('lceda-pro');
+  candidates.push('D:/jialicchuang/lceda-pro/lceda-pro.exe');
+  if (process.env.LOCALAPPDATA) {
+    candidates.push(
+      path.join(process.env.LOCALAPPDATA, 'Programs', 'JLCEDA-Pro', 'lceda-pro.exe').replace(/\\/g, '/'),
+    );
+  }
+  candidates.push('easyeda-pro');
+
+  for (const cand of candidates) {
+    try {
+      if (cand.includes('/') || cand.includes('\\')) {
+        if (!fs.existsSync(cand)) continue;
+      }
+      execFileSync(cand, ['--help'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return cand;
+    } catch {
+      // try next candidate
+    }
+  }
+  return preferred ?? 'lceda-pro';
+}
+
 /**
  * Wrapper around the EasyEDA Pro / JLCEDA Pro desktop CLI.
  * Uses stdin (`--code-file -`) for `invoke` to avoid Windows 32 KB command-line limits
@@ -23,8 +65,12 @@ export class LcedaRunner {
   private readonly defaultTimeoutMs: number;
 
   constructor(options: LcedaRunnerOptions = {}) {
-    this.executable = options.executable ?? 'lceda-pro';
+    this.executable = detectLcedaExecutable(options.executable);
     this.defaultTimeoutMs = options.timeoutMs ?? 60_000;
+  }
+
+  getExecutable(): string {
+    return this.executable;
   }
 
   private execCli<T = unknown>(args: string[], input?: string): CliEnvelope<T> {
@@ -62,6 +108,10 @@ export class LcedaRunner {
     return this.execCli(['mode', 'query']);
   }
 
+  sessionList(): CliEnvelope<LcedaSessionInfo[]> {
+    return this.execCli(['session', 'list']);
+  }
+
   open(projectPath?: string, headless = false): CliEnvelope<{
     sessionId: string;
     renderId: number;
@@ -69,7 +119,13 @@ export class LcedaRunner {
     headless: boolean;
   }> {
     const args = ['open'];
-    if (projectPath) args.push('--path', projectPath);
+    if (projectPath) {
+      let resolved = projectPath;
+      if (fs.existsSync(projectPath) && fs.statSync(projectPath).isDirectory()) {
+        resolved = resolveEprj3Project(projectPath).eprj3Path;
+      }
+      args.push('--path', resolved.replace(/\\/g, '/'));
+    }
     if (headless) args.push('--headless', 'true');
     return this.execCli(args);
   }
@@ -99,7 +155,7 @@ export class LcedaRunner {
     summary: { error: number; warning: number; info: number; byCode: Record<string, number> };
     problems: unknown[];
   }> {
-    const args = ['format', 'validate', '--file', filePath];
+    const args = ['format', 'validate', '--file', filePath.replace(/\\/g, '/')];
     if (options.lenient) args.push('--lenient', 'true');
     if (options.noSchema) args.push('--no-schema', 'true');
     if (options.maxProblems !== undefined) args.push('--max-problems', String(options.maxProblems));
