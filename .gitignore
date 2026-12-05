@@ -6,4 +6,5 @@ Thumbs.db
 tmp/
 .env
 .env.*
+!.env.example
 cli-practice-logs/
