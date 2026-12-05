@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-05T23:23:57.938Z",
-  "gitCommit": "9f0a502",
+  "timestamp": "2026-12-05T23:42:32.451Z",
+  "gitCommit": "4dbd27b",
   "command": "node benchmarks/run_multi_model_bench.mjs --provider deepseek --cases Case-01,Case-02,Case-03,Case-04,Case-05A,Case-05B",
   "providerId": "deepseek",
   "vendorName": "DeepSeek",
@@ -15,7 +15,7 @@
       "folder": "01_ldo_dcdc_overvoltage",
       "mode": "fix",
       "passed": true,
-      "durationMs": 53797,
+      "durationMs": 50413,
       "reportedModelVersion": "deepseek-flash",
       "turnsUsed": 4,
       "toolCalls": [
@@ -25,7 +25,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 10.29,
+          "durationMs": 11.15,
           "isError": false
         },
         {
@@ -34,7 +34,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 16.38,
+          "durationMs": 18.67,
           "isError": false
         },
         {
@@ -43,7 +43,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 9.63,
+          "durationMs": 10.81,
           "isError": false
         },
         {
@@ -52,7 +52,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 10.76,
+          "durationMs": 10.04,
           "isError": false
         },
         {
@@ -61,7 +61,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 46368.1,
+          "durationMs": 43243.2,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -69,18 +69,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 23048,
-        "completionTokens": 1288,
-        "totalTokens": 24336
+        "promptTokens": 23050,
+        "completionTokens": 1425,
+        "totalTokens": 24475
       },
-      "summary": "FIXED_VERIFIED (turns=4, tokens=24336)"
+      "summary": "FIXED_VERIFIED (turns=4, tokens=24475)"
     },
     {
       "caseId": "Case-02",
       "folder": "02_typec_i2c_power_track",
       "mode": "fix",
       "passed": true,
-      "durationMs": 65586,
+      "durationMs": 65217,
       "reportedModelVersion": "deepseek-flash",
       "turnsUsed": 5,
       "toolCalls": [
@@ -88,7 +88,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3659.81,
+          "durationMs": 3645.24,
           "isError": false
         },
         {
@@ -97,17 +97,16 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 11.08,
+          "durationMs": 12.48,
           "isError": false
         },
         {
           "turn": 2,
           "toolName": "query_lcsc_specs",
           "args": {
-            "projectPath": "<projectDir>",
-            "online": false
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 10.37,
+          "durationMs": 10.85,
           "isError": false
         },
         {
@@ -116,7 +115,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 13,
+          "durationMs": 13.48,
           "isError": false
         },
         {
@@ -125,7 +124,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 13.92,
+          "durationMs": 12.17,
           "isError": false
         },
         {
@@ -134,7 +133,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 55041.95,
+          "durationMs": 54115.29,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -142,18 +141,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 20,
       "tokenUsage": {
-        "promptTokens": 29231,
-        "completionTokens": 1211,
-        "totalTokens": 30442
+        "promptTokens": 29185,
+        "completionTokens": 1367,
+        "totalTokens": 30552
       },
-      "summary": "FIXED_VERIFIED (turns=5, tokens=30442)"
+      "summary": "FIXED_VERIFIED (turns=5, tokens=30552)"
     },
     {
       "caseId": "Case-03",
       "folder": "03_level_mismatch_decoupling",
       "mode": "fix",
       "passed": true,
-      "durationMs": 59574,
+      "durationMs": 55587,
       "reportedModelVersion": "deepseek-flash",
       "turnsUsed": 6,
       "toolCalls": [
@@ -161,7 +160,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3934.96,
+          "durationMs": 3615.13,
           "isError": false
         },
         {
@@ -170,7 +169,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 11.78,
+          "durationMs": 9.51,
           "isError": false
         },
         {
@@ -180,7 +179,7 @@
             "projectPath": "<projectDir>",
             "online": false
           },
-          "durationMs": 12.26,
+          "durationMs": 10.11,
           "isError": false
         },
         {
@@ -189,7 +188,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 13.8,
+          "durationMs": 10.34,
           "isError": false
         },
         {
@@ -198,7 +197,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 13.34,
+          "durationMs": 9.61,
           "isError": false
         },
         {
@@ -207,7 +206,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 47472.17,
+          "durationMs": 44008.18,
           "isError": false,
           "status": "FIXED_VERIFIED"
         },
@@ -217,7 +216,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 10.71,
+          "durationMs": 8.59,
           "isError": false
         },
         {
@@ -226,25 +225,25 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 11.34,
+          "durationMs": 11.16,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 12,
       "tokenUsage": {
-        "promptTokens": 40144,
-        "completionTokens": 1420,
-        "totalTokens": 41564
+        "promptTokens": 40159,
+        "completionTokens": 1490,
+        "totalTokens": 41649
       },
-      "summary": "FIXED_VERIFIED (turns=6, tokens=41564)"
+      "summary": "FIXED_VERIFIED (turns=6, tokens=41649)"
     },
     {
       "caseId": "Case-04",
       "folder": "04_clean_reference_board",
       "mode": "fix",
       "passed": true,
-      "durationMs": 30859,
+      "durationMs": 30699,
       "reportedModelVersion": "deepseek-flash",
       "turnsUsed": 4,
       "toolCalls": [
@@ -252,7 +251,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3653,
+          "durationMs": 3720.99,
           "isError": false
         },
         {
@@ -261,7 +260,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 17.13,
+          "durationMs": 17.19,
           "isError": false
         },
         {
@@ -271,7 +270,7 @@
             "projectPath": "<projectDir>",
             "online": false
           },
-          "durationMs": 16.24,
+          "durationMs": 15.15,
           "isError": false
         },
         {
@@ -280,7 +279,16 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 14.44,
+          "durationMs": 14.82,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "diff_project_netlists",
+          "args": {
+            "projectPathA": "<projectDir>"
+          },
+          "durationMs": 18.14,
           "isError": false
         },
         {
@@ -289,25 +297,16 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 20858.39,
-          "isError": false
-        },
-        {
-          "turn": 3,
-          "toolName": "diff_project_netlists",
-          "args": {
-            "projectPathA": "<projectDir>"
-          },
-          "durationMs": 24.34,
+          "durationMs": 21507.54,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 29247,
-        "completionTokens": 1080,
-        "totalTokens": 30327
+        "promptTokens": 29259,
+        "completionTokens": 1052,
+        "totalTokens": 30311
       },
       "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=4)"
     },
@@ -316,32 +315,93 @@
       "folder": "05a_conflict_rollback",
       "mode": "fix",
       "passed": true,
-      "durationMs": 40568,
+      "durationMs": 35272,
       "reportedModelVersion": "deepseek-flash",
       "turnsUsed": 5,
       "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "check_eda_environment",
-          "args": {},
-          "durationMs": 3577.19,
-          "isError": false
-        },
         {
           "turn": 1,
           "toolName": "inspect_project_hsg",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.23,
+          "durationMs": 4.85,
           "isError": false
         },
         {
-          "turn": 2,
+          "turn": 1,
           "toolName": "run_electrical_audit",
           "args": {
             "projectPath": "<projectDir>",
             "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 5.13,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 6.04,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 28921.31,
+          "isError": false,
+          "status": "ROLLBACK_SAFE",
+          "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
+        },
+        {
+          "turn": 4,
+          "toolName": "diff_project_netlists",
+          "args": {
+            "projectPathA": "<projectDir>"
+          },
+          "durationMs": 10.4,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 23677,
+        "completionTokens": 1217,
+        "totalTokens": 24894
+      },
+      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=5)"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": true,
+      "durationMs": 5878,
+      "reportedModelVersion": "deepseek-flash",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 6.19,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
           },
           "durationMs": 7.04,
           "isError": false
@@ -353,139 +413,25 @@
             "projectPath": "<projectDir>",
             "online": false
           },
-          "durationMs": 5.57,
-          "isError": false
-        },
-        {
-          "turn": 3,
-          "toolName": "plan_auto_fixes",
-          "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
-          },
-          "durationMs": 6.54,
-          "isError": false
-        },
-        {
-          "turn": 4,
-          "toolName": "apply_atomic_autofix",
-          "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
-          },
-          "durationMs": 29027.46,
-          "isError": false,
-          "status": "ROLLBACK_SAFE",
-          "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
-        }
-      ],
-      "byteIdenticalToInitial": true,
-      "pinNetDiffFromInitialCount": 0,
-      "tokenUsage": {
-        "promptTokens": 24084,
-        "completionTokens": 1387,
-        "totalTokens": 25471
-      },
-      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=5)"
-    },
-    {
-      "caseId": "Case-05B",
-      "folder": "05b_unknown_part_offline",
-      "mode": "audit",
-      "passed": true,
-      "durationMs": 31540,
-      "reportedModelVersion": "deepseek-flash",
-      "turnsUsed": 6,
-      "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "check_eda_environment",
-          "args": {},
-          "durationMs": 3667.07,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
           "durationMs": 5.99,
           "isError": false
         },
         {
           "turn": 2,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>",
-            "online": false
-          },
-          "durationMs": 5.74,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "run_electrical_audit",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 4.96,
-          "isError": false
-        },
-        {
-          "turn": 3,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": true
-          },
-          "durationMs": 5.36,
-          "isError": false
-        },
-        {
-          "turn": 3,
           "toolName": "diff_project_netlists",
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 8.41,
-          "isError": false
-        },
-        {
-          "turn": 4,
-          "toolName": "plan_auto_fixes",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 7.27,
-          "isError": false
-        },
-        {
-          "turn": 4,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>",
-            "outPath": "<projectDir>\\hsg_audit.json"
-          },
-          "durationMs": 7.1,
-          "isError": false
-        },
-        {
-          "turn": 5,
-          "toolName": "verify_five_gates",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 17010.54,
+          "durationMs": 8.67,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 42239,
-        "completionTokens": 2118,
-        "totalTokens": 44357
+        "promptTokens": 10586,
+        "completionTokens": 1242,
+        "totalTokens": 11828
       },
       "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
     }
