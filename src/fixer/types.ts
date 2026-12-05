@@ -1,0 +1,62 @@
+import type { AuditOptions, AuditResult, AuditRuleCode } from '../auditor/types.ts';
+import type { LcedaRunner } from '../bridge/lceda-runner.ts';
+
+export type AutoFixStatus = 'NO_CHANGES_NEEDED' | 'FIXED_VERIFIED' | 'ROLLBACK_SAFE';
+
+export interface AppliedFixRecord {
+  findingId: string;
+  code: AuditRuleCode;
+  action: string;
+  summary: string;
+  details?: Record<string, unknown>;
+}
+
+export interface FiveGateReport {
+  formatValidate: {
+    passed: boolean;
+    details: Array<{ file: string; ok: boolean; errors: number }>;
+  };
+  schErc: {
+    passed: boolean;
+    errorCount: number;
+    warningCount: number;
+    errors: unknown[];
+  };
+  pcbDrc: {
+    passed: boolean;
+    violations: unknown[];
+  };
+  ratlines: {
+    passed: boolean;
+    unroutedCount: number;
+  };
+  netlistAndSemantic: {
+    passed: boolean;
+    netlistSelfDiffCount: number;
+    missingInPcb: string[];
+    extraInPcb: string[];
+    padNetMismatches: number;
+    remainingCriticalCount: number;
+  };
+  allPassed: boolean;
+}
+
+export interface AutoFixOptions {
+  runner?: LcedaRunner;
+  auditOptions?: AuditOptions;
+  timeoutMs?: number;
+}
+
+export interface AutoFixResult {
+  status: AutoFixStatus;
+  projectDir: string;
+  durationMs: number;
+  digestBefore: string;
+  digestAfter: string;
+  byteIdenticalToInitial: boolean;
+  appliedFixes: AppliedFixRecord[];
+  gates: FiveGateReport | null;
+  rollbackReason?: string;
+  preAudit: AuditResult;
+  postAudit: AuditResult;
+}
