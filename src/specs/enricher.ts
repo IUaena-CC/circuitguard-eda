@@ -1,0 +1,216 @@
+import type { HardwareSemanticGraph, HsgComponent } from '../parser/types.ts';
+import { lookupCuratedSpec } from './datasheet-db.ts';
+import type { DatasheetSpec } from './datasheet-db.ts';
+import {
+  parseCapacitanceFarads,
+  parseInductanceHenries,
+  parseResistanceOhms,
+  parseVoltageVolts,
+} from './value-parser.ts';
+
+export type ComponentCategory =
+  | 'resistor'
+  | 'capacitor'
+  | 'inductor'
+  | 'led'
+  | 'diode'
+  | 'connector'
+  | 'switch'
+  | 'mosfet'
+  | 'bjt'
+  | 'ic'
+  | 'other';
+
+export interface EnrichedComponent {
+  uniqueId: string;
+  designator: string;
+  category: ComponentCategory;
+  specStatus: 'KNOWN' | 'UNKNOWN';
+  confidence: 'high' | 'medium' | 'low';
+  lcscPart: string | null;
+  mpn: string | null;
+  packageName: string | null;
+  partClass: string | null;
+  resistanceOhms: number | null;
+  capacitanceFarads: number | null;
+  inductanceHenries: number | null;
+  ratedVoltageV: number | null;
+  datasheetSpec: DatasheetSpec | null;
+  supplyRange: string;
+  ioTolerance: string;
+  source: HsgComponent;
+}
+
+function classifyComponent(comp: HsgComponent, dsSpec: DatasheetSpec | null): ComponentCategory {
+  if (dsSpec) {
+    if (dsSpec.kind === 'usb_typec') return 'connector';
+    if (dsSpec.kind === 'mosfet') return 'mosfet';
+    if (dsSpec.kind === 'bjt') return 'bjt';
+    if (
+      dsSpec.kind === 'ic' ||
+      dsSpec.kind === 'charger' ||
+      dsSpec.kind === 'regulator_fixed' ||
+      dsSpec.kind === 'regulator_adj'
+    ) {
+      return 'ic';
+    }
+  }
+
+  const des = comp.designator.toUpperCase();
+  if (/^R(\d|$)/.test(des)) return 'resistor';
+  if (/^C(\d|$)/.test(des)) return 'capacitor';
+  if (/^LED(\d|$)/.test(des) || /^D(\d|$)/.test(des)) {
+    const desc = `${comp.attributes['LCSC Part Name'] ?? ''} ${comp.attributes.Description ?? ''}`;
+    return /LED|红灯|绿灯|黄灯|蓝灯|白灯/i.test(desc) || /^LED/.test(des) ? 'led' : 'diode';
+  }
+  if (/^L(\d|$)/.test(des)) return 'inductor';
+  if (/^SW(\d|$)/.test(des) || /^K(\d|$)/.test(des)) return 'switch';
+  if (/^(J|CN|USB|USBC|P)(\d|$)/.test(des)) return 'connector';
+  if (/^Q(\d|$)/.test(des)) {
+    const attrsText = `${comp.mpn ?? ''} ${comp.attributes['LCSC Part Name'] ?? ''} ${comp.attributes.Description ?? ''}`;
+    return /MOS|FET|PMOS|NMOS/i.test(attrsText) ? 'mosfet' : 'bjt';
+  }
+  if (/^(U|IC)(\d|$)/.test(des)) return 'ic';
+  return 'other';
+}
+
+function formatSpecRanges(dsSpec: DatasheetSpec | null): {
+  supplyRange: string;
+  ioTolerance: string;
+} {
+  if (!dsSpec) {
+    return { supplyRange: 'UNKNOWN', ioTolerance: 'UNKNOWN' };
+  }
+  if (dsSpec.kind === 'regulator_fixed') {
+    return {
+      supplyRange: `${dsSpec.vinMinV}V-${dsSpec.vinMaxV}V (Vout=${dsSpec.voutV}V)`,
+      ioTolerance: 'N/A',
+    };
+  }
+  if (dsSpec.kind === 'regulator_adj') {
+    return {
+      supplyRange: `${dsSpec.vinMinV}V-${dsSpec.vinMaxV}V (Vref=${dsSpec.vrefV}V)`,
+      ioTolerance: 'N/A',
+    };
+  }
+  if (dsSpec.kind === 'charger') {
+    return {
+      supplyRange: `${dsSpec.vinMinV}V-${dsSpec.vinMaxV}V (Vbat=${dsSpec.vbatV}V)`,
+      ioTolerance: 'N/A',
+    };
+  }
+  if (dsSpec.kind === 'ic') {
+    const io =
+      dsSpec.defaultIoMaxV !== undefined
+        ? `${dsSpec.defaultIoMaxV}V max${
+            dsSpec.fiveVoltTolerantPins && dsSpec.fiveVoltTolerantPins.length > 0
+              ? ' (some 5V-tolerant)'
+              : ' (non-5V-tolerant)'
+          }`
+        : `${dsSpec.vddMaxV}V max`;
+    return {
+      supplyRange: `${dsSpec.vddMinV}V-${dsSpec.vddMaxV}V`,
+      ioTolerance: io,
+    };
+  }
+  if (dsSpec.kind === 'mosfet') {
+    return {
+      supplyRange: `${dsSpec.channel}-CH Vds_max=${dsSpec.vdsMaxV}V`,
+      ioTolerance: 'N/A',
+    };
+  }
+  if (dsSpec.kind === 'usb_typec') {
+    return { supplyRange: `${dsSpec.vbusNominalV}V VBUS`, ioTolerance: 'N/A' };
+  }
+  return { supplyRange: dsSpec.partFamily, ioTolerance: 'N/A' };
+}
+
+/**
+ * Enrich every component in an HSG with parsed electrical values, LCSC metadata,
+ * and curated datasheet constraints, flagging unknown active ICs as `UNKNOWN`
+ * with `confidence: 'low'` to prevent parameter hallucination.
+ */
+export function enrichHsgSpecs(hsg: HardwareSemanticGraph): EnrichedComponent[] {
+  return hsg.components.map((comp) => {
+    const lcscPart = comp.lcscPart && comp.lcscPart.trim() ? comp.lcscPart.trim() : null;
+    const mpn = comp.mpn && comp.mpn.trim() ? comp.mpn.trim() : null;
+    const nameAttr = comp.attributes.Name ?? comp.attributes.DeviceName ?? null;
+    const dsSpec = lookupCuratedSpec(lcscPart, mpn, nameAttr);
+    const category = classifyComponent(comp, dsSpec);
+
+    const valAttr = comp.value ?? comp.attributes.Value ?? null;
+    const lcscName = comp.attributes['LCSC Part Name'] ?? null;
+    const descAttr = comp.attributes.Description ?? null;
+
+    const resistanceOhms =
+      category === 'resistor' ? parseResistanceOhms(valAttr ?? lcscName, mpn) : null;
+    const capacitanceFarads =
+      category === 'capacitor' ? parseCapacitanceFarads(valAttr, lcscName ?? descAttr) : null;
+    const inductanceHenries =
+      category === 'inductor' ? parseInductanceHenries(valAttr, lcscName ?? descAttr) : null;
+    const ratedVoltageV = parseVoltageVolts(
+      comp.attributes['Voltage Rating'],
+      comp.attributes['Voltage Rated'],
+      comp.attributes['Voltage-Supply(Max)'],
+      lcscName,
+      descAttr,
+    );
+
+    let specStatus: 'KNOWN' | 'UNKNOWN' = 'KNOWN';
+    let confidence: 'high' | 'medium' | 'low' = 'high';
+
+    if (category === 'resistor') {
+      if (resistanceOhms === null) {
+        specStatus = 'UNKNOWN';
+        confidence = 'low';
+      }
+    } else if (category === 'capacitor') {
+      if (capacitanceFarads === null && ratedVoltageV === null) {
+        specStatus = 'UNKNOWN';
+        confidence = 'low';
+      } else if (ratedVoltageV === null) {
+        confidence = 'medium';
+      }
+    } else if (category === 'inductor') {
+      if (inductanceHenries === null) {
+        specStatus = 'UNKNOWN';
+        confidence = 'low';
+      }
+    } else if (category === 'ic' || category === 'mosfet') {
+      if (!dsSpec) {
+        specStatus = 'UNKNOWN';
+        confidence = 'low';
+      }
+    } else if (category === 'connector' && /TYPE-C|USB/i.test(`${mpn ?? ''} ${lcscName ?? ''}`)) {
+      if (!dsSpec) {
+        specStatus = 'UNKNOWN';
+        confidence = 'low';
+      }
+    } else if (!lcscPart && !mpn && !valAttr) {
+      specStatus = 'UNKNOWN';
+      confidence = 'low';
+    }
+
+    const { supplyRange, ioTolerance } = formatSpecRanges(dsSpec);
+
+    return {
+      uniqueId: comp.uniqueId,
+      designator: comp.designator,
+      category,
+      specStatus,
+      confidence,
+      lcscPart,
+      mpn,
+      packageName: comp.packageName,
+      partClass: comp.partClass,
+      resistanceOhms,
+      capacitanceFarads,
+      inductanceHenries,
+      ratedVoltageV,
+      datasheetSpec: dsSpec,
+      supplyRange,
+      ioTolerance,
+      source: comp,
+    };
+  });
+}
