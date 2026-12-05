@@ -78,8 +78,8 @@ try {
     if (/sk-[A-Za-z0-9]{16,}/.test(content)) {
       secretHits.push(`${rel} (API key pattern)`);
     }
-    if (content.includes('谢佳言')) {
-      secretHits.push(`${rel} (local username path)`);
+    if (/(?:[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}|\/home\/|\/Users\/)[^\s"'`<>]+/i.test(content)) {
+      secretHits.push(`${rel} (hardcoded user home path)`);
     }
   }
   assert.equal(secretHits.length, 0, `Potential secret key detected in: ${secretHits.join(', ')}`);
