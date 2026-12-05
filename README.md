@@ -81,8 +81,13 @@ circuitguard-eda/
 │   │   └── index.ts
 │   ├── tools/                      # CLI 与 MCP 共享的 12 个确定性硬件工具注册表
 │   ├── mcp/                        # circuitguard-mcp 标准 stdio JSON-RPC 2.0 服务
+│   ├── agent/                      # 多协议大模型 Tool-Calling 循环与 16 厂商适配层
 │   ├── cli/                        # circuitguard 命令行主入口
 │   └── index.ts
+├── benchmarks/
+│   ├── run_multi_model_bench.mjs   # 多厂商同版本同用例横向评测 Runner
+│   ├── multi_model_matrix.md       # 多模型厂商实测对比矩阵
+│   └── logs/                       # 各厂商真实实测运行日志
 ├── bin/
 │   ├── circuitguard.mjs            # circuitguard CLI 可执行入口
 │   └── circuitguard-mcp.mjs        # circuitguard-mcp stdio MCP 服务入口
@@ -96,7 +101,8 @@ circuitguard-eda/
 │   ├── specs.test.mjs              # 工程单位解析与立创/Datasheet 补全测试
 │   ├── auditor.test.mjs            # 6 套基准工程回归零误报/全检出测试
 │   ├── fixer.test.mjs              # 画布视觉截图导出、Case-01~05 全链路自动修复与字节级回滚集成测试
-│   └── cli-mcp.test.mjs            # circuitguard CLI 与 12-Tool stdio MCP 端到端契约测试
+│   ├── cli-mcp.test.mjs            # circuitguard CLI 与 12-Tool stdio MCP 端到端契约测试
+│   └── agent.test.mjs              # OpenAI / Anthropic / Gemini 三协议及多厂商横向 Benchmark 测试
 ├── SKILL.md                        # Agent Skill 规范（适配 Claude Code / Antigravity / Trae / Codex / 嘉立创 Agent）
 ├── package.json
 └── tsconfig.json
@@ -143,6 +149,12 @@ node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --e
 node bin/circuitguard.mjs run examples/01_ldo_dcdc_overvoltage --fix --copy-to tmp/fixed01
 node bin/circuitguard.mjs run examples/05a_conflict_rollback --fix --copy-to tmp/rb05a --min-pwr-width 45
 node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit
+
+# 大模型 Tool-Calling 自主智能体（支持 OpenAI / Anthropic / Gemini / 16 厂商与 OpenRouter/SiliconFlow 网关）
+node bin/circuitguard.mjs providers
+node bin/circuitguard.mjs agent examples/01_ldo_dcdc_overvoltage --provider deepseek --fix --copy-to tmp/agent01
+npm run bench:list
+npm run bench -- --providers all --cases all
 ```
 
 > 如执行 `npm link` 全局安装后，也可直接使用 `circuitguard ...` 与 `circuitguard-mcp` 命令。
@@ -175,4 +187,5 @@ node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit
 - [x] **Milestone 2**：立创属性/Datasheet 参数补全、五大类跨手册语义与 PCB 版图审查求解器、6 套 `.eprj3` 基准工程与报告/高亮生成器
 - [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏
 - [x] **Milestone 4A**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装与 `npm run verify-cases` 全基准自动化验收
-- [ ] **Milestone 4B**：大模型 Tool-Calling Agent 循环与 ≥10 家国内外模型厂商横向兼容性实测矩阵
+- [x] **Milestone 4B**：大模型 Tool-Calling Agent 循环（OpenAI-Compatible / Anthropic / Gemini 三协议适配，`circuitguard providers / agent` 命令及 `benchmarks/` 横向评测矩阵体系）
+- [ ] **真机多模型实测与封板**：填入多厂商 API Key 运行 `npm run bench -- --providers all --cases all` 存档 ≥ 10 家真实实测日志，补齐常用器件库至 50+ 并录制最终演示视频

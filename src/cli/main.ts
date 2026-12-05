@@ -1,5 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  listProviderStatuses,
+  loadDotEnv,
+  resolveProviderConfig,
+  runCircuitGuardAgent,
+  type GatewayId,
+} from '../agent/index.ts';
 import { auditProject } from '../auditor/auditor.ts';
 import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
 import { startStdioMcpServer } from '../mcp/server.ts';
@@ -35,6 +42,14 @@ const VALUE_FLAGS = new Set([
   'datasheet',
   'part',
   'executable',
+  'provider',
+  'model',
+  'via',
+  'base-url',
+  'api-key',
+  'prompt',
+  'max-turns',
+  'save-log',
 ]);
 
 function parseCliArgs(argv: string[]): ParsedCliArgs {
@@ -86,6 +101,8 @@ function getHelpText(): string {
   fix     <project>                  审查并自动修复 (默认 dry-run；加 --apply 真实改图并运行五重门禁)
   run     <project> [--fix|--audit]  一键标准工作流 (对应 ACCEPTANCE.md 测试矩阵)
   verify  <project>                  单独执行五重门禁校验 (formatValidate / ERC / DRC / Ratlines / HSG网表)
+  providers                          列出 16 家支持的模型厂商及当前环境 API Key 就绪状态
+  agent   <project> [--fix|--audit]  使用大模型 Tool-Calling 自主完成全闭环硬件审查或事务修复
   mcp                                启动标准 stdio MCP Server (暴露 12 个确定性硬件工具)
 
 常用选项:
@@ -100,6 +117,12 @@ function getHelpText(): string {
   --online                           enrich 时通过无头 CLI 调用 LIB_Device.getByLcscIds 在线补全
   --datasheet <file>                 从芯片手册文本文件抽取规格约束并缓存至 circuitguard.specs.json
   --executable <path>                显式指定 lceda-pro / easyeda-pro 可执行路径
+  --provider <id>                    指定模型厂商 (openai/anthropic/gemini/deepseek/qwen/zhipu/ollama...)
+  --model <name>                     覆盖具体模型名称或版本号
+  --via <openrouter|siliconflow>     通过 OpenRouter / SiliconFlow 统一网关路由指定厂商模型
+  --base-url <url>                   覆盖 OpenAI 兼容或代理端点 URL
+  --prompt <text>                    追加/覆盖给大模型的自定义自然语言工程指令
+  --save-log <path>                  保存完整 Tool-Calling 过程与 Token 统计日志 (不含密钥)
   -h, --help                         显示本帮助信息
   -v, --version                      显示版本号
 `;
@@ -312,6 +335,7 @@ async function runFixWorkflow(
  * Main programmatic CLI entrypoint for `circuitguard`. Returns a Unix exit code.
  */
 export async function runCli(argv: string[]): Promise<number> {
+  loadDotEnv();
   const { command, positionals, flags } = parseCliArgs(argv);
   const asJson = Boolean(flags.json);
 
@@ -495,6 +519,76 @@ export async function runCli(argv: string[]): Promise<number> {
           ].join('\n'),
         );
         return res.gates.allPassed ? 0 : 1;
+      }
+
+      case 'providers': {
+        const statuses = listProviderStatuses();
+        writeOut({ totalVendors: statuses.length, providers: statuses }, asJson, () => {
+          const lines = [
+            `[CircuitGuard Providers] 共内置 ${statuses.length} 家大模型厂商预设：`,
+          ];
+          for (const p of statuses) {
+            const routes = p.readyRoutes.length > 0 ? p.readyRoutes.join(', ') : `需要 ${p.apiKeyEnvVars.join(' / ')}`;
+            lines.push(`  - ${p.id.padEnd(10)} (${p.vendorName.padEnd(16)}) [${p.protocol.padEnd(17)}] ${p.status} -> ${routes}`);
+          }
+          return lines.join('\n');
+        });
+        return 0;
+      }
+
+      case 'agent': {
+        const target = requireTarget(positionals, 'agent');
+        const mode: 'audit' | 'fix' = flags.fix && !flags.audit ? 'fix' : 'audit';
+        const viaRaw = typeof flags.via === 'string' ? flags.via.trim().toLowerCase() : undefined;
+        const via: GatewayId | undefined =
+          viaRaw === 'openrouter' || viaRaw === 'siliconflow' ? viaRaw : undefined;
+
+        const provider = resolveProviderConfig({
+          provider: typeof flags.provider === 'string' ? flags.provider : 'openai',
+          model: typeof flags.model === 'string' ? flags.model : undefined,
+          via,
+          baseUrl: typeof flags['base-url'] === 'string' ? flags['base-url'] : undefined,
+          apiKey: typeof flags['api-key'] === 'string' ? flags['api-key'] : undefined,
+        });
+
+        const result = await runCircuitGuardAgent({
+          projectPath: target,
+          provider,
+          mode,
+          prompt: typeof flags.prompt === 'string' ? flags.prompt : undefined,
+          workingCopyDir: typeof flags['copy-to'] === 'string' ? flags['copy-to'] : undefined,
+          minPowerTrackWidthMil: numFlag(flags, 'min-pwr-width'),
+          maxDecouplingDistanceMm: numFlag(flags, 'max-decouple-mm'),
+          maxTurns: numFlag(flags, 'max-turns'),
+        });
+
+        const logTarget =
+          typeof flags['save-log'] === 'string'
+            ? flags['save-log']
+            : typeof flags.out === 'string'
+              ? flags.out
+              : undefined;
+        if (logTarget) {
+          const absLog = path.resolve(logTarget);
+          fs.mkdirSync(path.dirname(absLog), { recursive: true });
+          fs.writeFileSync(absLog, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+        }
+
+        writeOut(result, asJson, () => {
+          const lines = [
+            `[CircuitGuard Agent] vendor=${result.vendorName} model=${result.reportedModelVersion} mode=${result.mode} ok=${result.ok}`,
+            `Project: ${result.projectDir}`,
+            `Turns=${result.turnsUsed} | ToolCalls=${result.toolCalls.length} | Duration=${result.durationMs}ms | Tokens=${result.tokenUsage.totalTokens}`,
+            `ByteIdentical=${result.byteIdenticalToInitial} | PinNetDiffs=${result.pinNetDiffFromInitialCount}`,
+            ...result.toolCalls.map(
+              (tc) => `  [Turn ${tc.turn}] ${tc.toolName} (${tc.durationMs}ms, err=${tc.isError})`,
+            ),
+            '',
+            result.finalResponse || result.error || '',
+          ];
+          return lines.join('\n');
+        });
+        return result.ok ? 0 : 1;
       }
 
       case 'mcp': {

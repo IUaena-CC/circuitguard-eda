@@ -14,7 +14,9 @@
     "test": "node --test tests/*.test.mjs",
     "verify:eprj3": "node scripts/verify-apis/v01_eprj3_parse_and_validate.mjs",
     "verify-cases": "node scripts/verify-cases.mjs",
-    "mcp": "node bin/circuitguard-mcp.mjs"
+    "mcp": "node bin/circuitguard-mcp.mjs",
+    "bench": "node benchmarks/run_multi_model_bench.mjs",
+    "bench:list": "node benchmarks/run_multi_model_bench.mjs --list"
   },
   "engines": {
     "node": ">=22.0.0"
