@@ -1,11 +1,11 @@
 {
-  "name": "Case02-TypeC-I2C-ThinTrack",
+  "name": "Case05a-ConflictRollback",
   "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
-  "created_at": "2026-12-05 21:54:38",
-  "updated_at": "2026-12-05 21:54:38",
+  "created_at": "2026-12-05 22:32:19",
+  "updated_at": "2026-12-05 22:32:19",
   "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
-  "content": "CircuitGuard Case-02: Missing Type-C CC pull-downs + missing I2C pull-ups + 6mil VBUS @ 1.5A",
+  "content": "CircuitGuard Case-05A: Tightly routed board requiring 45mil power track width rollback test",
   "archive": false,
   "cbb_project": 0,
   "thumb": "",
@@ -13,53 +13,53 @@
   "g_ticket": 1,
   "boards": [],
   "block_symbol_attrs_groups": {},
-  "default_sheet": "488f0a12572d191e",
+  "default_sheet": "31d4a929bce406b2",
   "branch_uuid": "",
   "pcb_count": 0,
   "format": "folder",
   "profile": {
     "boards": {
-      "d4a6c001be20563e": {
-        "uuid": "d4a6c001be20563e",
+      "4eaa81ba818dae82": {
+        "uuid": "4eaa81ba818dae82",
         "title": "Board1",
         "zIndex": 1
       }
     },
     "schematics": {
-      "945b3ea7cc76ac8c": {
-        "uuid": "945b3ea7cc76ac8c",
+      "d33f408d60a6f9b4": {
+        "uuid": "d33f408d60a6f9b4",
         "name": "Schematic1",
-        "board": "d4a6c001be20563e",
+        "board": "4eaa81ba818dae82",
         "source": "",
-        "version": "1796478901237",
-        "updateTime": 1796478901237
+        "version": "1796481163147",
+        "updateTime": 1796481163147
       }
     },
     "sheets": {
-      "bdee44932cee5879": {
-        "uuid": "bdee44932cee5879",
+      "005354d2c336866e": {
+        "uuid": "005354d2c336866e",
         "title": "P1",
-        "schematic_uuid": "945b3ea7cc76ac8c",
+        "schematic_uuid": "d33f408d60a6f9b4",
         "zIndex": 1,
         "source": "",
-        "version": "1796478901237",
-        "updateTime": 1796478901237
+        "version": "1796481163147",
+        "updateTime": 1796481163147
       }
     },
     "pcbs": {
-      "20a39d331a381960": {
-        "uuid": "20a39d331a381960",
-        "title": "PCB1_1",
-        "board": "d4a6c001be20563e",
+      "c7262d940d28f2b8": {
+        "uuid": "c7262d940d28f2b8",
+        "title": "PCB1",
+        "board": "4eaa81ba818dae82",
         "parent_uuid": "",
         "source": "",
-        "version": "1796478921897",
-        "updateTime": 1796478921897
+        "version": "1796481172753",
+        "updateTime": 1796481172753
       }
     },
     "panels": {
-      "0e7486ec6f5b2307": {
-        "uuid": "0e7486ec6f5b2307",
+      "c544f5787bcb786e": {
+        "uuid": "c544f5787bcb786e",
         "title": "Panel1",
         "zIndex": null
       }
@@ -72,7 +72,7 @@
     "simulations": {}
   },
   "config": {
-    "defaultSheet": "488f0a12572d191e",
+    "defaultSheet": "31d4a929bce406b2",
     "settings": {
       "UNIVERSAL": {
         "dataType": "UNIVERSAL",

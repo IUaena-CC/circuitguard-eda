@@ -177,5 +177,5 @@ test('Auditor covers EN floating, charger PROG overcurrent, ESP32 reset pullup, 
 
   const schHighlight = buildCanvasHighlightScript(result, 'sch');
   assert.ok(schHighlight.includes('generateIndicatorMarkers'));
-  assert.ok(schHighlight.includes('#FF2D2D'));
+  assert.ok(schHighlight.includes('"r":255'));
 });

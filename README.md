@@ -51,7 +51,8 @@ circuitguard-eda/
 │   └── 05b_unknown_part_offline/   # Case-05B: 未知冷门 ASIC 离线降级样例
 ├── src/
 │   ├── bridge/
-│   │   └── lceda-runner.ts         # lceda-pro CLI 检测与 --code-file - 管道执行器
+│   │   ├── lceda-runner.ts         # lceda-pro CLI 检测与 --code-file - 管道执行器
+│   │   └── index.ts
 │   ├── parser/
 │   │   ├── types.ts                # 硬件语义图谱 (HSG) 核心类型定义
 │   │   ├── eprj3-parser.ts         # .esch2 / .epcb2 事件流与墓碑回放解析器
@@ -68,8 +69,16 @@ circuitguard-eda/
 │   │   ├── auditor.ts              # 五大类 14 项确定性语义与 PCB 版图审查内核
 │   │   ├── types.ts
 │   │   └── index.ts
-│   └── report/
-│       └── audit-report.ts         # Markdown 审计报告与 EDA 双画布高亮脚本生成器
+│   ├── report/
+│   │   ├── audit-report.ts         # Markdown/JSON 审计报告、双画布高亮与 PNG 截图导出
+│   │   └── index.ts
+│   ├── fixer/
+│   │   ├── snapshot.ts             # SHA-256 工程树快照与字节级无损回滚引擎
+│   │   ├── verifier.ts             # 五重门禁校验 (formatValidate / SCH ERC / PCB DRC / Ratlines / HSG+Netlist)
+│   │   ├── auto-fixer.ts           # SCH_Source* 保 ID 改图 + PCB_Drc 规则写回与原子事务引擎
+│   │   ├── types.ts
+│   │   └── index.ts
+│   └── index.ts
 ├── scripts/
 │   ├── build-benchmarks/           # 自动化生成真实 JLCEDA .eprj3 基准工程脚本
 │   └── verify-apis/                # 6 个核心 EDA API 实机验证脚本与截图证据
@@ -77,7 +86,8 @@ circuitguard-eda/
 │   ├── parser.test.mjs             # 记录流墓碑回放与解析测试
 │   ├── hsg.test.mjs                # BREATH-555 100% 网表等价与 PCB 坐标测试
 │   ├── specs.test.mjs              # 工程单位解析与立创/Datasheet 补全测试
-│   └── auditor.test.mjs            # 6 套基准工程回归零误报/全检出测试
+│   ├── auditor.test.mjs            # 6 套基准工程回归零误报/全检出测试
+│   └── fixer.test.mjs              # 画布视觉截图导出、Case-01~05 全链路自动修复与字节级回滚集成测试
 ├── package.json
 └── tsconfig.json
 ```
@@ -94,6 +104,7 @@ circuitguard-eda/
 ```bash
 npm test
 ```
+> 当前 23/23 项单测与真实 JLCEDA Pro 端到端集成测试全部通过（覆盖 `Case-01~03` 五重门禁自动修复、`Case-04` 零改动、`Case-05A` `ROLLBACK_SAFE` 字节级 SHA-256 还原及 `Case-05B` 未知器件零幻觉保护）。
 
 ### 运行核心 API 验证报告复现
 详见 [docs/API_VERIFICATION_REPORT.md](docs/API_VERIFICATION_REPORT.md) 与 `scripts/verify-apis/`。
@@ -105,5 +116,5 @@ npm test
 - [x] **Milestone 0**：完成立项设计、量化验收契约与 `BREATH-555` 全流程 CLI 基线工程跑通
 - [x] **Milestone 1**：完成 6 大核心嘉立创EDA接口实机边界验证与 `.eprj3` 多 `DOCHEAD` 解析器底座（含纯离线 HSG 100% 网表重建）
 - [x] **Milestone 2**：立创属性/Datasheet 参数补全、五大类跨手册语义与 PCB 版图审查求解器、6 套 `.eprj3` 基准工程与报告/高亮生成器
-- [ ] **Milestone 3**：`SCH_Source*` 保 ID 修复与 `PCB_Drc` 规则写回 + 快照回滚护栏
+- [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏（`23/23` 全链路集成测试通过）
 - [ ] **Milestone 4**：`circuitguard` CLI + MCP Server + `SKILL.md` 封装与 ≥10 家模型横向实测

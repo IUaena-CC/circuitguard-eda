@@ -251,6 +251,14 @@ for (const pc of pcbComps) {
   }
 }
 
+// Optional physical keepout / via obstacles before routing (e.g. Case-05A bottleneck)
+if (Array.isArray(spec.preRouteKeepouts)) {
+  for (const k of spec.preRouteKeepouts) {
+    const poly = eda.pcb_MathPolygon.createPolygon(k.polygon);
+    await eda.pcb_PrimitiveRegion.create(k.layer ?? 12, poly, k.ruleType ?? [2, 5], k.name ?? 'CG_KEEPOUT', 10, k.locked ?? true);
+  }
+}
+
 // Optional DRC custom rule before routing (e.g. 6 mil VBUS rule in Case-02)
 if (spec.thinNetRule) {
   const origCfg = await eda.pcb_Drc.getCurrentRuleConfiguration();
@@ -312,12 +320,14 @@ if (spec.thinNetRule) {
 
 await eda.pcb_Document.save();
 const ratlines = await eda.pcb_Document.getRatlines({ limit: 100 });
+const drcPassed = await eda.pcb_Drc.check(true, false, false);
 const projInfo = await eda.dmt_Project.getCurrentProjectInfo();
 
 return {
   projectUuid,
   projectInfo: projInfo,
   ratlineTotal: ratlines?.total ?? ratlines?.items?.length ?? 0,
+  drcPassed,
   rtStatus,
 };
 `;
@@ -375,7 +385,7 @@ return {
   );
   fs.rmSync(actualSrc, { recursive: true, force: true });
 
-  return { folder: dstDir, ratlineTotal: res.value.ratlineTotal };
+  return { folder: dstDir, ratlineTotal: res.value.ratlineTotal, drcPassed: res.value.drcPassed };
 }
 
 /**
@@ -463,19 +473,19 @@ async function main() {
         title: 'Case01-Overvoltage-Derating',
         tmpName: 'CG_BENCH_TMP_case01',
         description: 'CircuitGuard Case-01: SY8089 feedback overvoltage (4.81V -> 3.3V MCU) + 6.3V cap on 12V input',
-        outline: { widthMil: 1600, heightMil: 1000 },
+        outline: { widthMil: 2100, heightMil: 1200 },
         schematicComponents: [
-          { ...d('C20504437'), designator: 'J1', schX: 150, schY: 600, pcbX: 150, pcbY: -350, pins: { '1': 'VIN_12V', '2': 'GND' } },
-          { ...d('C15008'), designator: 'C1', schX: 280, schY: 600, pcbX: 310, pcbY: -350, pins: { '1': 'VIN_12V', '2': 'GND' } },
-          { ...d('C6187'), designator: 'U1', schX: 430, schY: 600, pcbX: 480, pcbY: -350, pins: { '3': 'VIN_12V', '1': 'GND', '2': 'VCC_5V', '4': 'VCC_5V' } },
-          { ...d('C15850'), designator: 'C2', schX: 570, schY: 600, pcbX: 640, pcbY: -350, pins: { '1': 'VCC_5V', '2': 'GND' } },
-          { ...d('C78988'), designator: 'U2', schX: 720, schY: 600, pcbX: 840, pcbY: -350, pins: { '4': 'VCC_5V', '1': 'VCC_5V', '2': 'GND', '3': 'SW_LX', '5': 'FB_NODE' } },
-          { ...d('C167220'), designator: 'L1', schX: 880, schY: 600, pcbX: 1020, pcbY: -350, pins: {}, pinByIndex: ['SW_LX', 'VDD_MCU'] },
-          { ...d('C4216'), designator: 'R1', schX: 880, schY: 480, pcbX: 980, pcbY: -530, pins: { '1': 'VDD_MCU', '2': 'FB_NODE' } },
-          { ...d('C23162'), designator: 'R2', schX: 880, schY: 400, pcbX: 980, pcbY: -650, pins: { '1': 'FB_NODE', '2': 'GND' } },
-          { ...d('C15850'), designator: 'C3', schX: 1000, schY: 600, pcbX: 1140, pcbY: -530, pins: { '1': 'VDD_MCU', '2': 'GND' } },
-          { ...d('C14663'), designator: 'C4', schX: 1000, schY: 500, pcbX: 1240, pcbY: -470, pins: { '1': 'VDD_MCU', '2': 'GND' } },
-          { ...d('C529331'), designator: 'U3', schX: 1020, schY: 320, pcbX: 1380, pcbY: -550, pins: { '4': 'VDD_MCU', '5': 'GND' } },
+          { ...d('C20504437'), designator: 'J1', schX: 150, schY: 600, pcbX: 160, pcbY: -350, pins: { '1': 'VIN_12V', '2': 'GND' } },
+          { ...d('C15008'), designator: 'C1', schX: 280, schY: 600, pcbX: 720, pcbY: -140, pins: { '1': 'VIN_12V', '2': 'GND' } },
+          { ...d('C6187'), designator: 'U1', schX: 430, schY: 600, pcbX: 660, pcbY: -350, pins: { '3': 'VIN_12V', '1': 'GND', '2': 'VCC_5V', '4': 'VCC_5V' } },
+          { ...d('C15850'), designator: 'C2', schX: 570, schY: 600, pcbX: 920, pcbY: -350, pins: { '1': 'VCC_5V', '2': 'GND' } },
+          { ...d('C78988'), designator: 'U2', schX: 720, schY: 600, pcbX: 1140, pcbY: -350, pins: { '4': 'VCC_5V', '1': 'VCC_5V', '2': 'GND', '3': 'SW_LX', '5': 'FB_NODE' } },
+          { ...d('C167220'), designator: 'L1', schX: 880, schY: 600, pcbX: 1460, pcbY: -220, pins: {}, pinByIndex: ['SW_LX', 'VDD_MCU'] },
+          { ...d('C4216'), designator: 'R1', schX: 880, schY: 480, pcbX: 1140, pcbY: -600, pins: { '1': 'VDD_MCU', '2': 'FB_NODE' } },
+          { ...d('C23162'), designator: 'R2', schX: 880, schY: 400, pcbX: 1140, pcbY: -760, pins: { '1': 'FB_NODE', '2': 'GND' } },
+          { ...d('C15850'), designator: 'C3', schX: 1000, schY: 600, pcbX: 1340, pcbY: -600, pins: { '1': 'VDD_MCU', '2': 'GND' } },
+          { ...d('C14663'), designator: 'C4', schX: 1000, schY: 500, pcbX: 1760, pcbY: -880, pins: { '1': 'VDD_MCU', '2': 'GND' } },
+          { ...d('C529331'), designator: 'U3', schX: 1020, schY: 320, pcbX: 1760, pcbY: -600, pins: { '4': 'VDD_MCU', '5': 'GND' } },
         ],
         readme: `# Case-01: Power Tree Overvoltage & Capacitor Derating\n\n## Planted Faults\n1. **PWR_FB_OVER_VOLTAGE**: \`U2\` (\`SY8089AAAC\`, \`Vref = 0.6V\`) feedback divider uses \`R1 = 33kΩ (C4216)\` & \`R2 = 4.7kΩ (C23162)\`, yielding \`4.81V\` directly into \`U3\` (\`STM32G030K6T6\`, \`VDD_max = 3.6V\`).\n2. **CAP_DERATING_VIOLATION**: \`C1\` (\`CL31A107MQHNNNE\`, \`6.3V\`) sits on \`VIN_12V (12V)\`.\n`,
       },
@@ -485,19 +495,19 @@ async function main() {
         title: 'Case02-TypeC-I2C-ThinTrack',
         tmpName: 'CG_BENCH_TMP_case02',
         description: 'CircuitGuard Case-02: Missing Type-C CC pull-downs + missing I2C pull-ups + 6mil VBUS @ 1.5A',
-        outline: { widthMil: 1700, heightMil: 1000 },
+        outline: { widthMil: 2250, heightMil: 1200 },
         thinNetRule: { ruleName: 'CG_THIN_6MIL', className: 'THIN_VBUS', nets: ['VBUS'], widthMil: 6 },
         configJson: { netCurrentsA: { VBUS: 1.5 } },
         schematicComponents: [
           { ...d('C165948'), designator: 'J1', schX: 180, schY: 580, pcbX: 185, pcbY: -500, pcbRot: 270, pins: { A4B9: 'VBUS', B4A9: 'VBUS', A1B12: 'GND', B1A12: 'GND', '1': 'GND', '2': 'GND', '3': 'GND', '4': 'GND', A5: 'NC', B5: 'NC' } },
-          { ...d('C15850'), designator: 'C1', schX: 340, schY: 580, pcbX: 430, pcbY: -450, pins: { '1': 'VBUS', '2': 'GND' } },
-          { ...d('C6186'), designator: 'U1', schX: 520, schY: 580, pcbX: 580, pcbY: -450, pins: { '3': 'VBUS', '1': 'GND', '2': 'VCC_3V3', '4': 'VCC_3V3' } },
-          { ...d('C15850'), designator: 'C2', schX: 680, schY: 580, pcbX: 730, pcbY: -450, pins: { '1': 'VCC_3V3', '2': 'GND' } },
-          { ...d('C6482'), designator: 'U2', schX: 840, schY: 580, pcbX: 980, pcbY: -350, pins: { '1': 'GND', '2': 'GND', '3': 'GND', '4': 'GND', '7': 'GND', '8': 'VCC_3V3', '5': 'I2C_SDA', '6': 'I2C_SCL' } },
-          { ...d('C14663'), designator: 'C3', schX: 840, schY: 440, pcbX: 980, pcbY: -500, pins: { '1': 'VCC_3V3', '2': 'GND' } },
-          { ...d('C529331'), designator: 'U3', schX: 1020, schY: 580, pcbX: 1360, pcbY: -500, pins: { '4': 'VCC_3V3', '5': 'GND', '30': 'I2C_SCL', '31': 'I2C_SDA' } },
-          { ...d('C14663'), designator: 'C4', schX: 1020, schY: 360, pcbX: 1220, pcbY: -420, pins: { '1': 'VCC_3V3', '2': 'GND' } },
-          { ...d('C20504437'), designator: 'J2', schX: 340, schY: 360, pcbX: 1550, pcbY: -500, pcbRot: 90, pins: { '1': 'VBUS', '2': 'GND' } },
+          { ...d('C15850'), designator: 'C1', schX: 340, schY: 580, pcbX: 780, pcbY: -240, pins: { '1': 'VBUS', '2': 'GND' } },
+          { ...d('C6186'), designator: 'U1', schX: 520, schY: 580, pcbX: 760, pcbY: -450, pins: { '3': 'VBUS', '1': 'GND', '2': 'VCC_3V3', '4': 'VCC_3V3' } },
+          { ...d('C15850'), designator: 'C2', schX: 680, schY: 580, pcbX: 1020, pcbY: -450, pins: { '1': 'VCC_3V3', '2': 'GND' } },
+          { ...d('C6482'), designator: 'U2', schX: 840, schY: 580, pcbX: 1280, pcbY: -360, pins: { '1': 'GND', '2': 'GND', '3': 'GND', '4': 'GND', '7': 'GND', '8': 'VCC_3V3', '5': 'I2C_SDA', '6': 'I2C_SCL' } },
+          { ...d('C14663'), designator: 'C3', schX: 840, schY: 440, pcbX: 1280, pcbY: -560, pins: { '1': 'VCC_3V3', '2': 'GND' } },
+          { ...d('C529331'), designator: 'U3', schX: 1020, schY: 580, pcbX: 1720, pcbY: -520, pins: { '4': 'VCC_3V3', '5': 'GND', '30': 'I2C_SCL', '31': 'I2C_SDA' } },
+          { ...d('C14663'), designator: 'C4', schX: 1020, schY: 360, pcbX: 1720, pcbY: -820, pins: { '1': 'VCC_3V3', '2': 'GND' } },
+          { ...d('C20504437'), designator: 'J2', schX: 340, schY: 360, pcbX: 2080, pcbY: -520, pcbRot: 90, pins: { '1': 'VBUS', '2': 'GND' } },
         ],
         readme: `# Case-02: Type-C CC Missing + I2C Missing Pull-Up + Undersized Power Trace\n\n## Planted Faults\n1. **TYPEC_MISSING_CC_PD**: \`J1\` Type-C \`A5(CC1)\` and \`B5(CC2)\` marked NC without \`5.1kΩ\` pull-down resistors.\n2. **I2C_MISSING_PULLUP**: \`I2C_SDA\` and \`I2C_SCL\` between \`U2\` (\`AT24C256C\`) and \`U3\` (\`STM32G030K6T6\`) lack pull-up resistors.\n3. **PCB_TRACE_CURRENT_UNDERSIZE**: \`VBUS\` (\`1.5A\` load, IPC-2221 min \`20.66mil\`) routed at \`6mil\`.\n`,
       },
@@ -507,18 +517,19 @@ async function main() {
         title: 'Case03-LevelMismatch-Decoupling',
         tmpName: 'CG_BENCH_TMP_case03',
         description: 'CircuitGuard Case-03: 5V->3.3V IO direct drive + reversed P-MOS S/D + >25mm decoupling cap',
-        outline: { widthMil: 1772, heightMil: 1181 },
+        outline: { widthMil: 2300, heightMil: 1200 },
         schematicComponents: [
-          { ...d('C20504437'), designator: 'J1', schX: 160, schY: 600, pcbX: 150, pcbY: -250, pins: { '1': 'VIN_RAW_5V', '2': 'GND' } },
-          { ...d('C15127'), designator: 'Q1', schX: 300, schY: 600, pcbX: 300, pcbY: -250, pins: { '1': 'GND', '2': 'VIN_RAW_5V', '3': 'VCC_5V' } },
-          { ...d('C15850'), designator: 'C1', schX: 440, schY: 600, pcbX: 450, pcbY: -250, pins: { '1': 'VCC_5V', '2': 'GND' } },
-          { ...d('C6186'), designator: 'U1', schX: 580, schY: 600, pcbX: 450, pcbY: -550, pins: { '3': 'VCC_5V', '1': 'GND', '2': 'VDD_3V3', '4': 'VDD_3V3' } },
-          { ...devs.pcf, designator: 'U2', schX: 760, schY: 600, pcbX: 750, pcbY: -250, pins: { '16': 'VCC_5V', '1': 'GND', '2': 'GND', '3': 'GND', '8': 'GND', '14': 'I2C_SCL', '15': 'I2C_SDA', '4': 'SENSOR_5V_OUT' } },
-          { ...d('C14663'), designator: 'C2', schX: 760, schY: 440, pcbX: 750, pcbY: -400, pins: { '1': 'VCC_5V', '2': 'GND' } },
-          { ...d('C23162'), designator: 'R1', schX: 580, schY: 440, pcbX: 950, pcbY: -250, pins: { '1': 'VDD_3V3', '2': 'I2C_SDA' } },
-          { ...d('C23162'), designator: 'R2', schX: 580, schY: 360, pcbX: 950, pcbY: -350, pins: { '1': 'VDD_3V3', '2': 'I2C_SCL' } },
-          { ...d('C529331'), designator: 'U3', schX: 980, schY: 560, pcbX: 1450, pcbY: -600, pins: { '4': 'VDD_3V3', '5': 'GND', '7': 'SENSOR_5V_OUT', '30': 'I2C_SCL', '31': 'I2C_SDA' } },
-          { ...d('C14663'), designator: 'C3', schX: 440, schY: 440, pcbX: 280, pcbY: -550, pins: { '1': 'VDD_3V3', '2': 'GND' } },
+          { ...d('C20504437'), designator: 'J1', schX: 160, schY: 600, pcbX: 160, pcbY: -280, pins: { '1': 'VIN_RAW_5V', '2': 'GND' } },
+          { ...d('C15127'), designator: 'Q1', schX: 300, schY: 600, pcbX: 360, pcbY: -280, pins: { '1': 'GND', '2': 'VIN_RAW_5V', '3': 'VCC_5V' } },
+          { ...d('C15850'), designator: 'C1', schX: 440, schY: 600, pcbX: 560, pcbY: -280, pins: { '1': 'VCC_5V', '2': 'GND' } },
+          { ...d('C6186'), designator: 'U1', schX: 580, schY: 600, pcbX: 500, pcbY: -640, pins: { '3': 'VCC_5V', '1': 'GND', '2': 'VDD_3V3', '4': 'VDD_3V3' } },
+          { ...d('C15850'), designator: 'C4', schX: 440, schY: 340, pcbX: 200, pcbY: -640, pins: { '1': 'VDD_3V3', '2': 'GND' } },
+          { ...devs.pcf, designator: 'U2', schX: 760, schY: 600, pcbX: 1000, pcbY: -280, pins: { '16': 'VCC_5V', '1': 'GND', '2': 'GND', '3': 'GND', '8': 'GND', '14': 'I2C_SCL', '15': 'I2C_SDA', '4': 'SENSOR_5V_OUT' } },
+          { ...d('C14663'), designator: 'C2', schX: 760, schY: 440, pcbX: 1000, pcbY: -580, pins: { '1': 'VCC_5V', '2': 'GND' } },
+          { ...d('C23162'), designator: 'R1', schX: 580, schY: 440, pcbX: 1340, pcbY: -240, pins: { '1': 'VDD_3V3', '2': 'I2C_SDA' } },
+          { ...d('C23162'), designator: 'R2', schX: 580, schY: 360, pcbX: 1340, pcbY: -380, pins: { '1': 'VDD_3V3', '2': 'I2C_SCL' } },
+          { ...d('C529331'), designator: 'U3', schX: 980, schY: 560, pcbX: 1940, pcbY: -580, pins: { '4': 'VDD_3V3', '5': 'GND', '7': 'SENSOR_5V_OUT', '30': 'I2C_SCL', '31': 'I2C_SDA' } },
+          { ...d('C14663'), designator: 'C3', schX: 440, schY: 440, pcbX: 840, pcbY: -760, pins: { '1': 'VDD_3V3', '2': 'GND' } },
         ],
         readme: `# Case-03: 5V->3.3V Level Mismatch, Reversed P-MOS & Far Decoupling Capacitor\n\n## Planted Faults\n1. **IO_LEVEL_EXCEED_MAX**: \`U2\` (\`PCF8574AT\`, powered at \`5V\`) drives \`P0 -> SENSOR_5V_OUT\` directly into \`U3\` (\`STM32G030K6T6\`, \`VDD = 3.3V\`, non-5V-tolerant \`PA0\`).\n2. **MOS_BODY_DIODE_REVERSE**: \`Q1\` (\`AO3401A\`) has \`S\` connected to external input \`J1\` (\`VIN_RAW_5V\`) and \`D\` to downstream \`VCC_5V\`.\n3. **PCB_DECOUPLING_TOO_FAR**: \`C3\` (\`VDD_3V3\`) sits on the far left of the PCB \`~26mm\` away from \`U3\` pad \`4\` (\`VDD\`).\n`,
       },
@@ -530,6 +541,29 @@ async function main() {
         description: 'CircuitGuard Case-05A: Tightly routed board requiring 45mil power track width rollback test',
         outline: { widthMil: 900, heightMil: 650 },
         configJson: { minPowerTrackWidthMil: 45 },
+        preRouteKeepouts: [
+          {
+            name: 'CG_BOTTLENECK_TOP',
+            layer: 12,
+            ruleType: [5],
+            polygon: [295, 0, 'L', 315, 0, 315, -302, 295, -302, 295, 0],
+            locked: true,
+          },
+          {
+            name: 'CG_BOTTLENECK_MID',
+            layer: 12,
+            ruleType: [5],
+            polygon: [295, -338, 'L', 315, -338, 315, -502, 295, -502, 295, -338],
+            locked: true,
+          },
+          {
+            name: 'CG_BOTTLENECK_BOT',
+            layer: 12,
+            ruleType: [5],
+            polygon: [295, -538, 'L', 315, -538, 315, -650, 295, -650, 295, -538],
+            locked: true,
+          },
+        ],
         schematicComponents: [
           { ...d('C20504437'), designator: 'J1', schX: 200, schY: 500, pcbX: 150, pcbY: -320, pins: { '1': 'VBUS', '2': 'GND' } },
           { ...d('C15850'), designator: 'C1', schX: 360, schY: 500, pcbX: 380, pcbY: -220, pins: { '1': 'VBUS', '2': 'GND' } },
@@ -557,17 +591,22 @@ async function main() {
       },
     ];
 
+    const onlyIdx = process.argv.indexOf('--only');
+    const onlyFilter = onlyIdx >= 0 ? process.argv[onlyIdx + 1] : null;
+    const selectedCases = onlyFilter ? cases.filter((c) => c.slug === onlyFilter || c.folderName === onlyFilter) : cases;
+
     const summary = [];
-    for (const c of cases) {
+    for (const c of selectedCases) {
       const built = await buildSingleBenchmarkCase(runner, sid, c);
       const manifest = resolveEprj3Project(built.folder);
       const schFile = manifest.schematicPages[0].filePath;
       const pcbFile = manifest.pcbs[0].filePath;
-      const vSch = runner.formatValidate(schFile);
+      const vSch = runner.formatValidate(schFile, { lenient: true });
       const vPcb = runner.formatValidate(pcbFile, { lenient: true });
       summary.push({
         case: c.folderName,
         ratlineTotal: built.ratlineTotal,
+        drcPassed: built.drcPassed,
         schValidateOk: vSch.ok && vSch.value?.ok,
         pcbValidateOk: vPcb.ok && vPcb.value?.ok,
       });

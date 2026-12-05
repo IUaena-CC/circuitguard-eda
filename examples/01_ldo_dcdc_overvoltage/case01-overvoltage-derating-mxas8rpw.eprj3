@@ -2,8 +2,8 @@
   "name": "Case01-Overvoltage-Derating",
   "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
-  "created_at": "2026-12-05 21:53:52",
-  "updated_at": "2026-12-05 21:53:52",
+  "created_at": "2026-12-06 03:05:28",
+  "updated_at": "2026-12-06 03:05:28",
   "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
   "content": "CircuitGuard Case-01: SY8089 feedback overvoltage (4.81V -> 3.3V MCU) + 6.3V cap on 12V input",
   "archive": false,
@@ -13,53 +13,53 @@
   "g_ticket": 1,
   "boards": [],
   "block_symbol_attrs_groups": {},
-  "default_sheet": "407c52570a8f3d8a",
+  "default_sheet": "d61706cc7913ffb9",
   "branch_uuid": "",
   "pcb_count": 0,
   "format": "folder",
   "profile": {
     "boards": {
-      "2baa94f5c7551205": {
-        "uuid": "2baa94f5c7551205",
+      "8f6b938d5d382680": {
+        "uuid": "8f6b938d5d382680",
         "title": "Board1",
         "zIndex": 1
       }
     },
     "schematics": {
-      "ffda5b69188eec1b": {
-        "uuid": "ffda5b69188eec1b",
+      "aa3f9c89d5eb88d1": {
+        "uuid": "aa3f9c89d5eb88d1",
         "name": "Schematic1",
-        "board": "2baa94f5c7551205",
+        "board": "8f6b938d5d382680",
         "source": "",
-        "version": "1796478863638",
-        "updateTime": 1796478863638
+        "version": "1796497556933",
+        "updateTime": 1796497556933
       }
     },
     "sheets": {
-      "65071a521c347722": {
-        "uuid": "65071a521c347722",
+      "ca5f9eeed76c1fa2": {
+        "uuid": "ca5f9eeed76c1fa2",
         "title": "P1",
-        "schematic_uuid": "ffda5b69188eec1b",
+        "schematic_uuid": "aa3f9c89d5eb88d1",
         "zIndex": 1,
         "source": "",
-        "version": "1796478863638",
-        "updateTime": 1796478863638
+        "version": "1796497556933",
+        "updateTime": 1796497556933
       }
     },
     "pcbs": {
-      "fef9f00a26bf6b6b": {
-        "uuid": "fef9f00a26bf6b6b",
-        "title": "PCB1_1",
-        "board": "2baa94f5c7551205",
+      "0917b870674febbe": {
+        "uuid": "0917b870674febbe",
+        "title": "PCB1",
+        "board": "8f6b938d5d382680",
         "parent_uuid": "",
         "source": "",
-        "version": "1796478874429",
-        "updateTime": 1796478874429
+        "version": "1796497572425",
+        "updateTime": 1796497572425
       }
     },
     "panels": {
-      "342c1179ed331722": {
-        "uuid": "342c1179ed331722",
+      "c703a4b5bd0f32a5": {
+        "uuid": "c703a4b5bd0f32a5",
         "title": "Panel1",
         "zIndex": null
       }
@@ -72,7 +72,7 @@
     "simulations": {}
   },
   "config": {
-    "defaultSheet": "407c52570a8f3d8a",
+    "defaultSheet": "d61706cc7913ffb9",
     "settings": {
       "UNIVERSAL": {
         "dataType": "UNIVERSAL",
