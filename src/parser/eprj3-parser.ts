@@ -12,6 +12,7 @@ export interface StreamDocument {
   uuid?: string;
   head: Record<string, unknown> | null;
   records: StreamRecord[];
+  tombstoneCount: number;
 }
 
 export interface ParsedComponent {
@@ -45,6 +46,7 @@ export interface ParsedPcbDocument {
   padNetCount: number;
   linesCount: number;
   viasCount: number;
+  poursCount: number;
   boardOutlinesCount: number;
   totalLines: number;
   parseErrors: number;
@@ -53,17 +55,32 @@ export interface ParsedPcbDocument {
 /**
  * Parse a single EasyEDA Pro `.esch2` or `.epcb2` stream file containing
  * one or more `DOCHEAD` sections formatted as `<headerJson>||<payloadJson>|`.
+ *
+ * By default (`replayTombstones = true`), event-sourced deletion tombstones
+ * (`payload === null`, written as `...|||`) are replayed per `DOCHEAD` section
+ * so deleted tracks/vias/pours/primitives do not remain in `doc.records`.
  */
-export function parseStreamFile(filePath: string): {
+export function parseStreamFile(
+  filePath: string,
+  options?: { replayTombstones?: boolean },
+): {
   totalLines: number;
   parseErrors: number;
   documents: StreamDocument[];
 } {
+  const replayTombstones = options?.replayTombstones ?? true;
   const raw = fs.readFileSync(filePath, 'utf8');
   const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
   const documents: StreamDocument[] = [];
   let current: StreamDocument | null = null;
+  let activeMap = new Map<string, StreamRecord>();
   let parseErrors = 0;
+
+  const flushCurrent = () => {
+    if (current && replayTombstones) {
+      current.records = Array.from(activeMap.values());
+    }
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -87,19 +104,56 @@ export function parseStreamFile(filePath: string): {
     }
 
     if (header.type === 'DOCHEAD') {
+      flushCurrent();
+      activeMap = new Map<string, StreamRecord>();
       current = {
         docType: String(payload?.docType ?? 'UNKNOWN'),
         uuid: typeof payload?.uuid === 'string' ? payload.uuid : undefined,
         head: payload,
         records: [],
+        tombstoneCount: 0,
       };
       documents.push(current);
     } else if (current) {
-      current.records.push({ line: i + 1, header, payload });
+      if (!replayTombstones) {
+        if (payload === null) current.tombstoneCount++;
+        current.records.push({ line: i + 1, header, payload });
+      } else {
+        const recordKey =
+          typeof header.id === 'string' && header.id.length > 0
+            ? `${header.type}:${header.id}`
+            : `line:${i + 1}`;
+        if (payload === null) {
+          current.tombstoneCount++;
+          activeMap.delete(recordKey);
+        } else {
+          activeMap.set(recordKey, { line: i + 1, header, payload });
+        }
+      }
     }
   }
 
+  flushCurrent();
+
   return { totalLines: lines.length, parseErrors, documents };
+}
+
+/**
+ * Decode a keyed stream ID like `["NET","GND"]` when present, returning the
+ * extracted second segment, or the raw string if not JSON-array encoded.
+ */
+export function decodeKeyedNetId(rawId: string): string {
+  if (rawId.startsWith('[')) {
+    try {
+      const arr = JSON.parse(rawId) as unknown[];
+      if (Array.isArray(arr) && arr.length >= 2) {
+        return String(arr[1] ?? '');
+      }
+    } catch {
+      // Fall back to raw string below.
+    }
+  }
+  return rawId;
 }
 
 /**
@@ -197,7 +251,7 @@ export function parseSchematicPageFile(filePath: string): ParsedSchematicPage {
 }
 
 /**
- * Parse a PCB `.epcb2` file summary for nets, components, tracks, vias, and outlines.
+ * Parse a PCB `.epcb2` file summary for active nets, components, tracks, vias, pours, and outlines.
  */
 export function parsePcbFile(filePath: string): ParsedPcbDocument {
   const parsed = parseStreamFile(filePath);
@@ -211,14 +265,21 @@ export function parsePcbFile(filePath: string): ParsedPcbDocument {
   let padNetCount = 0;
   let linesCount = 0;
   let viasCount = 0;
+  let poursCount = 0;
   let boardOutlinesCount = 0;
 
   for (const r of pcbDoc.records) {
     switch (r.header.type) {
-      case 'NET':
-        if (typeof r.header.id === 'string') nets.push(r.header.id);
-        else if (typeof r.payload?.name === 'string') nets.push(r.payload.name);
+      case 'NET': {
+        let netName = '';
+        if (typeof r.header.id === 'string') {
+          netName = decodeKeyedNetId(r.header.id);
+        } else if (typeof r.payload?.name === 'string') {
+          netName = r.payload.name;
+        }
+        if (netName.length > 0) nets.push(netName);
         break;
+      }
       case 'COMPONENT':
         componentsCount++;
         break;
@@ -230,6 +291,9 @@ export function parsePcbFile(filePath: string): ParsedPcbDocument {
         break;
       case 'VIA':
         viasCount++;
+        break;
+      case 'POUR':
+        poursCount++;
         break;
       case 'POLY':
         if (Number(r.payload?.layerId ?? r.payload?.layer) === 11) boardOutlinesCount++;
@@ -244,6 +308,7 @@ export function parsePcbFile(filePath: string): ParsedPcbDocument {
     padNetCount,
     linesCount,
     viasCount,
+    poursCount,
     boardOutlinesCount,
     totalLines: parsed.totalLines,
     parseErrors: parsed.parseErrors,

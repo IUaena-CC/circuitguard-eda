@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { parsePcbFile, parseSchematicPageFile } from '../src/parser/eprj3-parser.ts';
+import {
+  parsePcbFile,
+  parseSchematicPageFile,
+  parseStreamFile,
+} from '../src/parser/eprj3-parser.ts';
 
-const breathDir = 'C:/Users/谢佳言/Documents/LCEDA-Pro/projects/BREATH-555 呼吸灯';
-const schPath = path.join(breathDir, 'sch/Schematic1/p1.esch2');
-const pcbPath = path.join(breathDir, 'pcb/pcb1_1.epcb2');
+const refBoardDir = path.resolve(import.meta.dirname, '../examples/04_clean_reference_board');
+const schPath = path.join(refBoardDir, 'sch/Schematic1/p1.esch2');
+const pcbPath = path.join(refBoardDir, 'pcb/pcb1_1.epcb2');
 
-test('parseSchematicPageFile extracts all 25 electronic parts and inherited LCSC attributes', { skip: !fs.existsSync(schPath) }, () => {
+test('parseSchematicPageFile extracts all 25 electronic parts and inherited LCSC attributes', () => {
   const sch = parseSchematicPageFile(schPath);
   assert.equal(sch.parseErrors, 0);
   const parts = sch.components.filter((c) => !c.isTitleBlock);
@@ -26,10 +29,21 @@ test('parseSchematicPageFile extracts all 25 electronic parts and inherited LCSC
   assert.equal(u2.attributes['Manufacturer Part'], 'TLC555CDR');
 });
 
-test('parsePcbFile extracts BREATH-555 PCB topology and outlines', { skip: !fs.existsSync(pcbPath) }, () => {
+test('parsePcbFile replays deletion tombstones and extracts active BREATH-555 PCB topology', () => {
+  const rawStream = parseStreamFile(pcbPath, { replayTombstones: false });
+  const rawPcbDoc = rawStream.documents.find((d) => d.docType === 'PCB');
+  assert.ok(rawPcbDoc);
+  assert.ok(rawPcbDoc.tombstoneCount > 400, 'raw epcb2 stream should record historical tombstones');
+
   const pcb = parsePcbFile(pcbPath);
   assert.equal(pcb.parseErrors, 0);
   assert.equal(pcb.componentsCount, 25);
-  assert.ok(pcb.linesCount > 100);
+  assert.equal(pcb.linesCount, 153);
+  assert.equal(pcb.viasCount, 1);
+  assert.equal(pcb.poursCount, 1);
   assert.equal(pcb.boardOutlinesCount, 1);
+  assert.ok(pcb.nets.includes('GND'));
+  assert.ok(pcb.nets.includes('VBUS'));
+  assert.ok(pcb.nets.includes('VBAT'));
+  assert.ok(pcb.nets.includes('VCC'));
 });
