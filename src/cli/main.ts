@@ -1,0 +1,518 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { auditProject } from '../auditor/auditor.ts';
+import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
+import { startStdioMcpServer } from '../mcp/server.ts';
+import { buildHardwareSemanticGraph, resolveEprj3Project } from '../parser/hsg-builder.ts';
+import {
+  applyCanvasMarkers,
+  exportVisualAuditReport,
+  formatAuditReportMarkdown,
+} from '../report/audit-report.ts';
+import { enrichHsgSpecs } from '../specs/enricher.ts';
+import {
+  extractSpecFromDatasheetText,
+  loadSpecCache,
+  saveSpecCache,
+  upsertCustomSpecInCache,
+} from '../specs/spec-cache.ts';
+import { getToolByName } from '../tools/registry.ts';
+
+export const CLI_VERSION = '0.1.0';
+
+interface ParsedCliArgs {
+  command: string;
+  positionals: string[];
+  flags: Record<string, string | boolean>;
+}
+
+const VALUE_FLAGS = new Set([
+  'out',
+  'export-report',
+  'copy-to',
+  'min-pwr-width',
+  'max-decouple-mm',
+  'datasheet',
+  'part',
+  'executable',
+]);
+
+function parseCliArgs(argv: string[]): ParsedCliArgs {
+  const positionals: string[] = [];
+  const flags: Record<string, string | boolean> = {};
+
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token === '-h' || token === '--help') {
+      flags.help = true;
+    } else if (token === '-v' || token === '--version') {
+      flags.version = true;
+    } else if (token.startsWith('--')) {
+      const eq = token.indexOf('=');
+      if (eq !== -1) {
+        const key = token.slice(2, eq);
+        const val = token.slice(eq + 1);
+        flags[key] = val;
+      } else {
+        const key = token.slice(2);
+        const next = argv[i + 1];
+        if (VALUE_FLAGS.has(key) && next !== undefined && !next.startsWith('-')) {
+          flags[key] = next;
+          i++;
+        } else {
+          flags[key] = true;
+        }
+      }
+    } else {
+      positionals.push(token);
+    }
+  }
+
+  const command = positionals.shift() ?? '';
+  return { command, positionals, flags };
+}
+
+function getHelpText(): string {
+  return `CircuitGuard v${CLI_VERSION} — 嘉立创EDA跨手册语义审查与原子自动修复 Agent
+
+用法:
+  circuitguard <command> [target] [options]
+
+核心命令:
+  doctor                             检查 lceda-pro / easyeda-pro 环境、模式与活跃会话
+  inspect <project>                  离线解析 .eprj3 构建硬件语义图 HSG (支持 --out hsg.json)
+  enrich  <project|hsg.json>         器件参数提取与本地缓存补全 (支持 --online / --datasheet <txt>)
+  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --highlight / --export-report [dir])
+  fix     <project>                  审查并自动修复 (默认 dry-run；加 --apply 真实改图并运行五重门禁)
+  run     <project> [--fix|--audit]  一键标准工作流 (对应 ACCEPTANCE.md 测试矩阵)
+  verify  <project>                  单独执行五重门禁校验 (formatValidate / ERC / DRC / Ratlines / HSG网表)
+  mcp                                启动标准 stdio MCP Server (暴露 12 个确定性硬件工具)
+
+常用选项:
+  --json                             输出结构化 JSON（供脚本与 Agent 消费）
+  --out <path>                       写出结果 JSON/Markdown 文件
+  --highlight                        在 JLCEDA Pro 原理图与 PCB 画布上原位高亮缺陷
+  --export-report [outDir]           导出双画布高亮 PNG + audit_report.md + audit_report.json
+  --copy-to <dir>                    先复制到目标目录再执行修改，保持原工程零污染
+  --apply / --dry-run                fix 命令执行模式（默认 dry-run 安全预览）
+  --min-pwr-width <mil>              覆盖 IPC-2221 电源线宽最小要求 (mil)
+  --max-decouple-mm <mm>             覆盖去耦电容最大间距阈值 (mm，默认 10)
+  --online                           enrich 时通过无头 CLI 调用 LIB_Device.getByLcscIds 在线补全
+  --datasheet <file>                 从芯片手册文本文件抽取规格约束并缓存至 circuitguard.specs.json
+  --executable <path>                显式指定 lceda-pro / easyeda-pro 可执行路径
+  -h, --help                         显示本帮助信息
+  -v, --version                      显示版本号
+`;
+}
+
+function writeOut(data: unknown, asJson: boolean, humanFormatter?: () => string): void {
+  if (asJson) {
+    process.stdout.write(`${JSON.stringify(data, null, 2)}\n`);
+  } else if (humanFormatter) {
+    process.stdout.write(`${humanFormatter()}\n`);
+  } else {
+    process.stdout.write(`${JSON.stringify(data, null, 2)}\n`);
+  }
+}
+
+function numFlag(flags: Record<string, string | boolean>, key: string): number | undefined {
+  const raw = flags[key];
+  if (typeof raw !== 'string') return undefined;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) {
+    throw new Error(`Invalid numeric value for --${key}: ${raw}`);
+  }
+  return n;
+}
+
+function requireTarget(positionals: string[], command: string): string {
+  const target = positionals[0];
+  if (!target) {
+    throw new Error(`Command "${command}" requires a target <project> path.`);
+  }
+  return target;
+}
+
+async function runAuditWorkflow(
+  target: string,
+  flags: Record<string, string | boolean>,
+): Promise<number> {
+  const asJson = Boolean(flags.json);
+  const minPowerTrackWidthMil = numFlag(flags, 'min-pwr-width');
+  const maxDecouplingDistanceMm = numFlag(flags, 'max-decouple-mm');
+  const exe = typeof flags.executable === 'string' ? flags.executable : undefined;
+
+  const audit = auditProject(target, {
+    minPowerTrackWidthMil,
+    maxDecouplingDistanceMm,
+  });
+
+  const runner =
+    flags['export-report'] || flags.highlight ? new LcedaRunner({ executable: exe }) : null;
+
+  let visualReport = null;
+  let highlightResult = null;
+  if (flags['export-report'] && runner) {
+    const reportDir =
+      typeof flags['export-report'] === 'string'
+        ? path.resolve(flags['export-report'])
+        : path.resolve('circuitguard-reports', path.basename(audit.projectDir));
+    visualReport = exportVisualAuditReport(runner, audit.projectDir, audit, {
+      outDir: reportDir,
+      keepMarkers: Boolean(flags.highlight),
+      captureScreenshots: true,
+    });
+  } else if (flags.highlight && runner) {
+    highlightResult = applyCanvasMarkers(audit, runner, { domain: 'both', headless: true });
+  }
+
+  if (typeof flags.out === 'string') {
+    const outPath = path.resolve(flags.out);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    if (outPath.toLowerCase().endsWith('.md')) {
+      fs.writeFileSync(outPath, formatAuditReportMarkdown(audit), 'utf8');
+    } else {
+      fs.writeFileSync(outPath, `${JSON.stringify({ audit, visualReport, highlightResult }, null, 2)}\n`, 'utf8');
+    }
+  }
+
+  const payload = {
+    projectName: audit.projectName,
+    projectDir: audit.projectDir,
+    auditDurationMs: audit.auditDurationMs,
+    counts: audit.counts,
+    rails: audit.rails,
+    findings: audit.findings,
+    visualReport,
+    highlightResult,
+  };
+
+  writeOut(payload, asJson, () => {
+    const lines = [
+      `[CircuitGuard Audit] ${audit.projectName} (${audit.projectDir})`,
+      `Critical=${audit.counts.critical} Warning=${audit.counts.warning} Info=${audit.counts.info}`,
+    ];
+    for (const f of audit.findings) {
+      lines.push(`  - [${f.severity.toUpperCase()}] ${f.id} ${f.code}: ${f.title}`);
+    }
+    if (visualReport) {
+      lines.push(`Visual report exported -> ${visualReport.outDir}`);
+    }
+    if (highlightResult) {
+      lines.push(
+        `Canvas markers -> SCH=${highlightResult.schHighlighted}, PCB=${highlightResult.pcbHighlighted}`,
+      );
+    }
+    return lines.join('\n');
+  });
+
+  return 0;
+}
+
+async function runFixWorkflow(
+  target: string,
+  applyMode: boolean,
+  flags: Record<string, string | boolean>,
+): Promise<number> {
+  const asJson = Boolean(flags.json);
+  const minPowerTrackWidthMil = numFlag(flags, 'min-pwr-width');
+  const maxDecouplingDistanceMm = numFlag(flags, 'max-decouple-mm');
+  const workingCopyDir = typeof flags['copy-to'] === 'string' ? flags['copy-to'] : undefined;
+
+  if (!applyMode) {
+    const planTool = getToolByName('plan_auto_fixes')!;
+    const plan = await planTool.execute({
+      projectPath: target,
+      minPowerTrackWidthMil,
+      maxDecouplingDistanceMm,
+    });
+    writeOut(plan, asJson, () => {
+      const p = plan as {
+        statusPreview: string;
+        counts: { critical: number; warning: number; info: number };
+        plannedActions: Array<{ id: string; code: string; summary: string }>;
+      };
+      const lines = [
+        `[CircuitGuard Fix Dry-Run] preview=${p.statusPreview} (Critical=${p.counts.critical}, Warning=${p.counts.warning})`,
+        ...p.plannedActions.map((a) => `  - ${a.id} ${a.code}: ${a.summary}`),
+        `Add --apply to execute transactional fix + 5-gate verification.`,
+      ];
+      return lines.join('\n');
+    });
+    return 0;
+  }
+
+  const fixTool = getToolByName('apply_atomic_autofix')!;
+  const result = (await fixTool.execute({
+    projectPath: target,
+    workingCopyDir,
+    minPowerTrackWidthMil,
+    maxDecouplingDistanceMm,
+  })) as {
+    status: 'NO_CHANGES_NEEDED' | 'FIXED_VERIFIED' | 'ROLLBACK_SAFE';
+    projectDir: string;
+    durationMs: number;
+    digestBefore: string;
+    digestAfter: string;
+    byteIdenticalToInitial: boolean;
+    pinNetDiffFromInitialCount: number;
+    appliedFixes: Array<{ code: string; summary: string }>;
+    gates: { allPassed: boolean } | null;
+    rollbackReason: string | null;
+    preCounts: { critical: number; warning: number; info: number };
+    postCounts: { critical: number; warning: number; info: number };
+  };
+
+  if (flags['export-report']) {
+    const exe = typeof flags.executable === 'string' ? flags.executable : undefined;
+    const runner = new LcedaRunner({ executable: exe });
+    const postAudit = auditProject(result.projectDir, {
+      minPowerTrackWidthMil,
+      maxDecouplingDistanceMm,
+    });
+    const outDir =
+      typeof flags['export-report'] === 'string'
+        ? path.resolve(flags['export-report'])
+        : path.resolve('circuitguard-reports', path.basename(result.projectDir));
+    exportVisualAuditReport(runner, result.projectDir, postAudit, {
+      outDir,
+      keepMarkers: Boolean(flags.highlight),
+      captureScreenshots: true,
+    });
+  }
+
+  if (typeof flags.out === 'string') {
+    const absOut = path.resolve(flags.out);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+  }
+
+  writeOut(result, asJson, () => {
+    const lines = [
+      `[CircuitGuard Fix] status=${result.status} duration=${result.durationMs}ms`,
+      `Project: ${result.projectDir}`,
+      `Pre counts:  Critical=${result.preCounts.critical}, Warning=${result.preCounts.warning}`,
+      `Post counts: Critical=${result.postCounts.critical}, Warning=${result.postCounts.warning}`,
+      `Byte-identical to initial: ${result.byteIdenticalToInitial} | Pin-net diffs: ${result.pinNetDiffFromInitialCount}`,
+      ...result.appliedFixes.map((f) => `  * ${f.code}: ${f.summary}`),
+    ];
+    if (result.gates) {
+      lines.push(`5-Gate Verification passed: ${result.gates.allPassed}`);
+    }
+    if (result.rollbackReason) {
+      lines.push(`Rollback reason: ${result.rollbackReason}`);
+    }
+    return lines.join('\n');
+  });
+
+  return 0;
+}
+
+/**
+ * Main programmatic CLI entrypoint for `circuitguard`. Returns a Unix exit code.
+ */
+export async function runCli(argv: string[]): Promise<number> {
+  const { command, positionals, flags } = parseCliArgs(argv);
+  const asJson = Boolean(flags.json);
+
+  if (flags.version && !command) {
+    if (asJson) {
+      process.stdout.write(`${JSON.stringify({ name: 'circuitguard', version: CLI_VERSION })}\n`);
+    } else {
+      process.stdout.write(`circuitguard v${CLI_VERSION}\n`);
+    }
+    return 0;
+  }
+
+  if (!command || (flags.help && command !== 'mcp')) {
+    process.stdout.write(getHelpText());
+    return 0;
+  }
+
+  try {
+    switch (command) {
+      case 'doctor': {
+        const tool = getToolByName('check_eda_environment')!;
+        const res = (await tool.execute({
+          executable: typeof flags.executable === 'string' ? flags.executable : undefined,
+        })) as {
+          executable: string;
+          doctor: { connected?: boolean; bridgeVersion?: string; endpoint?: string };
+          mode: { mode?: string };
+          activeSessionCount: number;
+        };
+        writeOut(res, asJson, () =>
+          [
+            `CLI executable: ${res.executable}`,
+            `Connected:      ${res.doctor?.connected ?? false} (bridge=${res.doctor?.bridgeVersion ?? 'unknown'}, endpoint=${res.doctor?.endpoint ?? 'unknown'})`,
+            `Run mode:       ${res.mode?.mode ?? 'unknown'}`,
+            `Active sessions:${res.activeSessionCount}`,
+          ].join('\n'),
+        );
+        return 0;
+      }
+
+      case 'inspect': {
+        const target = requireTarget(positionals, 'inspect');
+        const hsg = buildHardwareSemanticGraph(target);
+        if (typeof flags.out === 'string') {
+          const absOut = path.resolve(flags.out);
+          fs.mkdirSync(path.dirname(absOut), { recursive: true });
+          fs.writeFileSync(absOut, `${JSON.stringify(hsg, null, 2)}\n`, 'utf8');
+        }
+        const summaryPayload = {
+          projectName: hsg.projectName,
+          projectDir: hsg.projectDir,
+          eprj3Path: hsg.eprj3Path,
+          summary: hsg.summary,
+          discrepancies: hsg.discrepancies,
+          outPath: typeof flags.out === 'string' ? path.resolve(flags.out) : null,
+        };
+        writeOut(flags.full ? hsg : summaryPayload, asJson, () =>
+          [
+            `[CircuitGuard Inspect] ${hsg.projectName}`,
+            `Components: ${hsg.summary.componentCount} | Nets: ${hsg.summary.netCount} | SchPins: ${hsg.summary.schematicPinCount} | Tracks: ${hsg.summary.pcbTrackCount} | Vias: ${hsg.summary.pcbViaCount}`,
+            `SCH<->PCB discrepancies: missingInPcb=${hsg.discrepancies.missingInPcb.length}, extraInPcb=${hsg.discrepancies.extraInPcb.length}, padNetMismatches=${hsg.discrepancies.padNetMismatches.length}`,
+            typeof flags.out === 'string' ? `HSG written -> ${path.resolve(flags.out)}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        );
+        return 0;
+      }
+
+      case 'enrich': {
+        const target = requireTarget(positionals, 'enrich');
+        const absTarget = path.resolve(target);
+        const isJsonFile =
+          absTarget.toLowerCase().endsWith('.json') &&
+          fs.existsSync(absTarget) &&
+          fs.statSync(absTarget).isFile();
+
+        let datasheetTexts: Record<string, string> | undefined;
+        if (typeof flags.datasheet === 'string') {
+          const dsText = fs.readFileSync(path.resolve(flags.datasheet), 'utf8');
+          const partKey = typeof flags.part === 'string' ? flags.part : path.basename(flags.datasheet, path.extname(flags.datasheet));
+          datasheetTexts = { [partKey]: dsText };
+          const extracted = extractSpecFromDatasheetText(dsText, partKey);
+          if (extracted && !isJsonFile) {
+            const manifest = resolveEprj3Project(absTarget);
+            const updated = upsertCustomSpecInCache(loadSpecCache(manifest.projectDir), partKey, extracted);
+            saveSpecCache(manifest.projectDir, updated);
+          }
+        }
+
+        const tool = getToolByName('query_lcsc_specs')!;
+        let result = (await tool.execute({
+          projectPath: target,
+          online: Boolean(flags.online),
+          saveCache: true,
+        })) as Record<string, unknown>;
+
+        if (datasheetTexts && isJsonFile) {
+          const parsedHsg = JSON.parse(fs.readFileSync(absTarget, 'utf8'));
+          const enriched = enrichHsgSpecs(parsedHsg, { datasheetTexts });
+          const knownCount = enriched.filter((c) => c.specStatus === 'KNOWN').length;
+          result = {
+            ...result,
+            totalCount: enriched.length,
+            knownCount,
+            unknownCount: enriched.length - knownCount,
+            components: enriched,
+          };
+        }
+
+        if (typeof flags.out === 'string') {
+          const absOut = path.resolve(flags.out);
+          fs.mkdirSync(path.dirname(absOut), { recursive: true });
+          fs.writeFileSync(absOut, `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+        }
+
+        writeOut(result, asJson, () => {
+          const r = result as {
+            projectName: string;
+            totalCount: number;
+            knownCount: number;
+            unknownCount: number;
+            components: Array<{ designator: string; specStatus: string; confidence: string; mpn: string | null; supplyRange: string }>;
+          };
+          const unknowns = r.components.filter((c) => c.specStatus === 'UNKNOWN');
+          return [
+            `[CircuitGuard Enrich] ${r.projectName}: KNOWN=${r.knownCount}/${r.totalCount}, UNKNOWN=${r.unknownCount}`,
+            ...unknowns.map(
+              (u) => `  ! UNKNOWN (${u.confidence}): ${u.designator} [${u.mpn ?? 'N/A'}]`,
+            ),
+          ].join('\n');
+        });
+        return 0;
+      }
+
+      case 'audit': {
+        const target = requireTarget(positionals, 'audit');
+        return await runAuditWorkflow(target, flags);
+      }
+
+      case 'fix': {
+        const target = requireTarget(positionals, 'fix');
+        const applyMode = Boolean(flags.apply) && !Boolean(flags['dry-run']);
+        return await runFixWorkflow(target, applyMode, flags);
+      }
+
+      case 'run': {
+        const target = requireTarget(positionals, 'run');
+        if (flags.fix && !flags.audit) {
+          return await runFixWorkflow(target, true, flags);
+        }
+        return await runAuditWorkflow(target, flags);
+      }
+
+      case 'verify': {
+        const target = requireTarget(positionals, 'verify');
+        const minPowerTrackWidthMil = numFlag(flags, 'min-pwr-width');
+        const tool = getToolByName('verify_five_gates')!;
+        const res = (await tool.execute({
+          projectPath: target,
+          minPowerTrackWidthMil,
+        })) as {
+          projectDir: string;
+          gates: {
+            allPassed: boolean;
+            formatValidate: { passed: boolean };
+            schErc: { passed: boolean; errorCount: number };
+            pcbDrc: { passed: boolean };
+            ratlines: { passed: boolean; unroutedCount: number };
+            netlistAndSemantic: { passed: boolean; remainingCriticalCount: number };
+          };
+        };
+        writeOut(res, asJson, () =>
+          [
+            `[CircuitGuard 5-Gate Verify] ${res.projectDir}: allPassed=${res.gates.allPassed}`,
+            `  1. formatValidate: ${res.gates.formatValidate.passed}`,
+            `  2. schErc:         ${res.gates.schErc.passed} (errors=${res.gates.schErc.errorCount})`,
+            `  3. pcbDrc:         ${res.gates.pcbDrc.passed}`,
+            `  4. ratlines:       ${res.gates.ratlines.passed} (unrouted=${res.gates.ratlines.unroutedCount})`,
+            `  5. netlistSemantic:${res.gates.netlistAndSemantic.passed} (critical=${res.gates.netlistAndSemantic.remainingCriticalCount})`,
+          ].join('\n'),
+        );
+        return res.gates.allPassed ? 0 : 1;
+      }
+
+      case 'mcp': {
+        await startStdioMcpServer();
+        return 0;
+      }
+
+      default:
+        process.stderr.write(`Unknown command: ${command}\n\n${getHelpText()}`);
+        return 1;
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (asJson) {
+      process.stdout.write(`${JSON.stringify({ ok: false, error: message })}\n`);
+    } else {
+      process.stderr.write(`Error: ${message}\n`);
+    }
+    return 1;
+  }
+}

@@ -1,0 +1,583 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { auditProject } from '../auditor/auditor.ts';
+import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
+import { autoFixProject } from '../fixer/auto-fixer.ts';
+import { computeProjectDigest } from '../fixer/snapshot.ts';
+import { computeHsgPinNetDiff, runFiveGateVerification } from '../fixer/verifier.ts';
+import { buildHardwareSemanticGraph, resolveEprj3Project } from '../parser/hsg-builder.ts';
+import type { HardwareSemanticGraph } from '../parser/types.ts';
+import {
+  applyCanvasMarkers,
+  clearCanvasMarkers,
+  exportVisualAuditReport,
+} from '../report/audit-report.ts';
+import { enrichHsgSpecs } from '../specs/enricher.ts';
+import {
+  enrichProjectOnlineViaCli,
+  extractSpecFromDatasheetText,
+  loadSpecCache,
+  saveSpecCache,
+  upsertCustomSpecInCache,
+} from '../specs/spec-cache.ts';
+
+export interface ToolJsonSchema {
+  type: 'object';
+  properties: Record<string, unknown>;
+  required?: string[];
+  additionalProperties?: boolean;
+}
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: ToolJsonSchema;
+  execute: (args: Record<string, unknown>) => Promise<unknown>;
+}
+
+function requireStringArg(args: Record<string, unknown>, key: string): string {
+  const val = args[key];
+  if (typeof val !== 'string' || !val.trim()) {
+    throw new Error(`Missing required string argument: ${key}`);
+  }
+  return val.trim();
+}
+
+function optionalStringArg(args: Record<string, unknown>, key: string): string | undefined {
+  const val = args[key];
+  return typeof val === 'string' && val.trim() ? val.trim() : undefined;
+}
+
+function optionalNumberArg(args: Record<string, unknown>, key: string): number | undefined {
+  const val = args[key];
+  if (val === undefined || val === null || val === '') return undefined;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : undefined;
+}
+
+function optionalBooleanArg(args: Record<string, unknown>, key: string): boolean | undefined {
+  const val = args[key];
+  if (typeof val === 'boolean') return val;
+  if (val === 'true') return true;
+  if (val === 'false') return false;
+  return undefined;
+}
+
+function copyDirCleanSync(srcDir: string, dstDir: string): void {
+  fs.rmSync(dstDir, { recursive: true, force: true });
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const s = path.join(srcDir, entry.name);
+    const d = path.join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      copyDirCleanSync(s, d);
+    } else {
+      fs.copyFileSync(s, d);
+    }
+  }
+}
+
+function loadHsgFromProjectOrJson(targetPath: string): HardwareSemanticGraph {
+  const abs = path.resolve(targetPath);
+  if (
+    abs.toLowerCase().endsWith('.json') &&
+    fs.existsSync(abs) &&
+    fs.statSync(abs).isFile()
+  ) {
+    const parsed = JSON.parse(fs.readFileSync(abs, 'utf8')) as HardwareSemanticGraph;
+    if (!parsed || !Array.isArray(parsed.components) || !parsed.nets) {
+      throw new Error(`File ${abs} is not a valid CircuitGuard HardwareSemanticGraph JSON`);
+    }
+    return parsed;
+  }
+  return buildHardwareSemanticGraph(abs);
+}
+
+/**
+ * Shared 12-tool registry consumed identically by both `circuitguard` CLI and `circuitguard-mcp`.
+ */
+export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
+  {
+    name: 'check_eda_environment',
+    description:
+      'Detect installed JLCEDA Pro / EasyEDA Pro CLI executable, bridge doctor status, online/offline mode, and active editor sessions.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        executable: { type: 'string', description: 'Optional explicit path to lceda-pro / easyeda-pro binary.' },
+      },
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const preferred = optionalStringArg(args, 'executable');
+      const executable = detectLcedaExecutable(preferred);
+      const runner = new LcedaRunner({ executable });
+      const doctor = runner.doctor();
+      const mode = runner.modeQuery();
+      const sessions = runner.sessionList();
+      const allSessions = sessions.ok && Array.isArray(sessions.value) ? sessions.value : [];
+      const activeSessions = allSessions.filter((s) => s.status !== 'closed');
+      return {
+        executable,
+        doctor: doctor.ok ? doctor.value : doctor.error,
+        mode: mode.ok ? mode.value : mode.error,
+        activeSessionCount: activeSessions.length,
+        activeSessions,
+      };
+    },
+  },
+  {
+    name: 'inspect_project_hsg',
+    description:
+      'Parse an `.eprj3` project folder or file completely offline into a Hardware Semantic Graph (components, pin-to-net topology, PCB pads, board outlines, and SCH<->PCB discrepancies).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or containing project folder.' },
+        includeFullGraph: { type: 'boolean', description: 'Include full raw HSG payload in response.' },
+        outPath: { type: 'string', description: 'Optional file path to save the full HSG JSON.' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const includeFullGraph = optionalBooleanArg(args, 'includeFullGraph') ?? false;
+      const outPath = optionalStringArg(args, 'outPath');
+      const hsg = buildHardwareSemanticGraph(projectPath);
+
+      if (outPath) {
+        const absOut = path.resolve(outPath);
+        fs.mkdirSync(path.dirname(absOut), { recursive: true });
+        fs.writeFileSync(absOut, `${JSON.stringify(hsg, null, 2)}\n`, 'utf8');
+      }
+
+      const compact = {
+        projectName: hsg.projectName,
+        projectDir: hsg.projectDir,
+        eprj3Path: hsg.eprj3Path,
+        buildDurationMs: hsg.buildDurationMs,
+        summary: hsg.summary,
+        boardOutlines: hsg.boardOutlines,
+        discrepancies: hsg.discrepancies,
+        components: hsg.components.map((c) => ({
+          designator: c.designator,
+          uniqueId: c.uniqueId,
+          mpn: c.mpn,
+          lcscPart: c.lcscPart,
+          value: c.value,
+          packageName: c.packageName,
+          pinCount: c.schematic?.pins.length ?? 0,
+          pcbPadCount: c.pcb?.pads.length ?? 0,
+        })),
+        nets: hsg.netList.map((n) => ({
+          name: n.name,
+          schematicPinCount: n.schematicPins.length,
+          pcbPadCount: n.pcbPads.length,
+          pcbTrackCount: n.tracks.length,
+        })),
+        savedOutPath: outPath ? path.resolve(outPath) : null,
+      };
+
+      return includeFullGraph ? { ...compact, hsg } : compact;
+    },
+  },
+  {
+    name: 'query_lcsc_specs',
+    description:
+      'Enrich components from an `.eprj3` project or exported `hsg.json` with parsed electrical parameters, local `circuitguard.specs.json` cache, curated IC specs, and optional live LCSC lookup. Unknown ICs are flagged UNKNOWN (confidence: low).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` project folder/file or exported `hsg.json`.' },
+        online: { type: 'boolean', description: 'Query live `eda.lib_Device.getByLcscIds` inside a headless CLI session.' },
+        saveCache: { type: 'boolean', description: 'Persist fetched LCSC metadata to `circuitguard.specs.json`.' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const target = requireStringArg(args, 'projectPath');
+      const online = optionalBooleanArg(args, 'online') ?? false;
+      const saveCache = optionalBooleanArg(args, 'saveCache') ?? true;
+
+      let cachePath: string | null = null;
+      let fetchedCount = 0;
+      if (online && !target.toLowerCase().endsWith('.json')) {
+        const res = await enrichProjectOnlineViaCli(target, { saveToCache: saveCache });
+        cachePath = res.cachePath;
+        fetchedCount = res.fetchedCount;
+      }
+
+      const hsg = loadHsgFromProjectOrJson(target);
+      const enriched = enrichHsgSpecs(hsg);
+      const knownCount = enriched.filter((c) => c.specStatus === 'KNOWN').length;
+      const unknownCount = enriched.length - knownCount;
+
+      return {
+        projectName: hsg.projectName,
+        projectDir: hsg.projectDir,
+        totalCount: enriched.length,
+        knownCount,
+        unknownCount,
+        onlineFetchedCount: fetchedCount,
+        savedCachePath: cachePath,
+        components: enriched.map((c) => ({
+          designator: c.designator,
+          category: c.category,
+          specStatus: c.specStatus,
+          confidence: c.confidence,
+          lcscPart: c.lcscPart,
+          mpn: c.mpn,
+          packageName: c.packageName,
+          partClass: c.partClass,
+          resistanceOhms: c.resistanceOhms,
+          capacitanceFarads: c.capacitanceFarads,
+          inductanceHenries: c.inductanceHenries,
+          ratedVoltageV: c.ratedVoltageV,
+          supplyRange: c.supplyRange,
+          ioTolerance: c.ioTolerance,
+        })),
+      };
+    },
+  },
+  {
+    name: 'extract_datasheet_constraints',
+    description:
+      'Deterministically parse voltage/reference/IO/MOSFET limits from datasheet text snippets (zero hallucination: returns null when ambiguous) and optionally persist into `circuitguard.specs.json`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        datasheetText: { type: 'string', description: 'Raw datasheet text or PDF text excerpt.' },
+        partKey: { type: 'string', description: 'Optional MPN or LCSC ID cache key (e.g., CUSTOM_ASIC_X1).' },
+        projectPath: { type: 'string', description: 'Optional project dir/.eprj3 path to persist `circuitguard.specs.json`.' },
+      },
+      required: ['datasheetText'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const datasheetText = requireStringArg(args, 'datasheetText');
+      const partKey = optionalStringArg(args, 'partKey');
+      const projectPath = optionalStringArg(args, 'projectPath');
+      const extracted = extractSpecFromDatasheetText(datasheetText, partKey);
+
+      let savedCachePath: string | null = null;
+      if (extracted && projectPath) {
+        const manifest = resolveEprj3Project(projectPath);
+        const cache = loadSpecCache(manifest.projectDir);
+        const key = partKey ?? extracted.partFamily;
+        const updated = upsertCustomSpecInCache(cache, key, extracted);
+        savedCachePath = saveSpecCache(manifest.projectDir, updated);
+      }
+
+      return {
+        extracted,
+        savedCachePath,
+      };
+    },
+  },
+  {
+    name: 'run_electrical_audit',
+    description:
+      'Run all 5 deterministic semantic & physical PCB audit categories (power tree, cross-voltage IO, Type-C/I2C/reset interfaces, cap derating & MOS polarity, decoupling distance & IPC-2221 trace width).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
+        minPowerTrackWidthMil: { type: 'number', description: 'Override minimum safe power trace width in mil (e.g., 45).' },
+        maxDecouplingDistanceMm: { type: 'number', description: 'Override maximum decoupling distance threshold in mm (default 10).' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+      const maxDecouplingDistanceMm = optionalNumberArg(args, 'maxDecouplingDistanceMm');
+      const res = auditProject(projectPath, {
+        minPowerTrackWidthMil,
+        maxDecouplingDistanceMm,
+      });
+      return {
+        projectName: res.projectName,
+        projectDir: res.projectDir,
+        auditDurationMs: res.auditDurationMs,
+        counts: res.counts,
+        rails: res.rails,
+        findings: res.findings,
+      };
+    },
+  },
+  {
+    name: 'highlight_eda_markers',
+    description:
+      'Render color-coded indicator markers for audited issues directly on JLCEDA Pro schematic (`0.01inch`) and/or PCB (`mil`) canvases.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
+        domain: {
+          type: 'string',
+          enum: ['both', 'sch', 'pcb'],
+          description: 'Canvas domain to highlight (`both`, `sch`, or `pcb`).',
+        },
+        sessionId: { type: 'string', description: 'Optional existing JLCEDA sessionId to highlight inside.' },
+        headless: { type: 'boolean', description: 'Launch temporary session headlessly if none is open (default true).' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const domainRaw = optionalStringArg(args, 'domain') ?? 'both';
+      const domain = domainRaw === 'sch' || domainRaw === 'pcb' ? domainRaw : 'both';
+      const sessionId = optionalStringArg(args, 'sessionId');
+      const headless = optionalBooleanArg(args, 'headless') ?? true;
+
+      const audit = auditProject(projectPath);
+      const runner = new LcedaRunner();
+      return applyCanvasMarkers(audit, runner, { domain, sessionId, headless });
+    },
+  },
+  {
+    name: 'clear_eda_markers',
+    description:
+      'Clear indicator markers from active JLCEDA Pro schematic and PCB tabs without launching new windows.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Optional project path used to match an active JLCEDA session.' },
+        sessionId: { type: 'string', description: 'Optional specific JLCEDA sessionId.' },
+      },
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = optionalStringArg(args, 'projectPath');
+      const sessionId = optionalStringArg(args, 'sessionId');
+      const runner = new LcedaRunner();
+      return clearCanvasMarkers(projectPath, runner, sessionId);
+    },
+  },
+  {
+    name: 'export_visual_audit_report',
+    description:
+      'Audit an `.eprj3` project, capture live schematic & PCB annotated PNG screenshots, and write `audit_report.md` and `audit_report.json` to `outDir`.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
+        outDir: { type: 'string', description: 'Destination directory for PNGs, Markdown, and JSON reports.' },
+        minPowerTrackWidthMil: { type: 'number', description: 'Optional minimum safe power trace width override in mil.' },
+        keepMarkers: { type: 'boolean', description: 'Keep indicator markers on canvas after PNG capture.' },
+      },
+      required: ['projectPath', 'outDir'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const outDir = path.resolve(requireStringArg(args, 'outDir'));
+      const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+      const keepMarkers = optionalBooleanArg(args, 'keepMarkers') ?? false;
+
+      const audit = auditProject(projectPath, { minPowerTrackWidthMil });
+      const runner = new LcedaRunner();
+      const visual = exportVisualAuditReport(runner, audit.projectDir, audit, {
+        outDir,
+        keepMarkers,
+        captureScreenshots: true,
+      });
+      return {
+        ...visual,
+        counts: audit.counts,
+      };
+    },
+  },
+  {
+    name: 'plan_auto_fixes',
+    description:
+      'Read-only dry-run planner: inspects an `.eprj3` project and returns which critical findings will be auto-fixed vs left for human confirmation, without modifying any file.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
+        minPowerTrackWidthMil: { type: 'number', description: 'Optional minimum safe power trace width in mil.' },
+        maxDecouplingDistanceMm: { type: 'number', description: 'Optional maximum decoupling distance threshold in mm.' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+      const maxDecouplingDistanceMm = optionalNumberArg(args, 'maxDecouplingDistanceMm');
+      const audit = auditProject(projectPath, {
+        minPowerTrackWidthMil,
+        maxDecouplingDistanceMm,
+      });
+
+      const fixableCritical = audit.findings.filter(
+        (f) => f.autoFixable && f.severity === 'critical' && f.remediation.suggestedAction,
+      );
+      const nonAutoFix = audit.findings.filter((f) => !fixableCritical.includes(f));
+
+      return {
+        dryRun: true,
+        wouldModifyFiles: fixableCritical.length > 0,
+        statusPreview: fixableCritical.length === 0 ? 'NO_CHANGES_NEEDED' : 'WILL_APPLY_AND_VERIFY',
+        counts: audit.counts,
+        plannedActions: fixableCritical.map((f) => ({
+          id: f.id,
+          code: f.code,
+          title: f.title,
+          components: f.components,
+          nets: f.nets,
+          suggestedAction: f.remediation.suggestedAction,
+          summary: f.remediation.summary,
+        })),
+        manualOrInfoFindings: nonAutoFix.map((f) => ({
+          id: f.id,
+          code: f.code,
+          severity: f.severity,
+          title: f.title,
+          summary: f.remediation.summary,
+        })),
+      };
+    },
+  },
+  {
+    name: 'apply_atomic_autofix',
+    description:
+      'Execute transactional schematic/PCB auto-fixes with pre-fix SHA-256 snapshot, 5-gate verification, and automatic byte-exact rollback (`ROLLBACK_SAFE`) if any gate fails.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
+        workingCopyDir: {
+          type: 'string',
+          description: 'Optional directory to copy the project into before applying fixes, keeping source intact.',
+        },
+        minPowerTrackWidthMil: { type: 'number', description: 'Optional minimum safe power trace width in mil.' },
+        maxDecouplingDistanceMm: { type: 'number', description: 'Optional maximum decoupling distance threshold in mm.' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const workingCopyDir = optionalStringArg(args, 'workingCopyDir');
+      const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+      const maxDecouplingDistanceMm = optionalNumberArg(args, 'maxDecouplingDistanceMm');
+
+      let targetDir = resolveEprj3Project(projectPath).projectDir;
+      if (workingCopyDir) {
+        const absCopy = path.resolve(workingCopyDir);
+        copyDirCleanSync(targetDir, absCopy);
+        targetDir = absCopy;
+      }
+
+      const res = await autoFixProject(targetDir, {
+        auditOptions: { minPowerTrackWidthMil, maxDecouplingDistanceMm },
+      });
+
+      return {
+        status: res.status,
+        projectDir: res.projectDir,
+        durationMs: res.durationMs,
+        digestBefore: res.digestBefore,
+        digestAfter: res.digestAfter,
+        byteIdenticalToInitial: res.byteIdenticalToInitial,
+        pinNetDiffFromInitialCount: res.pinNetDiffFromInitialCount,
+        appliedFixes: res.appliedFixes,
+        gates: res.gates,
+        rollbackReason: res.rollbackReason ?? null,
+        preCounts: res.preAudit.counts,
+        postCounts: res.postAudit.counts,
+      };
+    },
+  },
+  {
+    name: 'verify_five_gates',
+    description:
+      'Run all 5 CircuitGuard verification gates on an `.eprj3` project: formatValidate (--lenient), SCH ERC, PCB DRC, PCB ratlines==0, and HSG SCH<->PCB netlist equivalence.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
+        minPowerTrackWidthMil: { type: 'number', description: 'Optional minimum safe power trace width in mil.' },
+      },
+      required: ['projectPath'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPath = requireStringArg(args, 'projectPath');
+      const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+      const manifest = resolveEprj3Project(projectPath);
+      const runner = new LcedaRunner({ timeoutMs: 180_000 });
+      const opened = runner.open(manifest.eprj3Path, true);
+      if (!opened.ok || !opened.value?.sessionId) {
+        throw new Error(`Failed to open headless session for 5-gate verify: ${JSON.stringify(opened.error)}`);
+      }
+      const sid = opened.value.sessionId;
+      try {
+        const { gates, postAudit } = runFiveGateVerification(runner, sid, manifest.projectDir, {
+          minPowerTrackWidthMil,
+        });
+        return {
+          projectDir: manifest.projectDir,
+          gates,
+          postCounts: postAudit.counts,
+          remainingFindings: postAudit.findings,
+        };
+      } finally {
+        runner.closeSession(sid, true);
+      }
+    },
+  },
+  {
+    name: 'diff_project_netlists',
+    description:
+      'Compute SHA-256 tree digest and SCH<->PCB discrepancies for one project, or compare pin-to-net topology diffs between two `.eprj3` projects.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectPathA: { type: 'string', description: 'First `.eprj3` file or project folder.' },
+        projectPathB: { type: 'string', description: 'Optional second `.eprj3` file or project folder for A/B diff.' },
+      },
+      required: ['projectPathA'],
+      additionalProperties: false,
+    },
+    execute: async (args) => {
+      const projectPathA = requireStringArg(args, 'projectPathA');
+      const projectPathB = optionalStringArg(args, 'projectPathB');
+      const hsgA = buildHardwareSemanticGraph(projectPathA);
+      const digestA = computeProjectDigest(hsgA.projectDir).rootSha256;
+
+      if (!projectPathB) {
+        return {
+          projectDirA: hsgA.projectDir,
+          digestA,
+          discrepanciesA: hsgA.discrepancies,
+        };
+      }
+
+      const hsgB = buildHardwareSemanticGraph(projectPathB);
+      const digestB = computeProjectDigest(hsgB.projectDir).rootSha256;
+      const pinNetDiffs = computeHsgPinNetDiff(hsgA, hsgB);
+      return {
+        projectDirA: hsgA.projectDir,
+        projectDirB: hsgB.projectDir,
+        digestA,
+        digestB,
+        byteIdentical: digestA === digestB,
+        pinNetDiffCount: pinNetDiffs.length,
+        pinNetDiffs,
+        discrepanciesA: hsgA.discrepancies,
+        discrepanciesB: hsgB.discrepancies,
+      };
+    },
+  },
+];
+
+export function getToolByName(name: string): ToolDefinition | undefined {
+  return CIRCUITGUARD_TOOLS.find((t) => t.name === name);
+}

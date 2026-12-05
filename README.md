@@ -79,35 +79,89 @@ circuitguard-eda/
 │   │   ├── auto-fixer.ts           # SCH_Source* 保 ID 改图 + PCB_Drc 规则写回与原子事务引擎
 │   │   ├── types.ts
 │   │   └── index.ts
+│   ├── tools/                      # CLI 与 MCP 共享的 12 个确定性硬件工具注册表
+│   ├── mcp/                        # circuitguard-mcp 标准 stdio JSON-RPC 2.0 服务
+│   ├── cli/                        # circuitguard 命令行主入口
 │   └── index.ts
+├── bin/
+│   ├── circuitguard.mjs            # circuitguard CLI 可执行入口
+│   └── circuitguard-mcp.mjs        # circuitguard-mcp stdio MCP 服务入口
 ├── scripts/
 │   ├── build-benchmarks/           # 自动化生成真实 JLCEDA .eprj3 基准工程脚本
-│   └── verify-apis/                # 6 个核心 EDA API 实机验证脚本与截图证据
+│   ├── verify-apis/                # 6 个核心 EDA API 实机验证脚本与截图证据
+│   └── verify-cases.mjs            # 一键全量复现 6 套标准基准工程的验收脚本
 ├── tests/
 │   ├── parser.test.mjs             # 记录流墓碑回放与解析测试
 │   ├── hsg.test.mjs                # BREATH-555 100% 网表等价与 PCB 坐标测试
 │   ├── specs.test.mjs              # 工程单位解析与立创/Datasheet 补全测试
 │   ├── auditor.test.mjs            # 6 套基准工程回归零误报/全检出测试
-│   └── fixer.test.mjs              # 画布视觉截图导出、Case-01~05 全链路自动修复与字节级回滚集成测试
+│   ├── fixer.test.mjs              # 画布视觉截图导出、Case-01~05 全链路自动修复与字节级回滚集成测试
+│   └── cli-mcp.test.mjs            # circuitguard CLI 与 12-Tool stdio MCP 端到端契约测试
+├── SKILL.md                        # Agent Skill 规范（适配 Claude Code / Antigravity / Trae / Codex / 嘉立创 Agent）
 ├── package.json
 └── tsconfig.json
 ```
 
 ---
 
-## 快速开始（当前底座模块）
+## 快速开始（CLI + MCP + SKILL.md）
 
 ### 环境要求
 - Node.js `>= 22.0.0`（支持直接运行 TypeScript strip-types 与 `node --test`）
 - 嘉立创EDA专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）
 
-### 运行类型检查、接口验证与集成测试
+### 安装与一键验收
 ```bash
+git clone https://github.com/IUaena-CC/circuitguard-eda.git
+cd circuitguard-eda
+npm install
+
+# 1. 类型检查 + 核心接口验证 + 全量单测/实机集成测试
 npm run typecheck
 npm run verify:eprj3
 npm test
+
+# 2. 一键隔离复现 Case-01 ~ Case-05B 全部 6 套基准测试工程
+npm run verify-cases
 ```
-> 当前 23/23 项单测与真实 JLCEDA Pro 端到端集成测试全部通过（覆盖 `Case-01~03` 五重门禁自动修复、`Case-04` 零改动、`Case-05A` `ROLLBACK_SAFE` 字节级 SHA-256 还原及 `Case-05B` 未知器件零幻觉保护）。
+
+### CLI 常用命令（`circuitguard`）
+```bash
+# 本地链路自检
+node bin/circuitguard.mjs doctor
+
+# M1: 离线解析 .eprj3 构建硬件语义图
+node bin/circuitguard.mjs inspect examples/04_clean_reference_board --out tmp/hsg.json
+
+# M2: 立创参数与本地缓存补全
+node bin/circuitguard.mjs enrich tmp/hsg.json
+
+# M3-M5: 跨手册与版图审查 + 双画布高亮 + 图文报告导出
+node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/report01
+
+# M6-M7: 自动修复并运行五重门禁验证（或触发冲突字节级回滚）
+node bin/circuitguard.mjs run examples/01_ldo_dcdc_overvoltage --fix --copy-to tmp/fixed01
+node bin/circuitguard.mjs run examples/05a_conflict_rollback --fix --copy-to tmp/rb05a --min-pwr-width 45
+node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit
+```
+
+> 如执行 `npm link` 全局安装后，也可直接使用 `circuitguard ...` 与 `circuitguard-mcp` 命令。
+
+### MCP Server 接入（`circuitguard-mcp`，12 个确定性工具）
+在 **Claude Code、Google Antigravity、Trae、Codex、Cursor 或嘉立创专用 Agent** 的 MCP 配置中添加：
+
+```json
+{
+  "mcpServers": {
+    "circuitguard": {
+      "command": "node",
+      "args": ["/absolute/path/to/circuitguard-eda/bin/circuitguard-mcp.mjs"]
+    }
+  }
+}
+```
+
+暴露的 12 个工具：`check_eda_environment`、`inspect_project_hsg`、`query_lcsc_specs`、`extract_datasheet_constraints`、`run_electrical_audit`、`highlight_eda_markers`、`clear_eda_markers`、`export_visual_audit_report`、`plan_auto_fixes`、`apply_atomic_autofix`、`verify_five_gates`、`diff_project_netlists`。更多用法与防幻觉护栏请参见 [SKILL.md](SKILL.md)。
 
 ### 运行核心 API 验证报告复现
 详见 [docs/API_VERIFICATION_REPORT.md](docs/API_VERIFICATION_REPORT.md) 与 `scripts/verify-apis/`。
@@ -119,5 +173,6 @@ npm test
 - [x] **Milestone 0**：完成立项设计、量化验收契约与 `BREATH-555` 全流程 CLI 基线工程跑通
 - [x] **Milestone 1**：完成 6 大核心嘉立创EDA接口实机边界验证与 `.eprj3` 多 `DOCHEAD` 解析器底座（含纯离线 HSG 100% 网表重建）
 - [x] **Milestone 2**：立创属性/Datasheet 参数补全、五大类跨手册语义与 PCB 版图审查求解器、6 套 `.eprj3` 基准工程与报告/高亮生成器
-- [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏（`23/23` 全链路集成测试通过）
-- [ ] **Milestone 4**：`circuitguard` CLI + MCP Server + `SKILL.md` 封装与 ≥10 家模型横向实测
+- [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏
+- [x] **Milestone 4A**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装与 `npm run verify-cases` 全基准自动化验收
+- [ ] **Milestone 4B**：大模型 Tool-Calling Agent 循环与 ≥10 家国内外模型厂商横向兼容性实测矩阵

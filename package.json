@@ -5,10 +5,16 @@
   "type": "module",
   "private": false,
   "license": "Apache-2.0",
+  "bin": {
+    "circuitguard": "./bin/circuitguard.mjs",
+    "circuitguard-mcp": "./bin/circuitguard-mcp.mjs"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "verify:eprj3": "node scripts/verify-apis/v01_eprj3_parse_and_validate.mjs"
+    "verify:eprj3": "node scripts/verify-apis/v01_eprj3_parse_and_validate.mjs",
+    "verify-cases": "node scripts/verify-cases.mjs",
+    "mcp": "node bin/circuitguard-mcp.mjs"
   },
   "engines": {
     "node": ">=22.0.0"

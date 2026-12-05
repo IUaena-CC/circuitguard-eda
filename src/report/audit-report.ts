@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AuditResult } from '../auditor/types.ts';
 import type { LcedaRunner } from '../bridge/lceda-runner.ts';
+import { resolveEprj3Project } from '../parser/hsg-builder.ts';
 
 export interface IndicatorCircleShape {
   type: 'circle';
@@ -366,4 +367,229 @@ return {
     schematicMarkersHighlighted: schHighlighted,
     pcbMarkersHighlighted: pcbHighlighted,
   };
+}
+
+function normalizeEprj3Path(p: string | null | undefined): string {
+  if (!p) return '';
+  return path.resolve(p).replace(/\\/g, '/').toLowerCase();
+}
+
+function findActiveSessionForProject(runner: LcedaRunner, eprj3Path: string): string | null {
+  const target = normalizeEprj3Path(eprj3Path);
+  const sessions = runner.sessionList();
+  if (!sessions.ok || !Array.isArray(sessions.value)) return null;
+  const hit = sessions.value.find(
+    (s) => s.status !== 'closed' && normalizeEprj3Path(s.path) === target,
+  );
+  return hit?.sessionId ?? null;
+}
+
+export interface ApplyCanvasMarkersOptions {
+  domain?: 'both' | 'sch' | 'pcb';
+  sessionId?: string;
+  headless?: boolean;
+  keepTemporarySession?: boolean;
+  timeoutMs?: number;
+}
+
+export interface ApplyCanvasMarkersResult {
+  sessionId: string;
+  reusedExistingSession: boolean;
+  schHighlighted: number;
+  pcbHighlighted: number;
+  schOk: boolean;
+  pcbOk: boolean;
+}
+
+/**
+ * Highlight audit findings directly on schematic (`0.01inch`) and/or PCB (`mil`) canvases
+ * using `DMT_EditorControl.generateIndicatorMarkers`. Reuses any open session for the
+ * same `.eprj3` project, or opens and cleanly closes a temporary session.
+ */
+export function applyCanvasMarkers(
+  result: AuditResult,
+  runner: LcedaRunner,
+  options: ApplyCanvasMarkersOptions = {},
+): ApplyCanvasMarkersResult {
+  const domain = options.domain ?? 'both';
+  const manifest = resolveEprj3Project(result.projectDir);
+  const existingSid = options.sessionId ?? findActiveSessionForProject(runner, manifest.eprj3Path);
+  const reusedExistingSession = Boolean(existingSid);
+
+  let sid = existingSid;
+  let ownSessionId: string | null = null;
+  if (!sid) {
+    const opened = runner.open(manifest.eprj3Path, options.headless ?? true);
+    if (!opened.ok || !opened.value?.sessionId) {
+      throw new Error(`Failed to open JLCEDA session for canvas highlight: ${JSON.stringify(opened.error)}`);
+    }
+    sid = opened.value.sessionId;
+    ownSessionId = sid;
+  }
+
+  const schShapes = domain === 'pcb' ? [] : collectMarkerShapes(result, 'sch');
+  const pcbShapes = domain === 'sch' ? [] : collectMarkerShapes(result, 'pcb');
+  const color = resolveMarkerColor(result);
+
+  try {
+    const remoteCode = `
+const domain = ${JSON.stringify(domain)};
+const schShapes = ${JSON.stringify(schShapes)};
+const pcbShapes = ${JSON.stringify(pcbShapes)};
+const color = ${JSON.stringify(color)};
+
+const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('hl-' + Math.random(), ms, r));
+let projInfo = null;
+for (let i = 0; i < 30; i++) {
+  const cur = await eda.dmt_Project.getCurrentProjectInfo();
+  if (cur && cur.uuid) {
+    await eda.dmt_Project.waitForReady(cur.uuid, 30000);
+    projInfo = cur;
+    break;
+  }
+  await sleep(1000);
+}
+if (!projInfo || !projInfo.uuid) {
+  throw new Error('Timed out waiting for project to finish loading in highlight session');
+}
+
+let schOk = domain === 'pcb';
+let schHighlighted = 0;
+if (domain === 'both' || domain === 'sch') {
+  const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+  if (pages && pages.length > 0) {
+    const schTab = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
+    if (schTab) {
+      await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
+      await eda.dmt_EditorControl.activateDocument(schTab);
+      await eda.dmt_EditorControl.removeIndicatorMarkers(schTab);
+      if (schShapes.length > 0) {
+        schOk = Boolean(await eda.dmt_EditorControl.generateIndicatorMarkers(schShapes, color, 3, false, schTab));
+        if (schOk) schHighlighted = schShapes.length;
+      } else {
+        schOk = true;
+      }
+    }
+  }
+}
+
+let pcbOk = domain === 'sch';
+let pcbHighlighted = 0;
+if (domain === 'both' || domain === 'pcb') {
+  const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+  if (pcbs && pcbs.length > 0) {
+    const pcbTab = await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
+    if (pcbTab) {
+      await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000);
+      await eda.dmt_EditorControl.activateDocument(pcbTab);
+      await eda.dmt_EditorControl.removeIndicatorMarkers(pcbTab);
+      if (pcbShapes.length > 0) {
+        pcbOk = Boolean(await eda.dmt_EditorControl.generateIndicatorMarkers(pcbShapes, color, 8, false, pcbTab));
+        if (pcbOk) pcbHighlighted = pcbShapes.length;
+      } else {
+        pcbOk = true;
+      }
+    }
+  }
+}
+
+return { schOk, schHighlighted, pcbOk, pcbHighlighted };
+`;
+    const invRes = runner.invoke<{
+      schOk: boolean;
+      schHighlighted: number;
+      pcbOk: boolean;
+      pcbHighlighted: number;
+    }>(sid, remoteCode, options.timeoutMs ?? 90_000);
+
+    if (!invRes.ok || !invRes.value) {
+      throw new Error(`Canvas highlight failed: ${JSON.stringify(invRes.error)}`);
+    }
+
+    return {
+      sessionId: sid,
+      reusedExistingSession,
+      schHighlighted: invRes.value.schHighlighted,
+      pcbHighlighted: invRes.value.pcbHighlighted,
+      schOk: invRes.value.schOk,
+      pcbOk: invRes.value.pcbOk,
+    };
+  } finally {
+    if (ownSessionId && !options.keepTemporarySession) {
+      runner.closeSession(ownSessionId, true);
+    }
+  }
+}
+
+/**
+ * Remove indicator markers from open schematic/PCB tabs in target active session(s).
+ * Does not launch new windows when no matching active session exists.
+ */
+export function clearCanvasMarkers(
+  projectPathOrDir: string | undefined,
+  runner: LcedaRunner,
+  sessionId?: string,
+): { clearedSessions: string[]; schCleared: boolean; pcbCleared: boolean } {
+  const sessions = runner.sessionList();
+  const active = sessions.ok && Array.isArray(sessions.value)
+    ? sessions.value.filter((s) => s.status !== 'closed')
+    : [];
+
+  let targets = active;
+  if (sessionId) {
+    targets = active.filter((s) => s.sessionId === sessionId);
+  } else if (projectPathOrDir) {
+    const manifest = resolveEprj3Project(projectPathOrDir);
+    const normTarget = normalizeEprj3Path(manifest.eprj3Path);
+    targets = active.filter((s) => normalizeEprj3Path(s.path) === normTarget);
+  }
+
+  if (targets.length === 0) {
+    return { clearedSessions: [], schCleared: true, pcbCleared: true };
+  }
+
+  const clearedSessions: string[] = [];
+  let schCleared = true;
+  let pcbCleared = true;
+
+  const clearCode = `
+let schCleared = true;
+let pcbCleared = true;
+const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+if (pages) {
+  for (const p of pages) {
+    try {
+      const tab = await eda.dmt_EditorControl.openDocument(p.uuid);
+      if (tab) {
+        const r = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
+        if (r === false) schCleared = false;
+      }
+    } catch {}
+  }
+}
+const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+if (pcbs) {
+  for (const b of pcbs) {
+    try {
+      const tab = await eda.dmt_EditorControl.openDocument(b.uuid);
+      if (tab) {
+        const r = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
+        if (r === false) pcbCleared = false;
+      }
+    } catch {}
+  }
+}
+return { schCleared, pcbCleared };
+`;
+
+  for (const t of targets) {
+    const inv = runner.invoke<{ schCleared: boolean; pcbCleared: boolean }>(t.sessionId, clearCode, 30_000);
+    if (inv.ok && inv.value) {
+      clearedSessions.push(t.sessionId);
+      if (!inv.value.schCleared) schCleared = false;
+      if (!inv.value.pcbCleared) pcbCleared = false;
+    }
+  }
+
+  return { clearedSessions, schCleared, pcbCleared };
 }
