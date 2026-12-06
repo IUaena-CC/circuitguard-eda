@@ -282,12 +282,18 @@ export function resolveProviderConfig(opts: ResolveProviderOptions = {}): Resolv
     };
   }
 
+  const envPrefix = providerId.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+  const envBaseUrl =
+    process.env[`${envPrefix}_BASE_URL`]?.trim() ||
+    (providerId === 'kimi' ? process.env.MOONSHOT_BASE_URL?.trim() : undefined) ||
+    (providerId === 'ollama' ? process.env.OLLAMA_BASE_URL?.trim() : undefined);
+  const envModel =
+    process.env[`${envPrefix}_MODEL`]?.trim() ||
+    (providerId === 'kimi' ? process.env.MOONSHOT_MODEL?.trim() : undefined);
+
   const protocol = opts.protocol ?? preset?.protocol ?? 'openai-compatible';
-  const baseUrl =
-    opts.baseUrl?.trim() ||
-    (providerId === 'ollama' ? process.env.OLLAMA_BASE_URL?.trim() : undefined) ||
-    preset?.defaultBaseUrl;
-  const model = opts.model?.trim() || preset?.defaultModel;
+  const baseUrl = opts.baseUrl?.trim() || envBaseUrl || preset?.defaultBaseUrl;
+  const model = opts.model?.trim() || envModel || preset?.defaultModel;
 
   if (!baseUrl) {
     throw new Error(`No baseUrl resolved for provider "${providerId}". Pass --base-url explicitly.`);

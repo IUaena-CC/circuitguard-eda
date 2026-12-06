@@ -120,7 +120,7 @@ async function fetchWithRetry(
   timeoutMs = 120_000,
 ): Promise<{ status: number; text: string }> {
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -128,16 +128,16 @@ async function fetchWithRetry(
       const text = await resp.text();
       if (
         (resp.status === 429 || (resp.status >= 500 && resp.status <= 504)) &&
-        attempt < 2
+        attempt < 4
       ) {
-        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
         continue;
       }
       return { status: resp.status, text };
     } catch (err) {
       lastErr = err;
-      if (attempt < 2) {
-        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      if (attempt < 4) {
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       }
     } finally {
       clearTimeout(timer);
@@ -231,12 +231,19 @@ async function callOpenAiCompatible(
     return out;
   };
 
-  const makePayload = (useNativeTools: boolean): Record<string, unknown> => {
+  const defaultTemp = /^(kimi-k[23]|o[134]\b|gpt-5|deepseek-reasoner)/i.test(config.model) ? 1 : 0.1;
+
+  const makePayload = (
+    useNativeTools: boolean,
+    tempOverride?: number | null,
+  ): Record<string, unknown> => {
     const body: Record<string, unknown> = {
       model: config.model,
-      temperature: 0.1,
       messages: mapMessages(!useNativeTools),
     };
+    if (tempOverride !== null) {
+      body.temperature = tempOverride ?? defaultTemp;
+    }
     if (useNativeTools && tools.length > 0) {
       body.tools = tools.map((t) => ({
         type: 'function',
@@ -251,21 +258,34 @@ async function callOpenAiCompatible(
     return body;
   };
 
+  let activeTempOverride: number | null | undefined = undefined;
+  let useNativeTools = tools.length > 0;
   let res = await fetchWithRetry(
     endpoint,
-    { method: 'POST', headers, body: JSON.stringify(makePayload(tools.length > 0)) },
+    { method: 'POST', headers, body: JSON.stringify(makePayload(useNativeTools, activeTempOverride)) },
     timeoutMs,
   );
+
+  // Automatic fallback if an endpoint restricts temperature (e.g. Kimi k2.5/k3 requires temperature=1)
+  if (res.status === 400 && /temperature/i.test(res.text)) {
+    activeTempOverride = /only\s+1\b/i.test(res.text) ? 1 : null;
+    res = await fetchWithRetry(
+      endpoint,
+      { method: 'POST', headers, body: JSON.stringify(makePayload(useNativeTools, activeTempOverride)) },
+      timeoutMs,
+    );
+  }
 
   // Automatic fallback if an endpoint rejects native `tools` field with HTTP 400
   if (
     res.status === 400 &&
-    tools.length > 0 &&
+    useNativeTools &&
     /tool|function|unsupported|not support/i.test(res.text)
   ) {
+    useNativeTools = false;
     res = await fetchWithRetry(
       endpoint,
-      { method: 'POST', headers, body: JSON.stringify(makePayload(false)) },
+      { method: 'POST', headers, body: JSON.stringify(makePayload(false, activeTempOverride)) },
       timeoutMs,
     );
   }

@@ -59,6 +59,11 @@ async function withMockLlmServer(fn) {
         const isXmlMode = url.startsWith('/xml/');
         const sysContent = String(msgs[0]?.content ?? '');
 
+        if (body.model === 'mock-strict-temp-1' && body.temperature !== 1) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: { message: 'invalid temperature: only 1 is allowed for this model' } }));
+          return;
+        }
         if (isXmlMode && body.tools) {
           // Force fallback retry without native tools when requested on /xml/
           res.statusCode = 400;
@@ -321,6 +326,20 @@ test('OpenAI-compatible & XML fallback agent loops run end-to-end without mutati
     assert.ok(res05b.parsedVerdict.detectedCodes.includes('PART_SPEC_UNKNOWN'));
     assert.equal(res05b.byteIdenticalToInitial, true);
     assert.ok(seenRequests.some((r) => r.url === '/xml/chat/completions'));
+
+    // Test strict temperature=1 automatic retry fallback (e.g., Kimi/reasoning models)
+    const strictTempRes = await runCircuitGuardAgent({
+      projectPath: path.join(examplesDir, '05b_unknown_part_offline'),
+      mode: 'audit',
+      provider: resolveProviderConfig({
+        provider: 'kimi',
+        model: 'mock-strict-temp-1',
+        baseUrl: `${baseRoot}/v1`,
+        apiKey: 'mock-kimi-key',
+      }),
+    });
+    assert.equal(strictTempRes.ok, true);
+    assert.ok(strictTempRes.parsedVerdict.detectedCodes.includes('PART_SPEC_UNKNOWN'));
   });
 });
 
