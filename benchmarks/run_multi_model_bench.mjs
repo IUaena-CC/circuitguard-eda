@@ -327,28 +327,46 @@ async function runBench() {
     const caseResults = [];
     for (const c of selectedCases) {
       const srcDir = path.join(examplesRoot, c.folder);
-      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `cg-bench-${pid}-${c.id}-`));
       const started = performance.now();
       let passed = false;
       let summary = '';
       let agentRes = null;
+      let usedTmpDir = '';
 
-      try {
-        agentRes = await runCircuitGuardAgent({
-          projectPath: srcDir,
-          workingCopyDir: tmpDir,
-          provider: providerCfg,
-          mode: c.mode,
-          minPowerTrackWidthMil: c.minPowerTrackWidthMil,
-        });
-        summary = c.verify(agentRes, tmpDir);
-        passed = true;
-      } catch (err) {
-        passed = false;
+      for (let caseAttempt = 1; caseAttempt <= 2; caseAttempt++) {
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `cg-bench-${pid}-${c.id}-`));
+        usedTmpDir = tmpDir;
+        try {
+          agentRes = await runCircuitGuardAgent({
+            projectPath: srcDir,
+            workingCopyDir: tmpDir,
+            provider: providerCfg,
+            mode: c.mode,
+            minPowerTrackWidthMil: c.minPowerTrackWidthMil,
+          });
+          summary = c.verify(agentRes, tmpDir);
+          passed = true;
+          break;
+        } catch (err) {
+          passed = false;
+          summary = err instanceof Error ? err.message : String(err);
+          const transientText = `${summary} ${agentRes?.error ?? ''}`;
+          const isTransient = /HTTP request failed|ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|HTTP (429|500|502|503|504)|timeout/i.test(
+            transientText,
+          );
+          if (caseAttempt < 2 && isTransient) {
+            console.log(
+              `[Bench] ${pid} ${c.id}: transient network failure on attempt 1, retrying in 4s...`,
+            );
+            await new Promise((r) => setTimeout(r, 4000));
+          }
+        } finally {
+          fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+      }
+
+      if (!passed) {
         overallFailure = true;
-        summary = err instanceof Error ? err.message : String(err);
-      } finally {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
       }
 
       const durationMs = Math.round(performance.now() - started);
@@ -363,7 +381,7 @@ async function runBench() {
         const homeDir = os.homedir();
         for (const [k, v] of Object.entries(rawArgs || {})) {
           if (typeof v === 'string') {
-            let s = replaceBothSlashes(v, tmpDir, '<projectDir>');
+            let s = replaceBothSlashes(v, usedTmpDir, '<projectDir>');
             s = replaceBothSlashes(s, repoRoot, '<repoRoot>');
             s = replaceBothSlashes(s, sysTmp, '<tmpDir>');
             s = replaceBothSlashes(s, homeDir, '<homeDir>');

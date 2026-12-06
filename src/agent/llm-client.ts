@@ -1,3 +1,6 @@
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
 import type { ToolDefinition } from '../tools/registry.ts';
 import type { ResolvedProviderConfig } from './providers.ts';
 
@@ -114,37 +117,138 @@ export function stripAdditionalProperties(node: unknown): unknown {
   return out;
 }
 
+async function singleHttpRequest(
+  urlStr: string,
+  init: RequestInit,
+  timeoutMs: number,
+  redirectDepth = 0,
+): Promise<{ status: number; text: string }> {
+  const parsed = new URL(urlStr);
+  const isHttps = parsed.protocol === 'https:';
+  const bodyBuf =
+    typeof init.body === 'string'
+      ? Buffer.from(init.body, 'utf8')
+      : Buffer.alloc(0);
+
+  const headers: Record<string, string> = {
+    ...(init.headers as Record<string, string>),
+    Connection: 'close',
+  };
+  if (bodyBuf.length > 0) {
+    headers['Content-Length'] = String(bodyBuf.length);
+  }
+
+  return new Promise<{ status: number; text: string }>((resolve, reject) => {
+    let settled = false;
+    const done = (fn: () => void) => {
+      if (!settled) {
+        settled = true;
+        fn();
+      }
+    };
+
+    const transport = isHttps ? https : http;
+    const req = transport.request(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: parsed.port || (isHttps ? 443 : 80),
+        path: `${parsed.pathname}${parsed.search}`,
+        method: init.method || 'GET',
+        headers,
+        agent: false,
+        ...(isHttps && net.isIP(parsed.hostname) === 0
+          ? { servername: parsed.hostname }
+          : {}),
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const location = res.headers.location;
+        if (
+          location &&
+          [301, 302, 307, 308].includes(status) &&
+          redirectDepth < 3
+        ) {
+          res.resume();
+          const nextUrl = new URL(location, parsed).toString();
+          singleHttpRequest(nextUrl, init, timeoutMs, redirectDepth + 1).then(
+            (r) => done(() => resolve(r)),
+            (e) => done(() => reject(e)),
+          );
+          return;
+        }
+
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer | string) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        });
+        res.on('end', () => {
+          done(() =>
+            resolve({
+              status,
+              text: Buffer.concat(chunks).toString('utf8'),
+            }),
+          );
+        });
+        res.on('error', (err) => {
+          done(() => reject(err));
+        });
+      },
+    );
+
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(
+        Object.assign(new Error(`HTTP socket timeout after ${timeoutMs}ms`), {
+          code: 'ETIMEDOUT',
+        }),
+      );
+    });
+    req.on('error', (err) => {
+      done(() => reject(err));
+    });
+
+    if (bodyBuf.length > 0) {
+      req.write(bodyBuf);
+    }
+    req.end();
+  });
+}
+
+function formatNetworkError(err: unknown): string {
+  if (err instanceof Error) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return code ? `${err.message} (${code})` : err.message;
+  }
+  return String(err);
+}
+
 async function fetchWithRetry(
   url: string,
   init: RequestInit,
-  timeoutMs = 120_000,
+  timeoutMs = 180_000,
 ): Promise<{ status: number; text: string }> {
+  const safeUrl = url.replace(/([?&]key=)[^&]+/gi, '$1***');
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+  for (let attempt = 0; attempt < 7; attempt++) {
     try {
-      const resp = await fetch(url, { ...init, signal: controller.signal });
-      const text = await resp.text();
+      const resp = await singleHttpRequest(url, init, timeoutMs);
       if (
         (resp.status === 429 || (resp.status >= 500 && resp.status <= 504)) &&
-        attempt < 4
+        attempt < 6
       ) {
-        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
         continue;
       }
-      return { status: resp.status, text };
+      return resp;
     } catch (err) {
       lastErr = err;
-      if (attempt < 4) {
-        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      if (attempt < 6) {
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
       }
-    } finally {
-      clearTimeout(timer);
     }
   }
   throw new Error(
-    `HTTP request failed after retries (${url}): ${lastErr instanceof Error ? lastErr.message : String(lastErr)}`,
+    `HTTP request failed after retries (${safeUrl}): ${formatNetworkError(lastErr)}`,
   );
 }
 
@@ -609,7 +713,7 @@ export async function invokeLlmTurn(
   systemPrompt: string,
   messages: NormalizedTurnMessage[],
   tools: ToolDefinition[],
-  timeoutMs = 120_000,
+  timeoutMs = 180_000,
 ): Promise<LlmTurnResponse> {
   if (config.protocol === 'anthropic') {
     return callAnthropicMessages(config, systemPrompt, messages, tools, timeoutMs);
