@@ -3,6 +3,7 @@
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
 > **参赛赛道**：AI Agent 赛道 ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [SKILL.md](SKILL.md)
 
+[![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
 ![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
 ![Tests](https://img.shields.io/badge/Tests-35%2F35%20PASS-success)
@@ -198,10 +199,10 @@ npm test
 
 ```text
 circuitguard-eda/
+├── .github/workflows/ci.yml        # GitHub Actions 离线全量单测 + Preflight CI
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
 │   ├── assets/                     # Case-01~03 真机 Before/After 红框高亮对比图 (12 PNGs)
-│   ├── ci-workflow.template.yml    # GitHub Actions 离线全量单测 + Preflight CI 模板
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 6 个标准测试案例
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
@@ -240,5 +241,5 @@ circuitguard-eda/
 - [x] **Milestone 2–3**：68 类芯片规格库、五大类 15 项跨手册与版图审查求解器、`M5` 双画布红框高亮 PNG 导出、`M6` 保 `Unique ID` 自动修复与 `M7` 五重门禁/SHA-256 字节级回滚
 - [x] **Milestone 4A–4B**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装，支持 16 家厂商及三大原生协议
 - [x] **多模型厂商真机实测（`A2` 达标）**：在同一核心代码版本（`7ee900d`）下完成 **11 家国内外主流大模型厂商** 全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
-- [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅与离线 CI 脚本模板就绪
+- [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅与 GitHub Actions 自动化 CI 上线
 - [ ] **最终封板冲刺**：补充 ≥2 块真实立创开源板（OSHWHub）实战体检案例与 `A1` 多宿主集成报告，并录制包含正常修复与冲突回滚演示的最终参赛视频
