@@ -144,6 +144,12 @@ function parseArgs(argv) {
 
 function getGitSha() {
   try {
+    const codeSha = execFileSync(
+      'git',
+      ['log', '-n', '1', '--pretty=format:%h', '--', 'src', 'bin', 'examples'],
+      { cwd: repoRoot, encoding: 'utf8' },
+    ).trim();
+    if (codeSha) return codeSha;
     return execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
       cwd: repoRoot,
       encoding: 'utf8',
