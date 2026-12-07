@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AuditResult } from '../auditor/types.ts';
 import type { LcedaRunner } from '../bridge/lceda-runner.ts';
 import { resolveEprj3Project } from '../parser/hsg-builder.ts';
+import { formatAuditReportHtml } from './html-report.ts';
 
 export interface IndicatorCircleShape {
   type: 'circle';
@@ -22,6 +23,7 @@ export interface ExportVisualReportOptions {
 export interface VisualAuditReportOutput {
   outDir: string;
   markdownPath: string;
+  htmlPath: string;
   jsonPath: string;
   schematicPngPath: string | null;
   pcbPngPath: string | null;
@@ -191,6 +193,8 @@ export function exportVisualAuditReport(
   let pcbHighlighted = 0;
   let schematicPngPath: string | null = null;
   let pcbPngPath: string | null = null;
+  let schPngBase64: string | null = null;
+  let pcbPngBase64: string | null = null;
 
   try {
     const remoteCode = `
@@ -313,10 +317,12 @@ return {
     pcbHighlighted = invRes.value.pcbHighlighted;
 
     if (invRes.value.schPngBase64) {
+      schPngBase64 = invRes.value.schPngBase64;
       schematicPngPath = path.join(outDir, 'schematic_annotated.png');
       fs.writeFileSync(schematicPngPath, Buffer.from(invRes.value.schPngBase64, 'base64'));
     }
     if (invRes.value.pcbPngBase64) {
+      pcbPngBase64 = invRes.value.pcbPngBase64;
       pcbPngPath = path.join(outDir, 'pcb_annotated.png');
       fs.writeFileSync(pcbPngPath, Buffer.from(invRes.value.pcbPngBase64, 'base64'));
     }
@@ -340,6 +346,16 @@ return {
   const markdownPath = path.join(outDir, 'audit_report.md');
   fs.writeFileSync(markdownPath, markdown, 'utf8');
 
+  const htmlPath = path.join(outDir, 'audit_report.html');
+  fs.writeFileSync(
+    htmlPath,
+    formatAuditReportHtml(result, {
+      schematicPngBase64: schPngBase64,
+      pcbPngBase64: pcbPngBase64,
+    }),
+    'utf8',
+  );
+
   const jsonPayload = {
     projectName: result.projectName,
     projectDir: result.projectDir,
@@ -353,6 +369,7 @@ return {
       pcbMarkersHighlighted: pcbHighlighted,
       schematicPng: schematicPngPath ? path.basename(schematicPngPath) : null,
       pcbPng: pcbPngPath ? path.basename(pcbPngPath) : null,
+      htmlReport: path.basename(htmlPath),
     },
   };
   const jsonPath = path.join(outDir, 'audit_report.json');
@@ -361,6 +378,7 @@ return {
   return {
     outDir,
     markdownPath,
+    htmlPath,
     jsonPath,
     schematicPngPath,
     pcbPngPath,

@@ -98,19 +98,28 @@ export function inferPowerRails(
   }
 
   // 1. Seed net names with unambiguous voltage encodings
+  const SIGNAL_SUFFIX_RE = /_(EN|PG|FAULT|SENSE|DET|ADC|FB|CTRL|STAT|IRQ|INT|RST|GOOD)$/i;
   for (const net of hsg.netList) {
     const n = net.name.trim();
     if (isGroundNetName(n)) {
       rails[n].voltageV = 0;
       rails[n].isGround = true;
       rails[n].isSupplyRail = false;
-    } else if (/^(\+?12V|VIN_?12V|VCC_?12V)$/i.test(n)) {
+    } else if (SIGNAL_SUFFIX_RE.test(n)) {
+      continue;
+    } else if (/^(\+?12V|VIN_?12V|VCC_?12V)(_[A-Z0-9]+)*$/i.test(n)) {
       setRail(rails, n, 12.0, `Inferred from rail name ${n}`);
-    } else if (/^(\+?5V|VBUS|VBUS_?5V|VIN_?RAW_?5V|VCC_?5V|VDD_?5V|SYS_?5V)$/i.test(n)) {
+    } else if (/^(\+?5V|VBUS|VBUS_?5V|VIN_?RAW_?5V|VCC_?5V|VDD_?5V|SYS_?5V)(_[A-Z0-9]+)*$/i.test(n)) {
       setRail(rails, n, 5.0, `Inferred from rail name ${n}`);
-    } else if (/^(\+?3V3|\+?3\.3V|VCC_?3V3|VDD_?3V3)$/i.test(n)) {
+    } else if (/^(\+?3V3|\+?3\.3V|VCC_?3V3|VDD_?3V3)(_[A-Z0-9]+)*$/i.test(n)) {
       setRail(rails, n, 3.3, `Inferred from rail name ${n}`);
-    } else if (/^(VBAT|LI_?BAT|BAT\+)$/i.test(n)) {
+    } else if (/^(\+?2V5|\+?2\.5V|VCC_?2V5|VDD_?2V5)(_[A-Z0-9]+)*$/i.test(n)) {
+      setRail(rails, n, 2.5, `Inferred from rail name ${n}`);
+    } else if (/^(\+?1V8|\+?1\.8V|VCC_?1V8|VDD_?1V8)(_[A-Z0-9]+)*$/i.test(n)) {
+      setRail(rails, n, 1.8, `Inferred from rail name ${n}`);
+    } else if (/^(\+?1V2|\+?1\.2V|VCC_?1V2|VDD_?1V2)(_[A-Z0-9]+)*$/i.test(n)) {
+      setRail(rails, n, 1.2, `Inferred from rail name ${n}`);
+    } else if (/^(VBAT|LI_?BAT|BAT\+)(_[A-Z0-9]+)*$/i.test(n)) {
       setRail(rails, n, 4.2, `Inferred from Li-ion battery rail ${n}`);
     }
   }
@@ -240,31 +249,45 @@ export function inferPowerRails(
     }
   }
 
-  // 5. Series pass propagation (switches, 0-ohm jumpers, series filter inductors, P-MOS S<->D)
-  for (let pass = 0; pass < 4; pass++) {
+  // 5. Series pass propagation (switches, 0-ohm/shunt jumpers, ferrite beads, fuses, series filter inductors, P-MOS S<->D)
+  for (let pass = 0; pass < 8; pass++) {
     let changed = false;
 
     const propagateEdge = (netA: string, netB: string, reason: string) => {
       if (!netA || !netB || isGroundNetName(netA) || isGroundNetName(netB)) return;
       const rA = rails[netA];
       const rB = rails[netB];
-      if (rA?.isSupplyRail && rA.voltageV !== null && (!rB?.isSupplyRail || rB.voltageV === null)) {
-        setRail(rails, netB, rA.voltageV, `${reason} from ${netA}`);
-        if (rA.regulatorFeedback && !rails[netB].regulatorFeedback) {
-          rails[netB].regulatorFeedback = rA.regulatorFeedback;
+      const tryDir = (
+        src: InferredRail | undefined,
+        dst: InferredRail | undefined,
+        fromNet: string,
+        toNet: string,
+      ) => {
+        if (!src?.isSupplyRail || src.voltageV === null) return;
+        if (!dst?.isSupplyRail || dst.voltageV === null) {
+          setRail(rails, toNet, src.voltageV, `${reason} from ${fromNet}`);
+          const dstObj = rails[toNet];
+          if (src.regulatorFeedback && !dstObj.regulatorFeedback) {
+            dstObj.regulatorFeedback = src.regulatorFeedback;
+          }
+          if (
+            src.estimatedCurrentA !== null &&
+            (dstObj.estimatedCurrentA === null || dstObj.estimatedCurrentA < src.estimatedCurrentA)
+          ) {
+            dstObj.estimatedCurrentA = src.estimatedCurrentA;
+          }
+          changed = true;
+        } else if (
+          dst.isSupplyRail &&
+          src.estimatedCurrentA !== null &&
+          (dst.estimatedCurrentA === null || dst.estimatedCurrentA < src.estimatedCurrentA)
+        ) {
+          dst.estimatedCurrentA = src.estimatedCurrentA;
+          changed = true;
         }
-        changed = true;
-      } else if (
-        rB?.isSupplyRail &&
-        rB.voltageV !== null &&
-        (!rA?.isSupplyRail || rA.voltageV === null)
-      ) {
-        setRail(rails, netA, rB.voltageV, `${reason} from ${netB}`);
-        if (rB.regulatorFeedback && !rails[netA].regulatorFeedback) {
-          rails[netA].regulatorFeedback = rB.regulatorFeedback;
-        }
-        changed = true;
-      }
+      };
+      tryDir(rA, rB, netA, netB);
+      tryDir(rB, rA, netB, netA);
     };
 
     for (const comp of enriched) {
@@ -275,9 +298,25 @@ export function inferPowerRails(
         if (nonGndPins.length >= 2) {
           propagateEdge(nonGndPins[0].net, nonGndPins[1].net, `Switch ${comp.designator}`);
         }
-      } else if (comp.category === 'resistor' && comp.resistanceOhms === 0) {
+      } else if (
+        comp.category === 'resistor' &&
+        comp.resistanceOhms !== null &&
+        comp.resistanceOhms <= 0.1
+      ) {
         const nets = getTwoPinNets(comp);
-        if (nets) propagateEdge(nets[0], nets[1], `0-ohm jumper ${comp.designator}`);
+        if (nets) {
+          const desc =
+            comp.resistanceOhms === 0
+              ? `0-ohm jumper ${comp.designator}`
+              : `Low-ohm shunt ${comp.designator}`;
+          propagateEdge(nets[0], nets[1], desc);
+        }
+      } else if (comp.category === 'ferrite_bead') {
+        const nets = getTwoPinNets(comp);
+        if (nets) propagateEdge(nets[0], nets[1], `Ferrite bead ${comp.designator}`);
+      } else if (comp.category === 'fuse') {
+        const nets = getTwoPinNets(comp);
+        if (nets) propagateEdge(nets[0], nets[1], `Fuse ${comp.designator}`);
       } else if (comp.category === 'inductor') {
         const nets = getTwoPinNets(comp);
         if (nets && !switchingNodes.has(nets[0]) && !switchingNodes.has(nets[1])) {

@@ -24,6 +24,8 @@ export type ComponentCategory =
   | 'resistor'
   | 'capacitor'
   | 'inductor'
+  | 'ferrite_bead'
+  | 'fuse'
   | 'led'
   | 'diode'
   | 'connector'
@@ -69,13 +71,21 @@ function classifyComponent(comp: HsgComponent, dsSpec: DatasheetSpec | null): Co
   }
 
   const des = comp.designator.toUpperCase();
+  const partText = `${comp.mpn ?? ''} ${comp.value ?? ''} ${comp.attributes['LCSC Part Name'] ?? ''} ${comp.attributes.Description ?? ''}`;
+  if (/^FB(\d|$)/.test(des) || /^BEAD(\d|$)/.test(des)) return 'ferrite_bead';
+  if (/^(F|FU|PTC)(\d|$)/.test(des) || /保险丝|自恢复|PolySwitch|PPTC|\bFuse\b/i.test(partText)) {
+    return 'fuse';
+  }
   if (/^R(\d|$)/.test(des)) return 'resistor';
   if (/^C(\d|$)/.test(des)) return 'capacitor';
   if (/^LED(\d|$)/.test(des) || /^D(\d|$)/.test(des)) {
-    const desc = `${comp.attributes['LCSC Part Name'] ?? ''} ${comp.attributes.Description ?? ''}`;
-    return /LED|红灯|绿灯|黄灯|蓝灯|白灯/i.test(desc) || /^LED/.test(des) ? 'led' : 'diode';
+    return /LED|红灯|绿灯|黄灯|蓝灯|白灯/i.test(partText) || /^LED/.test(des) ? 'led' : 'diode';
   }
-  if (/^L(\d|$)/.test(des)) return 'inductor';
+  if (/^(L|B)(\d|$)/.test(des)) {
+    return /磁珠|Ferrite|Bead|@\s*100\s*MHz|BLM\d|GZ\d{4}/i.test(partText)
+      ? 'ferrite_bead'
+      : 'inductor';
+  }
   if (/^SW(\d|$)/.test(des) || /^K(\d|$)/.test(des)) return 'switch';
   if (/^(J|CN|USB|USBC|P)(\d|$)/.test(des)) return 'connector';
   if (/^Q(\d|$)/.test(des)) {
@@ -226,6 +236,9 @@ export function enrichHsgSpecs(
         specStatus = 'UNKNOWN';
         confidence = 'low';
       }
+    } else if (category === 'ferrite_bead' || category === 'fuse') {
+      specStatus = 'KNOWN';
+      confidence = lcscPart || mpn || valAttr ? 'high' : 'medium';
     } else if (category === 'ic' || category === 'mosfet') {
       if (!dsSpec) {
         specStatus = 'UNKNOWN';

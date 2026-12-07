@@ -16,6 +16,7 @@ import {
   exportVisualAuditReport,
   formatAuditReportMarkdown,
 } from '../report/audit-report.ts';
+import { formatAuditReportHtml } from '../report/html-report.ts';
 import { enrichHsgSpecs } from '../specs/enricher.ts';
 import {
   extractSpecFromDatasheetText,
@@ -35,6 +36,7 @@ interface ParsedCliArgs {
 
 const VALUE_FLAGS = new Set([
   'out',
+  'html',
   'copy-to',
   'min-pwr-width',
   'max-decouple-mm',
@@ -52,11 +54,15 @@ const VALUE_FLAGS = new Set([
 ]);
 
 function looksLikeEprj3Target(token: string): boolean {
-  if (token.toLowerCase().endsWith('.eprj3')) return true;
+  const lower = token.toLowerCase();
+  if (lower.endsWith('.eprj3') || lower.endsWith('.epro2') || lower.endsWith('.epru')) return true;
   try {
     const abs = path.resolve(token);
     if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
-      return fs.readdirSync(abs).some((f) => f.toLowerCase().endsWith('.eprj3'));
+      return fs.readdirSync(abs).some((f) => {
+        const fl = f.toLowerCase();
+        return fl.endsWith('.eprj3') || fl.endsWith('.epro2');
+      });
     }
   } catch {
     // ignore fs probe error
@@ -121,9 +127,9 @@ function getHelpText(): string {
 
 核心命令:
   doctor                             检查 lceda-pro / easyeda-pro 环境、模式与活跃会话
-  inspect <project>                  离线解析 .eprj3 构建硬件语义图 HSG (支持 --out hsg.json)
+  inspect <project>                  离线解析 .eprj3 / .epro2 构建硬件语义图 HSG (支持 --out hsg.json)
   enrich  <project|hsg.json>         器件参数提取与本地缓存补全 (支持 --online / --datasheet <txt>)
-  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --highlight / --export-report [dir])
+  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --html / --highlight / --export-report [dir])
   fix     <project>                  审查并自动修复 (默认 dry-run；加 --apply 真实改图并运行五重门禁)
   run     <project> [--fix|--audit]  一键标准工作流 (对应 ACCEPTANCE.md 测试矩阵)
   verify  <project>                  单独执行五重门禁校验 (formatValidate / ERC / DRC / Ratlines / HSG网表)
@@ -133,9 +139,10 @@ function getHelpText(): string {
 
 常用选项:
   --json                             输出结构化 JSON（供脚本与 Agent 消费）
-  --out <path>                       写出结果 JSON/Markdown 文件
+  --out <path>                       写出结果 JSON/Markdown/HTML 文件
+  --html <file.html>                 离线导出零依赖单文件交互式 HTML 体检报告 (含矢量 PCB SVG)
   --highlight                        在 JLCEDA Pro 原理图与 PCB 画布上原位高亮缺陷
-  --export-report [outDir]           导出双画布高亮 PNG + audit_report.md + audit_report.json
+  --export-report [outDir]           导出双画布高亮 PNG + audit_report.md + audit_report.html + audit_report.json
   --copy-to <dir>                    先复制到目标目录再执行修改，保持原工程零污染
   --apply / --dry-run                fix 命令执行模式（默认 dry-run 安全预览）
   --min-pwr-width <mil>              覆盖 IPC-2221 电源线宽最小要求 (mil)
@@ -215,11 +222,21 @@ async function runAuditWorkflow(
     highlightResult = applyCanvasMarkers(audit, runner, { domain: 'both', headless: true });
   }
 
+  let htmlReportPath: string | null = null;
+  if (typeof flags.html === 'string') {
+    htmlReportPath = path.resolve(flags.html);
+    fs.mkdirSync(path.dirname(htmlReportPath), { recursive: true });
+    fs.writeFileSync(htmlReportPath, formatAuditReportHtml(audit), 'utf8');
+  }
+
   if (typeof flags.out === 'string') {
     const outPath = path.resolve(flags.out);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     if (outPath.toLowerCase().endsWith('.md')) {
       fs.writeFileSync(outPath, formatAuditReportMarkdown(audit), 'utf8');
+    } else if (outPath.toLowerCase().endsWith('.html') || outPath.toLowerCase().endsWith('.htm')) {
+      fs.writeFileSync(outPath, formatAuditReportHtml(audit), 'utf8');
+      htmlReportPath = htmlReportPath ?? outPath;
     } else {
       fs.writeFileSync(outPath, `${JSON.stringify({ audit, visualReport, highlightResult }, null, 2)}\n`, 'utf8');
     }
@@ -234,6 +251,7 @@ async function runAuditWorkflow(
     findings: audit.findings,
     visualReport,
     highlightResult,
+    htmlReportPath,
   };
 
   writeOut(payload, asJson, () => {
@@ -246,6 +264,9 @@ async function runAuditWorkflow(
     }
     if (visualReport) {
       lines.push(`Visual report exported -> ${visualReport.outDir}`);
+    }
+    if (htmlReportPath) {
+      lines.push(`HTML report exported -> ${htmlReportPath}`);
     }
     if (highlightResult) {
       lines.push(

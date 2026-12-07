@@ -53,15 +53,15 @@ export interface ParsedPcbDocument {
 }
 
 /**
- * Parse a single EasyEDA Pro `.esch2` or `.epcb2` stream file containing
- * one or more `DOCHEAD` sections formatted as `<headerJson>||<payloadJson>|`.
+ * Parse an EasyEDA Pro `.esch2`, `.epcb2`, or unified `.epru` text stream
+ * containing one or more `DOCHEAD` sections formatted as `<headerJson>||<payloadJson>|`.
  *
  * By default (`replayTombstones = true`), event-sourced deletion tombstones
  * (`payload === null`, written as `...|||`) are replayed per `DOCHEAD` section
  * so deleted tracks/vias/pours/primitives do not remain in `doc.records`.
  */
-export function parseStreamFile(
-  filePath: string,
+export function parseStreamText(
+  raw: string,
   options?: { replayTombstones?: boolean },
 ): {
   totalLines: number;
@@ -69,7 +69,6 @@ export function parseStreamFile(
   documents: StreamDocument[];
 } {
   const replayTombstones = options?.replayTombstones ?? true;
-  const raw = fs.readFileSync(filePath, 'utf8');
   const lines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
   const documents: StreamDocument[] = [];
   let current: StreamDocument | null = null;
@@ -136,6 +135,20 @@ export function parseStreamFile(
   flushCurrent();
 
   return { totalLines: lines.length, parseErrors, documents };
+}
+
+/**
+ * Parse a single EasyEDA Pro `.esch2`, `.epcb2`, or `.epru` file from disk.
+ */
+export function parseStreamFile(
+  filePath: string,
+  options?: { replayTombstones?: boolean },
+): {
+  totalLines: number;
+  parseErrors: number;
+  documents: StreamDocument[];
+} {
+  return parseStreamText(fs.readFileSync(filePath, 'utf8'), options);
 }
 
 /**

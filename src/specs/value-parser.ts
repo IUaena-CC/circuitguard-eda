@@ -8,6 +8,9 @@ export function parseResistanceOhms(
 ): number | null {
   const raw = (valueStr ?? '').trim();
   if (raw) {
+    if (/^(NC|DNP|DO NOT POPULATE|NONE|UNPOPULATED)$/i.test(raw)) return null;
+    if (/^(JUMPER|000|0000|0R0*|0Ω)$/i.test(raw)) return 0;
+
     // Shorthand like 4K7, 5R1, 1M2
     const shorthand = /^(\d+)[rR](\d+)$/.exec(raw);
     if (shorthand) return Number(`${shorthand[1]}.${shorthand[2]}`);
@@ -43,6 +46,7 @@ export function parseResistanceOhms(
     }
     const rCode = /(\d+)R(\d+)/i.exec(mpn);
     if (rCode) return Number(`${rCode[1]}.${rCode[2]}`);
+    if (/(?:0201|0402|0603|0805|1206|WAF|RC).*?(?:0R[A-Z]?|0000?)\b/i.test(mpn)) return 0;
   }
 
   return null;

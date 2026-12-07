@@ -61,7 +61,7 @@ function hasPdControllerOnNets(enriched: EnrichedComponent[], ccNets: Set<string
   for (const c of enriched) {
     if (c.category !== 'ic') continue;
     const text = `${c.mpn ?? ''} ${c.source.attributes['LCSC Part Name'] ?? ''}`;
-    if (!/CH224|IP2721|FUSB302|TPS6598|CYPD|USB-PD/i.test(text)) continue;
+    if (!/CH224|IP2721|FUSB30[23]|TUSB320|HD3SS3220|STUSB4500|TPS6598|TPS25810|CYPD|USB-PD/i.test(text)) continue;
     for (const p of c.source.schematic?.pins ?? []) {
       if (ccNets.has(p.net)) return true;
     }
@@ -533,6 +533,22 @@ export function auditHardwareGraph(
   }
 
   // 7. I2C bus pull-up resistors check
+  const isSpiModeComboPin = (comp: EnrichedComponent, netName: string): boolean => {
+    if (/(^|_)(SCK|SCLK|MOSI|MISO|SDI|SDO|SPI\d*_(CLK|SCK|MOSI|MISO|SDI|SDO))($|_)/i.test(netName)) {
+      return true;
+    }
+    const compPins = comp.source.schematic?.pins ?? [];
+    const csPin = compPins.find((p) => /^(CS|CSB|NCS|NSS|SS)$/i.test(p.pinName.trim()));
+    const hasActiveCs =
+      Boolean(csPin && !csPin.noConnect && csPin.net && !isGroundNetName(csPin.net) && !rails[csPin.net]?.isSupplyRail);
+    const hasSpiMiso = compPins.some(
+      (p) =>
+        /(SDO|MISO)/i.test(p.pinName) &&
+        Boolean(p.net && /(MISO|SDO)/i.test(p.net)),
+    );
+    return hasActiveCs && hasSpiMiso;
+  };
+
   const i2cNetPins = new Map<string, Array<{ comp: EnrichedComponent; pin: HsgSchematicPin }>>();
   for (const net of hsg.netList) {
     const netMatch = /^(I2C\d*_|IIC\d*_)?(SDA|SCL)\d*$/i.test(net.name);
@@ -545,7 +561,7 @@ export function auditHardwareGraph(
           comp.datasheetSpec.i2cPins &&
           matchesPinList(schPin, comp.datasheetSpec.i2cPins),
       );
-      if (netMatch || pinMatch) {
+      if (netMatch || (pinMatch && !isSpiModeComboPin(comp, net.name))) {
         if (!i2cNetPins.has(net.name)) i2cNetPins.set(net.name, []);
         i2cNetPins.get(net.name)!.push({ comp, pin: schPin });
       }

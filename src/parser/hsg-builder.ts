@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseStreamFile } from './eprj3-parser.ts';
+import { parseStreamFile, parseStreamText } from './eprj3-parser.ts';
 import type { StreamDocument } from './eprj3-parser.ts';
+import { readZipEntries } from './zip-reader.ts';
 import type {
   Eprj3ProjectManifest,
   HardwareSemanticGraph,
@@ -370,16 +371,17 @@ function pickCanonicalNetName(names: string[]): string {
   return [...names].sort((a, b) => a.localeCompare(b))[0];
 }
 
-function extractSchematicPageTopology(
-  filePath: string,
+function extractSchematicPageTopologyFromDocs(
+  documents: StreamDocument[],
+  schPage: StreamDocument,
+  fallbackTitle: string,
   pageTitleOverride?: string,
   pageUuidOverride?: string,
 ): SheetTopology {
-  const parsed = parseStreamFile(filePath, { replayTombstones: true });
   const symbolsByUuid = new Map<string, SymbolDef>();
   const deviceAttrsByUuid = new Map<string, Record<string, string>>();
 
-  for (const doc of parsed.documents) {
+  for (const doc of documents) {
     if (doc.docType === 'SYMBOL' && doc.uuid) {
       symbolsByUuid.set(doc.uuid, parseSymbolDoc(doc));
     } else if (doc.docType === 'DEVICE' && doc.uuid) {
@@ -393,13 +395,8 @@ function extractSchematicPageTopology(
     }
   }
 
-  const schPage = parsed.documents.find((d) => d.docType === 'SCH_PAGE');
-  if (!schPage) {
-    throw new Error(`No SCH_PAGE DOCHEAD section found in ${filePath}`);
-  }
-
   const metaRec = schPage.records.find((r) => r.header.type === 'META');
-  const pageTitle = pageTitleOverride || String(metaRec?.payload?.title ?? path.basename(filePath, '.esch2'));
+  const pageTitle = pageTitleOverride || String(metaRec?.payload?.title ?? fallbackTitle);
   const pageUuid = pageUuidOverride || (schPage.uuid ?? '');
 
   const attrsByParentId = new Map<string, Record<string, string>>();
@@ -674,6 +671,25 @@ function extractSchematicPageTopology(
   };
 }
 
+function extractSchematicPageTopology(
+  filePath: string,
+  pageTitleOverride?: string,
+  pageUuidOverride?: string,
+): SheetTopology {
+  const parsed = parseStreamFile(filePath, { replayTombstones: true });
+  const schPage = parsed.documents.find((d) => d.docType === 'SCH_PAGE');
+  if (!schPage) {
+    throw new Error(`No SCH_PAGE DOCHEAD section found in ${filePath}`);
+  }
+  return extractSchematicPageTopologyFromDocs(
+    parsed.documents,
+    schPage,
+    path.basename(filePath, '.esch2'),
+    pageTitleOverride,
+    pageUuidOverride,
+  );
+}
+
 interface FootprintPadDef {
   id: string;
   num: string;
@@ -768,11 +784,13 @@ function isCopperLayerId(layerId: number): boolean {
   return layerId === 1 || layerId === 2 || (layerId >= 15 && layerId <= 46);
 }
 
-function extractPcbTopology(filePath: string): PcbTopology {
-  const parsed = parseStreamFile(filePath, { replayTombstones: true });
+function extractPcbTopologyFromDocs(
+  documents: StreamDocument[],
+  pcbDoc: StreamDocument,
+): PcbTopology {
   const footprintsByUuid = new Map<string, FootprintDef>();
 
-  for (const doc of parsed.documents) {
+  for (const doc of documents) {
     if (doc.docType !== 'FOOTPRINT' || !doc.uuid) continue;
     const meta = doc.records.find((r) => r.header.type === 'META');
     const title = String(meta?.payload?.title ?? '');
@@ -795,11 +813,6 @@ function extractPcbTopology(filePath: string): PcbTopology {
     }
 
     footprintsByUuid.set(doc.uuid, { uuid: doc.uuid, title, pads });
-  }
-
-  const pcbDoc = parsed.documents.find((d) => d.docType === 'PCB');
-  if (!pcbDoc) {
-    throw new Error(`No PCB DOCHEAD section found in ${filePath}`);
   }
 
   const attrsByParentId = new Map<string, Record<string, string>>();
@@ -1021,6 +1034,15 @@ function extractPcbTopology(filePath: string): PcbTopology {
   };
 }
 
+function extractPcbTopology(filePath: string): PcbTopology {
+  const parsed = parseStreamFile(filePath, { replayTombstones: true });
+  const pcbDoc = parsed.documents.find((d) => d.docType === 'PCB');
+  if (!pcbDoc) {
+    throw new Error(`No PCB DOCHEAD section found in ${filePath}`);
+  }
+  return extractPcbTopologyFromDocs(parsed.documents, pcbDoc);
+}
+
 function getOrCreateNet(
   nets: Record<string, HsgNet>,
   name: string,
@@ -1042,17 +1064,15 @@ function getOrCreateNet(
   return nets[name];
 }
 
-/**
- * Build a cross-domain Hardware Semantic Graph from explicit `.esch2` and optional `.epcb2` file paths.
- */
-export function buildHsgFromFiles(options: {
-  schFiles: string[];
-  pcbFile?: string;
-  projectName?: string;
-  projectDir?: string;
-  eprj3Path?: string;
+function buildHsgFromTopologies(options: {
+  sheetTopos: SheetTopology[];
+  pcbTopo: PcbTopology | null;
+  startedAt: number;
+  projectName: string;
+  projectDir: string;
+  eprj3Path: string;
 }): HardwareSemanticGraph {
-  const startedAt = performance.now();
+  const { sheetTopos, pcbTopo, startedAt } = options;
   const netNameConflicts: HsgDiscrepancies['netNameConflicts'] = [];
   const floatingPins: HsgDiscrepancies['floatingPins'] = [];
   const compByUid = new Map<string, HsgComponent>();
@@ -1060,8 +1080,7 @@ export function buildHsgFromFiles(options: {
   let totalSchematicPins = 0;
   let totalNoConnectPins = 0;
 
-  for (const schFile of options.schFiles) {
-    const topo = extractSchematicPageTopology(schFile);
+  for (const topo of sheetTopos) {
     netNameConflicts.push(...topo.netNameConflicts);
 
     for (const sc of topo.components) {
@@ -1142,10 +1161,6 @@ export function buildHsgFromFiles(options: {
       }
     }
   }
-
-  const pcbTopo: PcbTopology | null = options.pcbFile
-    ? extractPcbTopology(options.pcbFile)
-    : null;
 
   const missingInPcb: string[] = [];
   const extraInPcb: string[] = [];
@@ -1287,9 +1302,9 @@ export function buildHsgFromFiles(options: {
   const buildDurationMs = round4(performance.now() - startedAt);
 
   return {
-    projectName: options.projectName ?? path.basename(options.schFiles[0] ?? 'project'),
-    projectDir: options.projectDir ?? path.dirname(options.schFiles[0] ?? '.'),
-    eprj3Path: options.eprj3Path ?? '',
+    projectName: options.projectName,
+    projectDir: options.projectDir,
+    eprj3Path: options.eprj3Path,
     buildDurationMs,
     components,
     componentsByDesignator,
@@ -1318,10 +1333,188 @@ export function buildHsgFromFiles(options: {
 }
 
 /**
- * Resolve an `.eprj3` project folder or manifest file and build its complete
- * pure-offline Hardware Semantic Graph (HSG).
+ * Build a cross-domain Hardware Semantic Graph from explicit `.esch2` and optional `.epcb2` file paths.
+ */
+export function buildHsgFromFiles(options: {
+  schFiles: string[];
+  pcbFile?: string;
+  projectName?: string;
+  projectDir?: string;
+  eprj3Path?: string;
+}): HardwareSemanticGraph {
+  const startedAt = performance.now();
+  const sheetTopos = options.schFiles.map((schFile) => extractSchematicPageTopology(schFile));
+  const pcbTopo = options.pcbFile ? extractPcbTopology(options.pcbFile) : null;
+  return buildHsgFromTopologies({
+    sheetTopos,
+    pcbTopo,
+    startedAt,
+    projectName: options.projectName ?? path.basename(options.schFiles[0] ?? 'project'),
+    projectDir: options.projectDir ?? path.dirname(options.schFiles[0] ?? '.'),
+    eprj3Path: options.eprj3Path ?? '',
+  });
+}
+
+function pickPrimaryPcbDoc(pcbDocs: StreamDocument[]): StreamDocument | undefined {
+  let best: StreamDocument | undefined;
+  let bestScore = -1;
+  for (const d of pcbDocs) {
+    let lines = 0;
+    let comps = 0;
+    let pads = 0;
+    for (const r of d.records) {
+      if (r.header.type === 'LINE') lines++;
+      else if (r.header.type === 'COMPONENT') comps++;
+      else if (r.header.type === 'PAD_NET') pads++;
+    }
+    const score = lines * 10 + comps * 100 + pads;
+    if (score > bestScore) {
+      bestScore = score;
+      best = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * Build a Hardware Semantic Graph directly from a JLCEDA Pro v3 `.epro2` ZIP archive
+ * or unified `.epru` stream file without extracting temporary files to disk.
+ */
+export function buildHsgFromEpro2(archivePath: string): HardwareSemanticGraph {
+  const startedAt = performance.now();
+  const absPath = path.resolve(archivePath);
+  const projectDir = path.dirname(absPath);
+  const lower = absPath.toLowerCase();
+
+  if (lower.endsWith('.epru')) {
+    const parsed = parseStreamFile(absPath, { replayTombstones: true });
+    const allSchPages = parsed.documents.filter((d) => d.docType === 'SCH_PAGE');
+    const nonEmptySchPages = allSchPages.filter((d) =>
+      d.records.some((r) => r.header.type === 'COMPONENT' || r.header.type === 'LINE'),
+    );
+    const activeSchPages = nonEmptySchPages.length > 0 ? nonEmptySchPages : allSchPages;
+    if (activeSchPages.length === 0) {
+      throw new Error(`No SCH_PAGE DOCHEAD section found in ${absPath}`);
+    }
+    const sheetTopos = activeSchPages.map((doc, idx) =>
+      extractSchematicPageTopologyFromDocs(parsed.documents, doc, `P${idx + 1}`),
+    );
+    const pcbDoc = pickPrimaryPcbDoc(parsed.documents.filter((d) => d.docType === 'PCB'));
+    const pcbTopo = pcbDoc ? extractPcbTopologyFromDocs(parsed.documents, pcbDoc) : null;
+    return buildHsgFromTopologies({
+      sheetTopos,
+      pcbTopo,
+      startedAt,
+      projectName: path.basename(absPath, path.extname(absPath)),
+      projectDir,
+      eprj3Path: absPath,
+    });
+  }
+
+  const entries = readZipEntries(absPath);
+  let projectName = path.basename(absPath, path.extname(absPath));
+  for (const [name, buf] of entries.entries()) {
+    const base = path.posix.basename(name.replace(/\\/g, '/')).toLowerCase();
+    if (base === 'project2.json' || base.endsWith('.eprj3')) {
+      try {
+        const meta = JSON.parse(buf.toString('utf8')) as Record<string, unknown>;
+        if (typeof meta.title === 'string' && meta.title.trim()) projectName = meta.title.trim();
+        else if (typeof meta.name === 'string' && meta.name.trim()) projectName = meta.name.trim();
+      } catch {
+        // ignore invalid metadata json
+      }
+    }
+  }
+
+  const epruEntries = Array.from(entries.entries())
+    .filter(([name]) => name.toLowerCase().endsWith('.epru'))
+    .sort((a, b) => a[0].localeCompare(b[0]));
+
+  if (epruEntries.length > 0) {
+    const parsed = parseStreamText(epruEntries[0][1].toString('utf8'), { replayTombstones: true });
+    const allSchPages = parsed.documents.filter((d) => d.docType === 'SCH_PAGE');
+    const nonEmptySchPages = allSchPages.filter((d) =>
+      d.records.some((r) => r.header.type === 'COMPONENT' || r.header.type === 'LINE'),
+    );
+    const activeSchPages = nonEmptySchPages.length > 0 ? nonEmptySchPages : allSchPages;
+    if (activeSchPages.length === 0) {
+      throw new Error(`No SCH_PAGE DOCHEAD sections found inside ${absPath}`);
+    }
+    const sheetTopos = activeSchPages.map((doc, idx) =>
+      extractSchematicPageTopologyFromDocs(parsed.documents, doc, `P${idx + 1}`),
+    );
+    const pcbDoc = pickPrimaryPcbDoc(parsed.documents.filter((d) => d.docType === 'PCB'));
+    const pcbTopo = pcbDoc ? extractPcbTopologyFromDocs(parsed.documents, pcbDoc) : null;
+    return buildHsgFromTopologies({
+      sheetTopos,
+      pcbTopo,
+      startedAt,
+      projectName,
+      projectDir,
+      eprj3Path: absPath,
+    });
+  }
+
+  // Fallback: zipped .eprj3 folder containing .esch2 / .epcb2 entries
+  const eschEntries = Array.from(entries.entries())
+    .filter(([name]) => name.toLowerCase().endsWith('.esch2'))
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  if (eschEntries.length === 0) {
+    throw new Error(`No .epru or .esch2 schematic entries found inside ${absPath}`);
+  }
+  const sheetTopos = eschEntries.map(([name, buf]) => {
+    const parsed = parseStreamText(buf.toString('utf8'), { replayTombstones: true });
+    const schPage = parsed.documents.find((d) => d.docType === 'SCH_PAGE');
+    if (!schPage) throw new Error(`No SCH_PAGE found inside ${name}`);
+    return extractSchematicPageTopologyFromDocs(
+      parsed.documents,
+      schPage,
+      path.posix.basename(name, '.esch2'),
+    );
+  });
+  const epcbEntry = Array.from(entries.entries())
+    .filter(([name]) => name.toLowerCase().endsWith('.epcb2'))
+    .sort((a, b) => a[0].localeCompare(b[0]))[0];
+  let pcbTopo: PcbTopology | null = null;
+  if (epcbEntry) {
+    const parsed = parseStreamText(epcbEntry[1].toString('utf8'), { replayTombstones: true });
+    const pcbDoc = pickPrimaryPcbDoc(parsed.documents.filter((d) => d.docType === 'PCB'));
+    if (pcbDoc) pcbTopo = extractPcbTopologyFromDocs(parsed.documents, pcbDoc);
+  }
+
+  return buildHsgFromTopologies({
+    sheetTopos,
+    pcbTopo,
+    startedAt,
+    projectName,
+    projectDir,
+    eprj3Path: absPath,
+  });
+}
+
+/**
+ * Resolve an `.eprj3` project folder/manifest or `.epro2`/`.epru` archive and
+ * build its complete pure-offline Hardware Semantic Graph (HSG).
  */
 export function buildHardwareSemanticGraph(projectPathOrDir: string): HardwareSemanticGraph {
+  const absTarget = path.resolve(projectPathOrDir);
+  const lowerTarget = absTarget.toLowerCase();
+  if (lowerTarget.endsWith('.epro2') || lowerTarget.endsWith('.epru')) {
+    return buildHsgFromEpro2(absTarget);
+  }
+  if (fs.existsSync(absTarget) && fs.statSync(absTarget).isDirectory()) {
+    const files = fs.readdirSync(absTarget);
+    const hasEprj3 = files.some((f) => f.toLowerCase().endsWith('.eprj3'));
+    if (!hasEprj3) {
+      const epro2File = files
+        .filter((f) => f.toLowerCase().endsWith('.epro2'))
+        .sort((a, b) => a.localeCompare(b))[0];
+      if (epro2File) {
+        return buildHsgFromEpro2(path.join(absTarget, epro2File));
+      }
+    }
+  }
+
   const manifest = resolveEprj3Project(projectPathOrDir);
   if (manifest.schematicPages.length === 0) {
     throw new Error(`No schematic .esch2 files found in ${manifest.projectDir}`);
