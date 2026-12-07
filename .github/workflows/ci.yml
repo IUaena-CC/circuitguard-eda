@@ -1,0 +1,48 @@
+name: CircuitGuard Offline CI & Preflight
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  offline-verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install devDependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run offline unit, auditor, and multi-protocol agent tests
+        run: >
+          node --test --test-concurrency=1
+          tests/parser.test.mjs
+          tests/hsg.test.mjs
+          tests/specs.test.mjs
+          tests/auditor.test.mjs
+          tests/agent.test.mjs
+
+      - name: Run CLI inspect/enrich and 12-tool stdio MCP tests
+        run: >
+          node --test
+          --test-name-pattern="CLI inspect|circuitguard-mcp"
+          tests/cli-mcp.test.mjs
+
+      - name: Competition preflight compliance check
+        run: npm run preflight
