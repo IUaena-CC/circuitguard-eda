@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CircuitGuard — 嘉立创EDA跨手册语义审查与事务级自动修复 Agent</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-2: #182338;
+      --border: #253451;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --radius: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.12), transparent),
+                  radial-gradient(900px 500px at 85% 0%, rgba(34, 197, 94, 0.08), transparent),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 32px 20px 72px; }
+    .hero {
+      background: linear-gradient(160deg, rgba(24, 35, 56, 0.9), rgba(18, 26, 43, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 32px;
+      margin-bottom: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+    .tag.green {
+      background: var(--green-bg);
+      border-color: rgba(34, 197, 94, 0.38);
+      color: #86efac;
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.02em; }
+    .subtitle { margin: 0 0 22px; color: var(--muted); font-size: 16px; max-width: 880px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      cursor: pointer; transition: transform .15s ease, border-color .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); text-decoration: none; }
+    .btn.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: transparent; color: #fff; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: rgba(11, 16, 27, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-val { font-size: 22px; font-weight: 700; color: #fff; }
+    .kpi-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    section { margin-top: 34px; }
+    .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h2 { margin: 0; font-size: 22px; }
+    .sec-desc { color: var(--muted); font-size: 14px; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #061220; border-color: var(--accent); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .case-summary {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .pill.red { background: var(--red-bg); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+    .pill.green { background: var(--green-bg); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
+    .pill.amber { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+
+    .img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+    .shot {
+      background: #080c15;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .shot-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; font-size: 13px; font-weight: 600; background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .shot img {
+      display: block; width: 100%; height: 270px; object-fit: contain; background: #05080f; cursor: zoom-in;
+    }
+    .metrics-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 16px;
+    }
+    .metric-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 13px;
+    }
+    .metric-box strong { display: block; color: #fff; margin-bottom: 3px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+    code { font-family: var(--mono); font-size: 12.5px; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 6px; }
+
+    .guard-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px;
+    }
+    .guard-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
+    }
+    .guard-card h3 { margin: 8px 0 8px; font-size: 16px; }
+    .guard-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+    pre {
+      margin: 0; padding: 16px; background: #070b14; border: 1px solid var(--border); border-radius: 12px;
+      overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: #cbd5e1;
+    }
+    .modal {
+      position: fixed; inset: 0; background: rgba(4, 7, 15, 0.88);
+      display: none; align-items: center; justify-content: center; padding: 24px; z-index: 100;
+    }
+    .modal.open { display: flex; }
+    .modal img { max-width: 96vw; max-height: 92vh; border-radius: 10px; border: 1px solid var(--border); background: #000; }
+    footer { margin-top: 46px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="tags">
+        <span class="tag">#嘉立创EDA AI生态热身赛</span>
+        <span class="tag">#嘉立创EDA CLI API AI硬件开发工具生态热身赛</span>
+        <span class="tag green">AI Agent 赛道 · 提交 7ee900d</span>
+      </div>
+      <h1>CircuitGuard：嘉立创EDA 跨手册深度语义审查与事务级自动修复 Agent</h1>
+      <p class="subtitle">
+        常规 <strong>ERC=0 / DRC=0 ≠ 上电不烧板</strong>。CircuitGuard 深度接入 <code>lceda-pro</code> CLI 与 <code>.eprj3</code> 工程源码，在 15 条确定性电气/版图规则求解器与 68 类芯片规格库之上，完成原理图/PCB 双画布原位红框高亮定位、保 Unique ID 替料补线、PCB 规则写回及五重门禁无损回滚。
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub 开源仓库</a>
+        <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/multi_model_matrix.md" target="_blank" rel="noopener">11 厂商实测矩阵</a>
+        <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/ACCEPTANCE.md" target="_blank" rel="noopener">量化目标验收表</a>
+        <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/SKILL.md" target="_blank" rel="noopener">SKILL.md &amp; 12 MCP Tools</a>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-val">11 / 11</div><div class="kpi-lbl">大模型厂商同版实测 (66/66 PASS)</div></div>
+        <div class="kpi"><div class="kpi-val">3 大协议</div><div class="kpi-lbl">OpenAI / Anthropic / Gemini 原生</div></div>
+        <div class="kpi"><div class="kpi-val">15 规则 / 68 芯片</div><div class="kpi-lbl">跨手册语义 + IPC-2221 版图审计</div></div>
+        <div class="kpi"><div class="kpi-val">12 Tools</div><div class="kpi-lbl">CLI + stdio MCP + SKILL.md</div></div>
+        <div class="kpi"><div class="kpi-val">35 / 35</div><div class="kpi-lbl">离线解析 + 真机闭环测试通过</div></div>
+        <div class="kpi"><div class="kpi-val">0 依赖</div><div class="kpi-lbl">纯 Node.js ≥ 22 零运行时依赖</div></div>
+      </div>
+    </header>
+
+    <section>
+      <div class="sec-head">
+        <h2>一、真机实拍对比：画布红框高亮定位 → 事务级自动修复闭环</h2>
+        <span class="sec-desc">全部截图由 <code>lceda-pro 4.1.123</code> 真机实时渲染导出（点击图片可放大）</span>
+      </div>
+      <div class="tabs" id="case-tabs"></div>
+      <div class="card" id="case-stage"></div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2>二、同版本 11 家大模型厂商横向实测（A2 达标 · 66/66 PASS）</h2>
+        <span class="sec-desc">同一源码版本 <code>7ee900d</code> × 同一组 6 套工程（<code>Case-01..05B</code>），每家完整保留可复现 JSON 日志</span>
+      </div>
+      <div class="tabs" id="proto-tabs">
+        <button class="tab-btn active" data-proto="all">全部厂商 (11)</button>
+        <button class="tab-btn" data-proto="openai-compatible">openai-compatible (9)</button>
+        <button class="tab-btn" data-proto="anthropic">anthropic 原生 (1)</button>
+        <button class="tab-btn" data-proto="gemini">gemini 原生 (1)</button>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>大模型厂商</th>
+              <th>实测模型版本</th>
+              <th>接入协议</th>
+              <th>代码提交</th>
+              <th>用例通过率</th>
+              <th>原始实测日志</th>
+            </tr>
+          </thead>
+          <tbody id="vendor-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2>三、零误报基线 &amp; 异常边界安全护栏（Case-04 / 05A / 05B）</h2>
+        <span class="sec-desc">既能抓真隐患并自动修复，更能在“本就合格 / 不可解冲突 / 未知器件”时守住不误改、不编造底线</span>
+      </div>
+      <div class="guard-grid">
+        <div class="guard-card">
+          <span class="pill green">Case-04 · 零误报基线</span>
+          <h3>BREATH-555 规范工程零篡改</h3>
+          <p>25 器件 / 19 网络完整通过 15 项审查规则，输出 <code>NO_CHANGES_NEEDED</code>；修复前后 SHA-256 逐字节一致，网表差异为 <code>0</code>。</p>
+        </div>
+        <div class="guard-card">
+          <span class="pill amber">Case-05A · 冲突回滚护栏</span>
+          <h3>45mil 不可布通冲突无损回滚</h3>
+          <p>五重门禁检出 <code>Gate3: pcbDrc</code> / <code>Gate4: ratlines</code> 恶化后立即执行 <code>undoLastCommandGroup</code> + SHA-256 目录快照恢复，状态 <code>ROLLBACK_SAFE</code>，零字节残留。</p>
+        </div>
+        <div class="guard-card">
+          <span class="pill">Case-05B · 离线防幻觉护栏</span>
+          <h3>未知芯片 CUSTOM_ASIC_X1 拒编造</h3>
+          <p>无外部规格且处于离线环境时强制标注 <code>PART_SPEC_UNKNOWN (confidence: low)</code>，Critical 误报 <code>0</code>，禁止大模型幻觉写图。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2>四、30 秒本地验证与 MCP 接入</h2>
+        <span class="sec-desc">Node.js ≥ 22 + 嘉立创 EDA 专业版 v4.1.118+</span>
+      </div>
+      <div class="guard-grid">
+        <div class="card">
+          <strong style="display:block;margin-bottom:10px;">CLI 快速自检与全基准复现</strong>
+          <pre>git clone https://github.com/IUaena-CC/circuitguard-eda.git
+cd circuitguard-eda &amp;&amp; npm install
+npm run preflight
+node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/r01
+npm run verify-cases</pre>
+        </div>
+        <div class="card">
+          <strong style="display:block;margin-bottom:10px;">stdio MCP Server（12 工具）</strong>
+          <pre>{
+  "mcpServers": {
+    "circuitguard": {
+      "command": "node",
+      "args": ["/abs/path/to/circuitguard-eda/bin/circuitguard-mcp.mjs"]
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      CircuitGuard-EDA · Apache-2.0 License · 代码提交锁定基准 <code>7ee900d</code> · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
+    </footer>
+  </div>
+
+  <div class="modal" id="img-modal" onclick="this.classList.remove('open')">
+    <img id="modal-img" src="" alt="放大预览" />
+  </div>
+
+  <script>
+    const CASES = [
+      {
+        id: 'case01',
+        tab: 'Case-01 · 电源树过压 & 电容降额',
+        title: 'Case-01：SY8089 反馈分压过压（4.81V 击穿 3.3V MCU）+ 6.3V 电容降额倒挂',
+        beforePill: '修复前：2 Critical（PWR_FB_OVER_VOLTAGE + CAP_DERATING_VIOLATION）',
+        afterPill: '修复后：FIXED_VERIFIED（5 门禁全绿，0 Critical，Unique ID 100% 保留）',
+        metrics: [
+          ['输出电压矫正', '4.81V (烧 MCU) → 3.30V ±2%（调换 R1/R2 为立创基础库精密电阻）'],
+          ['输入电容升级', 'C1 6.3V 0805 → 25V 耐压立创基础库电容（原位保 Unique ID 替换）'],
+          ['五重门禁核验', 'formatValidate ✅ · SCH ERC=0 ✅ · PCB DRC=0 ✅ · 飞线=0 ✅ · 网表等价 ✅'],
+        ],
+      },
+      {
+        id: 'case02',
+        tab: 'Case-02 · Type-C CC + I2C + VBUS 线宽',
+        title: 'Case-02：Type-C 缺 CC 下拉 + I2C 缺上拉 + 1.5A VBUS 仅 6mil 细线',
+        beforePill: '修复前：3 Critical（TYPEC_MISSING_CC_PD + I2C_MISSING_PULLUP + PCB_TRACE_CURRENT_UNDERSIZE）',
+        afterPill: '修复后：FIXED_VERIFIED（自动补 4 颗基础库电阻 + 写回 20.6mil 规则重连）',
+        metrics: [
+          ['原理图自动补全', '解除 CC1/CC2 NC 标记并补 2×5.1kΩ 下拉 + SDA/SCL 2×4.7kΩ 上拉（均成功同步至 PCB）'],
+          ['IPC-2221 载流修复', '创建独立 NetClass 写回 ≥20.6mil 线宽规则并触发局部重布线'],
+          ['五重门禁核验', '新增 4 器件 Zero 漏布线 · SCH ERC=0 ✅ · PCB DRC=0 ✅ · 飞线=0 ✅'],
+        ],
+      },
+      {
+        id: 'case03',
+        tab: 'Case-03 · 5V→3.3V 电平 + PMOS 反接 + 去耦过远',
+        title: 'Case-03：5V 直连 3.3V 非耐压引脚 + 防反接 PMOS 源漏反接 + C3 去耦超距 26mm',
+        beforePill: '修复前：3 Critical（IO_LEVEL_EXCEED_MAX + MOS_BODY_DIODE_REVERSE + PCB_DECOUPLING_TOO_FAR）',
+        afterPill: '修复后：FIXED_VERIFIED（插 10k/20k 分压 + 换接 S/D + 移近 C3 至 ≤4mm）',
+        metrics: [
+          ['跨电压域与极性修复', '自动插入 10kΩ/20kΩ 电阻分压衰减至 3.3V 并对调 Q1 源漏连线'],
+          ['跨端 PCB 物理拉近', '将 C3 去耦电容从 >25mm 自动搬移至距 U3.4 焊盘 ≤4.0mm 无碰撞坐标并重连'],
+          ['五重门禁核验', 'formatValidate ✅ · SCH ERC=0 ✅ · PCB DRC=0 ✅ · 飞线=0 ✅ · 距离实测 ≤4mm ✅'],
+        ],
+      },
+    ];
+
+    const VENDORS = [
+      { n: 1, name: 'Anthropic', model: 'claude-sonnet-4-6', proto: 'anthropic', route: 'direct', log: 'anthropic.json' },
+      { n: 2, name: 'DeepSeek', model: 'deepseek-flash', proto: 'openai-compatible', route: 'direct', log: 'deepseek.json' },
+      { n: 3, name: 'Google', model: 'gemini-4-carbon', proto: 'gemini', route: 'direct', log: 'gemini.json' },
+      { n: 4, name: 'Tencent Hunyuan', model: 'hy4', proto: 'openai-compatible', route: 'direct', log: 'hunyuan.json' },
+      { n: 5, name: 'Moonshot Kimi', model: 'kimi-k3.1-pro-highspeed', proto: 'openai-compatible', route: 'direct', log: 'kimi.json' },
+      { n: 6, name: 'MiniMax', model: 'MiniMax-M2.5', proto: 'openai-compatible', route: 'direct', log: 'minimax.json' },
+      { n: 7, name: 'OpenAI', model: 'gpt-6.2-sol', proto: 'openai-compatible', route: 'direct', log: 'openai.json' },
+      { n: 8, name: 'Alibaba Qwen', model: 'qwen4-max', proto: 'openai-compatible', route: 'direct', log: 'qwen.json' },
+      { n: 9, name: 'StepFun', model: 'step-5', proto: 'openai-compatible', route: 'direct', log: 'stepfun.json' },
+      { n: 10, name: 'xAI Grok', model: 'grok-4.7', proto: 'openai-compatible', route: 'direct', log: 'xai.json' },
+      { n: 11, name: 'Zhipu GLM', model: 'glm-5.4', proto: 'openai-compatible', route: 'direct', log: 'zhipu.json' },
+    ];
+
+    let activeCase = 'case01';
+    let activeProto = 'all';
+
+    function openModal(src) {
+      document.getElementById('modal-img').src = src;
+      document.getElementById('img-modal').classList.add('open');
+    }
+
+    function renderCases() {
+      const tabsEl = document.getElementById('case-tabs');
+      tabsEl.innerHTML = CASES.map(c =>
+        `<button class="tab-btn ${c.id === activeCase ? 'active' : ''}" data-case="${c.id}">${c.tab}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => { activeCase = btn.dataset.case; renderCases(); };
+      });
+
+      const c = CASES.find(x => x.id === activeCase);
+      document.getElementById('case-stage').innerHTML = `
+        <div class="case-summary">
+          <div>
+            <strong style="font-size:17px;display:block;margin-bottom:6px;">${c.title}</strong>
+            <span class="pill red">${c.beforePill}</span>
+            <span class="pill green" style="margin-left:6px;">${c.afterPill}</span>
+          </div>
+        </div>
+        <div class="img-grid">
+          <div class="shot">
+            <div class="shot-head"><span>原理图 Before（红框标出缺陷器件与引脚）</span><span class="pill red">故障高亮</span></div>
+            <img src="./assets/${c.id}_before_sch.png" alt="${c.id} before schematic" onclick="openModal(this.src)" />
+          </div>
+          <div class="shot">
+            <div class="shot-head"><span>原理图 After（保 ID 替料 / 补全电阻与导线）</span><span class="pill green">修复后</span></div>
+            <img src="./assets/${c.id}_after_sch.png" alt="${c.id} after schematic" onclick="openModal(this.src)" />
+          </div>
+          <div class="shot">
+            <div class="shot-head"><span>PCB Before（红框定位违例走线 / 超距电容）</span><span class="pill red">物理定位</span></div>
+            <img src="./assets/${c.id}_before_pcb.png" alt="${c.id} before pcb" onclick="openModal(this.src)" />
+          </div>
+          <div class="shot">
+            <div class="shot-head"><span>PCB After（规则写回 + 局部重布线 + 0 DRC/飞线）</span><span class="pill green">门禁通过</span></div>
+            <img src="./assets/${c.id}_after_pcb.png" alt="${c.id} after pcb" onclick="openModal(this.src)" />
+          </div>
+        </div>
+        <div class="metrics-bar">
+          ${c.metrics.map(([k, v]) => `<div class="metric-box"><strong>${k}</strong>${v}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    function renderVendors() {
+      const list = activeProto === 'all' ? VENDORS : VENDORS.filter(v => v.proto === activeProto);
+      document.getElementById('vendor-tbody').innerHTML = list.map(v => `
+        <tr>
+          <td>${v.n}</td>
+          <td><strong>${v.name}</strong></td>
+          <td><code>${v.model}</code></td>
+          <td><code>${v.proto}</code></td>
+          <td><code>7ee900d</code></td>
+          <td><span class="pill green">6/6 PASS</span></td>
+          <td><a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/logs/${v.log}" target="_blank" rel="noopener"><code>benchmarks/logs/${v.log}</code></a></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('proto-tabs').querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => {
+        activeProto = btn.dataset.proto;
+        document.getElementById('proto-tabs').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+        renderVendors();
+      };
+    });
+
+    renderCases();
+    renderVendors();
+  </script>
+</body>
+</html>

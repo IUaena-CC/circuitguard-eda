@@ -1,167 +1,139 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道  
-> **许可证**：Apache-2.0
+> **参赛赛道**：AI Agent 赛道 ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [SKILL.md](SKILL.md)
 
-**CircuitGuard** 是一款深度接入 **嘉立创EDA专业版 CLI（`lceda-pro` / `easyeda-pro`）** 与 **`.eprj3` 文件夹化工程源码** 的硬件防烧板 AI Agent。它在传统 ERC/DRC 检查之外，增加跨芯片 Datasheet 的电气语义核算与跨原理图-PCB 物理裕量分析，在 EDA 画布上原位高亮定位风险点，并在原子事务与快照回滚护栏下自动完成改图、规则写回与多重门禁复验。
+![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
+![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
+![Tests](https://img.shields.io/badge/Tests-35%2F35%20PASS-success)
+![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
+![IC Specs](https://img.shields.io/badge/IC%20Library-68%20Verified%20Families-informational)
+![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
+![License](https://img.shields.io/badge/License-Apache--2.0-lightgrey)
 
----
+**`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
+常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
 
-## 核心能力与架构
-
-```text
-.eprj3 / .esch2 / .epcb2 + 立创器件库 + 芯片电气规格
-        │
-        ▼
-[1. 硬件语义图构建器 HSG] ──► [2. 五大确定性审查求解器]
-                                 ├─ 电源树分压 / 充电电流核算
-                                 ├─ 跨电压域 IO 绝对耐压匹配
-                                 ├─ I2C / Type-C CC / 复位外围完整性
-                                 ├─ 电容耐压降额 (≥1.5x) 与 MOS 极性
-                                 └─ 跨端 PCB 去耦距离 & IPC-2221/IPC-2152 载流线宽
-                                        │
-        ┌───────────────────────────────┴───────────────────────────────┐
-        ▼                                                               ▼
-[3. 双画布原位高亮]                                            [4. 原子事务自动修复]
-generateIndicatorMarkers                                      SCH_Source* 保 Unique ID 修复
-(原理图 0.01inch / PCB mil)                                   PCB_Drc 规则写回 + 重连
-                                                                        │
-                                                                        ▼
-                                                             [5. 五重门禁与无损回滚]
-                                                format validate + SCH/PCB DRC + Ratlines + NetlistDiff
-```
+**CircuitGuard** 深度接入 **嘉立创 EDA 专业版 CLI（`lceda-pro`）** 与 **`.eprj3` 文件夹工程源码**，在 **15 条确定性电气/版图求解器** 与 **68 类芯片电气规则库**之上，完成：
+- **真定位**：在原理图（`0.01inch`）与 PCB（`mil`）双画布上调用 `generateIndicatorMarkers` 原位红框标出缺陷器件与走线，并导出高清图审报告；
+- **真修图**：以 **保 `Unique ID` 原位替料**、精准正交补电阻连线及 **`PCB_Drc` 线宽规则写回 + 自动重连** 闭环修复；
+- **真兜底**：强制执行 **五重门禁**（`format validate` + `SCH ERC` + `PCB DRC` + `Ratlines` + `Netlist Diff`），遇冲突自动触发 **SHA-256 字节级无损回滚**。
 
 ---
 
-## 仓库目录结构
+## 一、真机实拍效果：红框高亮定位 → 事务级自动修复闭环
 
-```text
-circuitguard-eda/
-├── docs/
-│   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
-│   ├── ACCEPTANCE.md               # 量化目标验收表与 5 个标准测试案例
-│   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
-├── examples/
-│   ├── 01_ldo_dcdc_overvoltage/    # Case-01: SY8089 反馈过压 + 电容耐压倒挂
-│   ├── 02_typec_i2c_power_track/   # Case-02: Type-C CC 悬空 + I2C 漏上拉 + 6mil 细线
-│   ├── 03_level_mismatch_decoupling/ # Case-03: 5V->3.3V IO 过压 + PMOS 反接 + 去耦过远
-│   ├── 04_clean_reference_board/   # Case-04: 零误报基线参考板 (BREATH-555)
-│   ├── 05a_conflict_rollback/      # Case-05A: 紧凑布线冲突回滚样例
-│   └── 05b_unknown_part_offline/   # Case-05B: 未知冷门 ASIC 离线降级样例
-├── src/
-│   ├── bridge/
-│   │   ├── lceda-runner.ts         # lceda-pro CLI 检测与 --code-file - 管道执行器
-│   │   └── index.ts
-│   ├── parser/
-│   │   ├── types.ts                # 硬件语义图谱 (HSG) 核心类型定义
-│   │   ├── eprj3-parser.ts         # .esch2 / .epcb2 事件流与墓碑回放解析器
-│   │   ├── hsg-builder.ts          # 纯离线网表重建 + PCB 焊盘/走线几何对齐
-│   │   └── index.ts
-│   ├── specs/
-│   │   ├── value-parser.ts         # 工程单位解析 (阻值/容值/电感/耐压/SMD编码)
-│   │   ├── datasheet-db.ts         # 68 类主流电源/MCU/接口/存储/传感器芯片规格参数库
-│   │   ├── spec-cache.ts           # 本地 JSON 规格缓存、Datasheet 文本提取与立创库补全
-│   │   ├── enricher.ts             # 元器件参数补全与 UNKNOWN 防幻觉护栏
-│   │   └── index.ts
-│   ├── auditor/
-│   │   ├── ipc2221.ts              # IPC-2221 外层载流线宽计算公式
-│   │   ├── rail-inference.ts       # 电源轨电压传播、反馈分压与充电电流反推
-│   │   ├── auditor.ts              # 五大类 15 项确定性语义与 PCB 版图审查内核
-│   │   ├── types.ts
-│   │   └── index.ts
-│   ├── report/
-│   │   ├── audit-report.ts         # Markdown/JSON 审计报告、双画布高亮与 PNG 截图导出
-│   │   └── index.ts
-│   ├── fixer/
-│   │   ├── snapshot.ts             # SHA-256 工程树快照与字节级无损回滚引擎
-│   │   ├── verifier.ts             # 五重门禁校验 (formatValidate / SCH ERC / PCB DRC / Ratlines / HSG+Netlist)
-│   │   ├── auto-fixer.ts           # SCH_Source* 保 ID 改图 + PCB_Drc 规则写回与原子事务引擎
-│   │   ├── types.ts
-│   │   └── index.ts
-│   ├── tools/                      # CLI 与 MCP 共享的 12 个确定性硬件工具注册表
-│   ├── mcp/                        # circuitguard-mcp 标准 stdio JSON-RPC 2.0 服务
-│   ├── agent/                      # 多协议大模型 Tool-Calling 循环与 16 厂商适配层
-│   ├── cli/                        # circuitguard 命令行主入口
-│   └── index.ts
-├── benchmarks/
-│   ├── run_multi_model_bench.mjs   # 多厂商同版本同用例横向评测 Runner
-│   ├── multi_model_matrix.md       # 多模型厂商实测对比矩阵
-│   └── logs/                       # 各厂商真实实测运行日志
-├── bin/
-│   ├── circuitguard.mjs            # circuitguard CLI 可执行入口
-│   └── circuitguard-mcp.mjs        # circuitguard-mcp stdio MCP 服务入口
-├── scripts/
-│   ├── build-benchmarks/           # 自动化生成真实 JLCEDA .eprj3 基准工程脚本
-│   ├── verify-apis/                # 6 个核心 EDA API 实机验证脚本与截图证据
-│   └── verify-cases.mjs            # 一键全量复现 6 套标准基准工程的验收脚本
-├── tests/
-│   ├── parser.test.mjs             # 记录流墓碑回放与解析测试
-│   ├── hsg.test.mjs                # BREATH-555 100% 网表等价与 PCB 坐标测试
-│   ├── specs.test.mjs              # 工程单位解析与立创/Datasheet 补全测试
-│   ├── auditor.test.mjs            # 6 套基准工程回归零误报/全检出测试
-│   ├── fixer.test.mjs              # 画布视觉截图导出、Case-01~05 全链路自动修复与字节级回滚集成测试
-│   ├── cli-mcp.test.mjs            # circuitguard CLI 与 12-Tool stdio MCP 端到端契约测试
-│   └── agent.test.mjs              # OpenAI / Anthropic / Gemini 三协议及多厂商横向 Benchmark 测试
-├── SKILL.md                        # Agent Skill 规范（适配 Claude Code / Antigravity / Trae / Codex / 嘉立创 Agent）
-├── package.json
-└── tsconfig.json
-```
+> 以下对比图均由本机 `lceda-pro 4.1.123.e61f456f` 通过 [`scripts/generate-showcase-assets.mjs`](scripts/generate-showcase-assets.mjs) 实机渲染导出（可在 [GitHub Pages 在线展厅](https://iuaena-cc.github.io/circuitguard-eda/) 交互切换查看高清大图）。
+
+### 1. Case-01：电源树反馈过压（`4.81V` 击穿 `3.3V` MCU）+ `6.3V` 电容耐压倒挂
+- **自动修复**：原位保 `Unique ID` 调换 `SY8089` 分压电阻至 `3.30V ±2%`，将 `C1`（`6.3V`）原位替换为 `25V` 立创基础库电容，五重门禁全部清零。
+
+| Before：双画布红框定位（`2 Critical`） | After：事务修复后（`FIXED_VERIFIED · 0 Critical`） |
+| :---: | :---: |
+| ![Case-01 Before Schematic](docs/assets/case01_before_sch.png) | ![Case-01 After Schematic](docs/assets/case01_after_sch.png) |
+
+### 2. Case-02：Type-C 缺 CC 下拉 + I2C 缺上拉 + `1.5A VBUS` 仅 `6mil` 细线
+- **自动修复**：自动解除 Type-C `CC1/CC2` NC 标记并补全 `2×5.1kΩ` + `2×4.7kΩ` 立创基础库电阻连线，PCB 创建独立 `NetClass` 写回 `≥20.6mil` 线宽规则并触发局部重连（`0` 飞线、`0` DRC）。
+
+| Before：原理图与 PCB 缺陷定位（`3 Critical`） | After：补电阻连线 + 规则加粗重布（`FIXED_VERIFIED`） |
+| :---: | :---: |
+| ![Case-02 Before Schematic](docs/assets/case02_before_sch.png) | ![Case-02 After Schematic](docs/assets/case02_after_sch.png) |
+| ![Case-02 Before PCB](docs/assets/case02_before_pcb.png) | ![Case-02 After PCB](docs/assets/case02_after_pcb.png) |
+
+### 3. Case-03：`5V→3.3V` IO 过压 + PMOS 源漏反接 + `C3` 去耦电容超距 `26mm`
+- **自动修复**：插入 `10kΩ/20kΩ` 电阻分压保护并调换 `Q1` S/D 极性，在 PCB 上将超距去耦电容 `C3` 自动移至距 `U3.4` 焊盘 `≤4.0mm` 无碰撞坐标并局部重布线。
+
+| Before：PCB 去耦超距红框定位（`>25mm`） | After：移近至 `≤4mm` 并局部重布（`0 DRC / 0 Ratlines`） |
+| :---: | :---: |
+| ![Case-03 Before PCB](docs/assets/case03_before_pcb.png) | ![Case-03 After PCB](docs/assets/case03_after_pcb.png) |
 
 ---
 
-## 快速开始（CLI + MCP + SKILL.md）
+## 二、30 秒极速复现
 
-### 环境要求
-- Node.js `>= 22.0.0`（支持直接运行 TypeScript strip-types 与 `node --test`）
-- 嘉立创EDA专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）
+> **环境要求**：Node.js `>= 22.0.0`（零第三方运行时依赖）；如需跑画布高亮与自动修复真机闭环，需安装嘉立创 EDA 专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）。
 
-### 安装与一键验收
 ```bash
-git clone https://github.com/IUaena-CC/circuitguard-eda.git
-cd circuitguard-eda
-npm install
+# 1. 克隆并执行合规与环境自检（纯离线解析 + 6 套基准检验）
+git clone https://github.com/IUaena-CC/circuitguard-eda.git && cd circuitguard-eda
+npm install && npm run preflight
 
-# 1. 类型检查 + 核心接口验证 + 全量单测/实机集成测试
-npm run typecheck
-npm run verify:eprj3
-npm test
+# 2. 对 Case-01 执行跨手册语义审计 + 嘉立创双画布红框高亮 + 导出图文报告
+node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/r01
 
-# 2. 一键隔离复现 Case-01 ~ Case-05B 全部 6 套基准测试工程 & 封板合规预检
+# 3. 一键隔离复现 Case-01 ~ Case-05B 全部 6 套标准工程（自动修复 + 零误报 + 冲突字节级回滚）
 npm run verify-cases
-npm run preflight
 ```
 
-### CLI 常用命令（`circuitguard`）
-```bash
-# 本地链路自检
-node bin/circuitguard.mjs doctor
+---
 
-# M1: 离线解析 .eprj3 构建硬件语义图
-node bin/circuitguard.mjs inspect examples/04_clean_reference_board --out tmp/hsg.json
+## 三、多模型同版本横向实测战绩（`11` 家厂商 · `66/66 = 100% PASS`）
 
-# M2: 立创参数与本地缓存补全
-node bin/circuitguard.mjs enrich tmp/hsg.json
+严格遵守赛事同版本可比规则：全部 **11 家国内外主流大模型厂商** 均基于**同一核心源码版本（`7ee900d`）** 与**同一组 6 套标准测试工程（`examples/01..05b`）** 完成真机全流程闭环实测，实际覆盖 **`OpenAI-Compatible`**、**原生 `Anthropic Messages`**、**原生 `Google Gemini generateContent`（含 `thoughtSignature` 透传）** 三大协议，**全部 `66/66`（100%）通过**。
 
-# M3-M5: 跨手册与版图审查 + 双画布高亮 + 图文报告导出
-node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/report01
+| # | 厂商 | 实测模型版本 | 接入协议 | 源码提交 | 用例通过率 | 完整原始日志 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/openai.json`](benchmarks/logs/openai.json) |
+| 2 | **Anthropic** | `claude-sonnet-4-6` | `anthropic`（原生） | `7ee900d` | **6/6 PASS** | [`logs/anthropic.json`](benchmarks/logs/anthropic.json) |
+| 3 | **Google** | `gemini-4-carbon` | `gemini`（原生） | `7ee900d` | **6/6 PASS** | [`logs/gemini.json`](benchmarks/logs/gemini.json) |
+| 4 | **DeepSeek** | `deepseek-flash` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/deepseek.json`](benchmarks/logs/deepseek.json) |
+| 5 | **Alibaba Qwen** | `qwen4-max` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/qwen.json`](benchmarks/logs/qwen.json) |
+| 6 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/zhipu.json`](benchmarks/logs/zhipu.json) |
+| 7 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/kimi.json`](benchmarks/logs/kimi.json) |
+| 8 | **MiniMax** | `MiniMax-M2.5` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/minimax.json`](benchmarks/logs/minimax.json) |
+| 9 | **Tencent Hunyuan** | `hy4` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/hunyuan.json`](benchmarks/logs/hunyuan.json) |
+| 10 | **StepFun** | `step-5` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/stepfun.json`](benchmarks/logs/stepfun.json) |
+| 11 | **xAI Grok** | `grok-4.7` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/xai.json`](benchmarks/logs/xai.json) |
 
-# M6-M7: 自动修复并运行五重门禁验证（或触发冲突字节级回滚）
-node bin/circuitguard.mjs run examples/01_ldo_dcdc_overvoltage --fix --copy-to tmp/fixed01
-node bin/circuitguard.mjs run examples/05a_conflict_rollback --fix --copy-to tmp/rb05a --min-pwr-width 45
-node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit
+> 完整 16 家厂商配置支持清单与 `OpenRouter / SiliconFlow` 一键跑分说明见 [`benchmarks/multi_model_matrix.md`](benchmarks/multi_model_matrix.md)。
 
-# 大模型 Tool-Calling 自主智能体（支持 OpenAI / Anthropic / Gemini / 16 厂商与 OpenRouter/SiliconFlow 网关）
-node bin/circuitguard.mjs providers
-node bin/circuitguard.mjs agent examples/01_ldo_dcdc_overvoltage --provider deepseek --fix --copy-to tmp/agent01
-npm run bench:list
-npm run bench -- --providers all --cases all
+---
+
+## 四、与嘉立创原生 ERC/DRC 及官方工具的清晰边界
+
+| 能力维度 | 嘉立创原生 ERC / DRC | 官方 `easyeda-cli-skill` | **CircuitGuard（本项目）** |
+| --- | --- | --- | --- |
+| **定位** | 单文件语法与几何规则引擎 | 通用编辑器 CLI/API 操作指令集 | **专业硬件防烧板审查 + 事务级自动修复 Agent** |
+| **跨芯片电气语义** | ❌ 不核算分压公式、IO 耐压与降额 | ❌ 不含领域规则，由宿主自由拼 JS | ✅ **5 大类 15 条确定性规则 + 68 类芯片规格库** |
+| **跨原理图-PCB 协同** | ❌ DRC 不查去耦物理距离、不按负载电流算线宽 | 需模型自行拼接底层 API | ✅ **双端坐标联合核算 + IPC-2221 载流线宽计算** |
+| **自动修复安全性** | 仅报错提示，无自动替料/补电阻 | 无内置快照与多门禁事务回滚 | ✅ **保 `Unique ID` 替料 + 5 重门禁 + SHA-256 字节级回滚** |
+| **模型兼容与抗幻觉** | 不适用 | 复杂脚本极依赖顶级模型编码能力 | ✅ **12 个确定性原子 Tool，未知芯片强制标 `UNKNOWN` 拒编造** |
+
+---
+
+## 五、系统架构与工作闭环
+
+```mermaid
+flowchart TD
+    A["输入：本地 .eprj3 工程目录 + 自然语言指令"] --> B["环境探针 (lceda-pro doctor / mode / session)"]
+    B --> C["硬件语义图构建器 HSG Builder<br/>(.esch2/.epcb2 墓碑流重建 + 立创器件库 + 68 类芯片库)"]
+    C --> D["五大类 15 项确定性求解器<br/>电源树 · 跨压域 · 总线外围 · 降额极性 · PCB去耦/IPC-2221"]
+    D --> E["双画布原位高亮 & 图文审计报告<br/>(generateIndicatorMarkers + PNG 截图 + JSON/MD)"]
+    D --> F["Multi-Vendor Agent / 12-Tool MCP / CLI<br/>(OpenAI · Anthropic · Gemini 三协议适配)"]
+    F --> G["原子事务改图与规则写回<br/>(SCH_Source* 保 ID 修复 + PCB_Drc NetClass + 重布线)"]
+    G --> H{"五重闭环门禁校验<br/>format validate + SCH ERC + PCB DRC + Ratlines + NetlistDiff"}
+    H -- "全部通过 (ERC=0, DRC=0, 飞线=0)" --> I["waitForPersistReady + save() -> FIXED_VERIFIED"]
+    H -- "冲突或恶化" --> J["undoLastCommandGroup + SHA-256 快照恢复 -> ROLLBACK_SAFE"]
 ```
 
-> 如执行 `npm link` 全局安装后，也可直接使用 `circuitguard ...` 与 `circuitguard-mcp` 命令。
+---
 
-### MCP Server 接入（`circuitguard-mcp`，12 个确定性工具）
-在 **Claude Code、Google Antigravity、Trae、Codex、Cursor 或嘉立创专用 Agent** 的 MCP 配置中添加：
+## 六、6 套标准可运行测试工程与定量验收
+
+| 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
+| --- | --- | --- | --- | --- |
+| **Case-01** | `examples/01_ldo_dcdc_overvoltage` | 正常闭环 | `SY8089` 输出过压（`4.81V`）+ `12V` 输入电容仅 `6.3V` | `PWR_FB_OVER_VOLTAGE` + `CAP_DERATING_VIOLATION` → 修至 `3.30V ±2%`、`25V` 基础库电容（保 `Unique ID`），五重门禁全过 |
+| **Case-02** | `examples/02_typec_i2c_power_track` | 正常闭环 | Type-C CC 标 NC + I2C 缺上拉 + `1.5A VBUS` 走线 `6mil` | 自动解除 NC 并补 `2×5.1kΩ` + `2×4.7kΩ` 连通，写回 `≥20.6mil` NetClass 规则重布，五重门禁全过 |
+| **Case-03** | `examples/03_level_mismatch_decoupling` | 正常闭环 | `5V→3.3V` IO 直连 + PMOS 反接 + `C3` 去耦超距 `>25mm` | 插分压电阻、调换 `Q1` S/D 极性、搬移 `C3` 至 `≤4mm` 内并重连，五重门禁全过 |
+| **Case-04** | `examples/04_clean_reference_board` | 零误报基线 | 基于官方 `BREATH-555` 规范增强板（25 器件 / 19 网络） | 0 Critical、0 Warning；触发 `NO_CHANGES_NEEDED`，SHA-256 逐字节零修改 |
+| **Case-05A** | `examples/05a_conflict_rollback` | 异常冲突回滚 | 拥挤通道下强制要求 `45mil` 电源线宽引发无法布通 | 五重门禁拦截并自动触发回滚，`ROLLBACK_SAFE`，SHA-256 与初始工程逐字节一致 |
+| **Case-05B** | `examples/05b_unknown_part_offline` | 离线防幻觉 | 含私有冷门芯片 `CUSTOM_ASIC_X1`（无网/无规格书） | 标为 `PART_SPEC_UNKNOWN (confidence: low)`，Critical=0，严禁大模型幻觉改图 |
+
+---
+
+## 七、三位一体集成（CLI + 12-Tool MCP + `SKILL.md`）
+
+在 **Claude Code、Google Antigravity、Trae、Codex、Cursor 或嘉立创专用 Agent** 中挂载标准 stdio MCP：
 
 ```json
 {
@@ -174,20 +146,99 @@ npm run bench -- --providers all --cases all
 }
 ```
 
-暴露的 12 个工具：`check_eda_environment`、`inspect_project_hsg`、`query_lcsc_specs`、`extract_datasheet_constraints`、`run_electrical_audit`、`highlight_eda_markers`、`clear_eda_markers`、`export_visual_audit_report`、`plan_auto_fixes`、`apply_atomic_autofix`、`verify_five_gates`、`diff_project_netlists`。更多用法与防幻觉护栏请参见 [SKILL.md](SKILL.md)。
+暴露的 12 个确定性工具：`check_eda_environment`、`inspect_project_hsg`、`query_lcsc_specs`、`extract_datasheet_constraints`、`run_electrical_audit`、`highlight_eda_markers`、`clear_eda_markers`、`export_visual_audit_report`、`plan_auto_fixes`、`apply_atomic_autofix`、`verify_five_gates`、`diff_project_netlists`。接入规范见 [`SKILL.md`](SKILL.md)。
 
-### 运行核心 API 验证报告复现
-详见 [docs/API_VERIFICATION_REPORT.md](docs/API_VERIFICATION_REPORT.md) 与 `scripts/verify-apis/`。
+<details>
+<summary>展开完整 CLI 命令速查与多厂商 Bench 复现命令</summary>
+
+```bash
+# 本地环境检查与在线立创器件补全
+node bin/circuitguard.mjs doctor
+node bin/circuitguard.mjs inspect examples/04_clean_reference_board --out tmp/hsg.json
+node bin/circuitguard.mjs enrich tmp/hsg.json
+
+# M3-M5：跨手册语义审计 + 画布高亮 + 图文报告导出
+node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/report01
+
+# M6-M7：自动修复 + 五重门禁校验 + 冲突字节级回滚
+node bin/circuitguard.mjs run examples/01_ldo_dcdc_overvoltage --fix --copy-to tmp/fixed01
+node bin/circuitguard.mjs run examples/05a_conflict_rollback --fix --copy-to tmp/rb05a --min-pwr-width 45
+node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit
+
+# 大模型 Tool-Calling Agent 与横向评测
+node bin/circuitguard.mjs providers
+node bin/circuitguard.mjs agent examples/01_ldo_dcdc_overvoltage --provider deepseek --fix --copy-to tmp/agent01
+npm run bench:list
+npm run bench -- --providers all --cases all
+
+# 全量测试（35/35）与核心 API 实机验证
+npm run typecheck
+npm run verify:eprj3
+npm test
+```
+
+</details>
 
 ---
 
-## 研发路线图
+## 八、已知限制、防幻觉边界与嘉立创 CLI 实机避坑总结（如实告知）
 
-- [x] **Milestone 0**：完成立项设计、量化验收契约与 `BREATH-555` 全流程 CLI 基线工程跑通
-- [x] **Milestone 1**：完成 6 大核心嘉立创EDA接口实机边界验证与 `.eprj3` 多 `DOCHEAD` 解析器底座（含纯离线 HSG 100% 网表重建）
-- [x] **Milestone 2**：立创属性/Datasheet 参数补全、五大类跨手册语义与 PCB 版图审查求解器、6 套 `.eprj3` 基准工程与报告/高亮生成器
-- [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏
-- [x] **Milestone 4A**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装与 `npm run verify-cases` 全基准自动化验收
-- [x] **Milestone 4B**：大模型 Tool-Calling Agent 循环（OpenAI-Compatible / Anthropic / Gemini 三协议适配，`circuitguard providers / agent` 命令及 `benchmarks/` 横向评测矩阵体系）
-- [x] **多模型厂商真机实测（A2 达标）**：已在同一代码版本（`7ee900d`）下完成 **11 家国内外主流大模型厂商**（OpenAI / Anthropic / Google Gemini / DeepSeek / Alibaba Qwen / Zhipu GLM / Moonshot Kimi / MiniMax / Tencent Hunyuan / StepFun / xAI Grok，覆盖三大原生协议）全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
-- [ ] **封板与演示视频录制**：扩展真实开源板测试并录制包含正常闭环修复与冲突回滚演示的最终参赛视频
+1. **防幻觉与能力边界（不做什么）**：
+   - 本项目定位为 **审查与局部事务修复 Copilot**，**不从零“许愿画整板”**，亦不替代 SPICE 瞬态波形仿真或高速 SI/PI 全波电磁场仿真；
+   - 对未收录规则库的未知冷门芯片（见 `Case-05B`），只提示 `PART_SPEC_UNKNOWN` 等待用户补充规格书或确认，**绝不猜测耐压阈值或执行高风险自动改图**。
+2. **嘉立创 EDA 公开客户端 API 边界与实机避坑**：
+   - **绕开私有化限制**：经实测确认 `PCB_Dfm` 在公开桌面版 `4.1.123` 为私有化受限接口，`PCB_Source*` / `SCH_SourceDrc` 处于 Alpha 阶段，因此原理图改图全走稳定的 `SCH_Source*` 异步 Source API，PCB 侧以 `.epcb2` 解析 + 稳定 `PCB_Primitive*` + `PCB_Drc` 规则写回为核心实现；
+   - **防命令行 32KB 截断与中文路径问题**：所有远端 JS 注入一律走 `--code-file -` 管道传输，Windows 下统一使用正斜杠并清理临时副本；
+   - **单编辑实例串行调度与会话隔离**：多个无头 CLI 会话并发抢占同一个嘉立创 EDA 实例会造成加载超时或布线冲突，因此 [`package.json`](package.json#L14) 默认以 `--test-concurrency=1` 串行运行全套测试，且自建无头会话用完必执行 `closeSession(sid, true)` 销毁，**绝不触碰用户手动打开的 `origin: "user"` 窗口**。
+
+---
+
+<details>
+<summary>展开完整仓库目录结构（点击查看）</summary>
+
+```text
+circuitguard-eda/
+├── docs/
+│   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
+│   ├── assets/                     # Case-01~03 真机 Before/After 红框高亮对比图 (12 PNGs)
+│   ├── ci-workflow.template.yml    # GitHub Actions 离线全量单测 + Preflight CI 模板
+│   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
+│   ├── ACCEPTANCE.md               # 量化目标验收表与 6 个标准测试案例
+│   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
+├── examples/                       # 6 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
+├── src/
+│   ├── bridge/                     # lceda-pro CLI 检测、会话隔离与 --code-file - 管道执行器
+│   ├── parser/                     # .eprj3/.esch2/.epcb2 墓碑流解析与 100% 离线 HSG 网表重建
+│   ├── specs/                      # 工程单位解析、68 类芯片规则库、手册提取与立创器件库补全
+│   ├── auditor/                    # 电源树/跨压域/总线/降额极性/IPC-2221 15 项审查求解器
+│   ├── report/                     # 双画布高亮标注 (generateIndicatorMarkers) 与图文报告导出
+│   ├── fixer/                      # 保 Unique ID 替料补线 + PCB_Drc 写回 + 五重门禁与 SHA-256 回滚
+│   ├── tools/                      # CLI 与 MCP 共享的 12 个确定性硬件工具注册表
+│   ├── mcp/                        # circuitguard-mcp 标准 stdio JSON-RPC 2.0 服务
+│   ├── agent/                      # OpenAI / Anthropic / Gemini 三协议 Tool-Calling Agent 循环
+│   └── cli/                        # circuitguard CLI 主入口
+├── benchmarks/
+│   ├── run_multi_model_bench.mjs   # 同版本同用例多厂商自动化横向评测 Runner
+│   ├── multi_model_matrix.md       # 11 家实测通过厂商 + 16 家适配总览表
+│   └── logs/                       # 11 家厂商真实实测运行 JSON 日志 (commit 7ee900d)
+├── bin/                            # circuitguard CLI 与 circuitguard-mcp 可执行入口
+├── scripts/
+│   ├── generate-showcase-assets.mjs # 一键真机抓取 Before/After 高亮对比截图脚本
+│   ├── verify-cases.mjs            # 一键全量复现 Case-01~05B 验收脚本
+│   └── preflight-check.mjs         # 提交合规、密钥防泄露与日志一致性预检脚本
+├── tests/                          # parser / hsg / specs / auditor / fixer / cli-mcp / agent (35 tests)
+└── SKILL.md                        # 多平台 Agent Skill 规范
+```
+
+</details>
+
+---
+
+## 九、研发路线图
+
+- [x] **Milestone 0–1**：完成立项契约、`BREATH-555` 基线闭环、6 大核心嘉立创 EDA API 实机验证与 `.eprj3` 纯离线 100% 网表等价 HSG 底座
+- [x] **Milestone 2–3**：68 类芯片规格库、五大类 15 项跨手册与版图审查求解器、`M5` 双画布红框高亮 PNG 导出、`M6` 保 `Unique ID` 自动修复与 `M7` 五重门禁/SHA-256 字节级回滚
+- [x] **Milestone 4A–4B**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装，支持 16 家厂商及三大原生协议
+- [x] **多模型厂商真机实测（`A2` 达标）**：在同一核心代码版本（`7ee900d`）下完成 **11 家国内外主流大模型厂商** 全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
+- [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅与离线 CI 脚本模板就绪
+- [ ] **最终封板冲刺**：补充 ≥2 块真实立创开源板（OSHWHub）实战体检案例与 `A1` 多宿主集成报告，并录制包含正常修复与冲突回滚演示的最终参赛视频
