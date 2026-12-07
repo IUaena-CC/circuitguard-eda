@@ -2,9 +2,9 @@
 
 > **统计规则**：严格遵守赛事规范，使用**同一代码版本**与**同一组标准测试工程（`examples/01..05b`）**验证不同大模型厂商；仅真实实测通过且保留完整日志的厂商计入通过数量，同一厂商仅计 1 次。
 
-- **实测已通过厂商数**：**6** / 目标 **≥ 10 家**（当前代码内置 **16 家**厂商协议适配）
+- **实测已通过厂商数**：**7** / 目标 **≥ 10 家**（当前代码内置 **16 家**厂商协议适配）
 - **同版本一致性核验**：✅ 一致（提交 `7ee900d`）
-- **最近更新时间**：2026-12-07T01:09:29.351Z
+- **最近更新时间**：2026-12-07T01:26:32.204Z
 
 ## 一、实测通过与运行记录汇总
 
@@ -15,7 +15,8 @@
 | 3 | **Google** | `gemini-4-carbon` | `gemini` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/gemini.json`](./logs/gemini.json) |
 | 4 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/kimi.json`](./logs/kimi.json) |
 | 5 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/openai.json`](./logs/openai.json) |
-| 6 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/zhipu.json`](./logs/zhipu.json) |
+| 6 | **xAI Grok** | `grok-4.7` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/xai.json`](./logs/xai.json) |
+| 7 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/zhipu.json`](./logs/zhipu.json) |
 
 ## 二、全量支持厂商清单与一键复现命令（16 家）
 
@@ -34,7 +35,7 @@
 | 11 | Tencent Hunyuan | `hunyuan` | `openai-compatible` | `hunyuan-turbos-latest` | `HUNYUAN_API_KEY` | ⏳ MISSING_KEY |
 | 12 | StepFun | `stepfun` | `openai-compatible` | `step-2-16k` | `STEPFUN_API_KEY` | ⏳ MISSING_KEY |
 | 13 | Mistral AI | `mistral` | `openai-compatible` | `mistral-small-latest` | `MISTRAL_API_KEY` | ⏳ MISSING_KEY |
-| 14 | xAI Grok | `xai` | `openai-compatible` | `grok-3-mini` | `XAI_API_KEY` | ⏳ MISSING_KEY |
+| 14 | xAI Grok | `xai` | `openai-compatible` | `grok-3-mini` | `XAI_API_KEY` | ✅ VERIFIED (grok-4.7) |
 | 15 | Meta Llama | `meta` | `openai-compatible` | `llama-3.3-70b-versatile` | `GROQ_API_KEY` | ⏳ MISSING_KEY |
 | 16 | Ollama Local | `ollama` | `openai-compatible` | `qwen2.5:7b` | `Local Ollama` | ⏳ LOCAL_PROBE_NEEDED |
 
