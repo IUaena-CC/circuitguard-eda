@@ -1,7 +1,7 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
 ![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
@@ -130,9 +130,24 @@ flowchart TD
 | **Case-05A** | `examples/05a_conflict_rollback` | 异常冲突回滚 | 拥挤通道下强制要求 `45mil` 电源线宽引发无法布通 | 五重门禁拦截并自动触发回滚，`ROLLBACK_SAFE`，SHA-256 与初始工程逐字节一致 |
 | **Case-05B** | `examples/05b_unknown_part_offline` | 离线防幻觉 | 含私有冷门芯片 `CUSTOM_ASIC_X1`（无网/无规格书） | 标为 `PART_SPEC_UNKNOWN (confidence: low)`，Critical=0，严禁大模型幻觉改图 |
 
+### 真实开源工程实战体检（4 块 GitHub 公开 `.eprj3` 板）
+
+在未做任何规则定制前提下，对 4 块真实社区开源板（最高 **295 器件 / 2,475 条走线 / 380 过孔**）执行 `node scripts/audit-real-boards.mjs` 离线全图体检（详见 [`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）：
+
+| 开源工程 | 规模（器件 / 走线） | HSG / 审计耗时 | 结果 (`C/W/I`) | 实测工程发现 |
+| --- | --- | --- | --- | --- |
+| `xunjra/USB-Hub-2.0` | 20 / 214 | `20.0ms / 1.1ms` | `1 / 0 / 2` | **真检出**：`USBC1.B5 (CC2)` 所接 `R2` 漏填阻值与物料（`C-to-C` 线反插失效） |
+| `easyeda/prompt-badge-4layer` | 295 / 2,475 | `173.7ms / 10.4ms` | `1 / 0 / 3` | 4 层高密板零崩溃过解析；如实披露 SPI 复用引脚（`LSM6DS3TR-C`）规则边界 |
+| `UnCrash-ORG/esp32_s3_central_control` | 80 / 543 | `85.1ms / 4.0ms` | `0 / 0 / 5` | 电机与 DCDC 正常过检；`A4988` / `SCT2432STER` 等未收录器件防幻觉降级 |
+| `easyeda/RA6E2-eprj3` | 35 / 0 | `24.0ms / 1.2ms` | `0 / 0 / 1` | 未布线早期原理图同样完成 `R7FA6E2BB3CNE#BA0` 降级边界标注 |
+
+<img src="docs/assets/real_usbhub_pcb.svg" alt="USB-Hub-2.0 CircuitGuard Real Board Audit SVG" width="760" />
+
 ---
 
 ## 七、三位一体集成（CLI + 12-Tool MCP + `SKILL.md`）
+
+> 实机多宿主验证已归档至 [`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)：**Claude Code `v2.1.312` (`claude-sonnet-4-6`)** 通过 `--mcp-config` 实际串联调用 `run_electrical_audit` → `apply_atomic_autofix` → `run_electrical_audit` 将 `Case-01` 从 `critical: 2`（`R1=33kΩ`）自主修复至 **`critical: 0`**（`R1=100kΩ`）；**Google Antigravity** 完成 11 厂商 `66/66 PASS` 验证；`stdio` 双帧（`JSONL` & `LSP Content-Length`）自动化测试全通过。
 
 在 **Claude Code、Google Antigravity、Trae、Codex、Cursor 或嘉立创专用 Agent** 中挂载标准 stdio MCP：
 
@@ -200,11 +215,17 @@ npm test
 ```text
 circuitguard-eda/
 ├── .github/workflows/ci.yml        # GitHub Actions 离线全量单测 + Preflight CI
+├── scripts/
+│   ├── audit-real-boards.mjs       # 4 块真实 GitHub .eprj3 开源板离线审计与 SVG 渲染
+│   └── demo-walkthrough.mjs        # 5 幕评审演示全流程跑通脚本（支持 --dry-run / --auto）
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
-│   ├── assets/                     # Case-01~03 真机 Before/After 红框高亮对比图 (12 PNGs)
+│   ├── assets/                     # Case-01~03 真机对比 PNG (12 张) + 真实开源板高亮 SVG (3 张)
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 6 个标准测试案例
+│   ├── REAL_WORLD_SHOWCASE.md      # 4 块真实开源板实战体检与边界分析报告
+│   ├── HOST_INTEGRATION_REPORT.md  # A1 多宿主集成实测报告 (Claude Code + Antigravity + MCP)
+│   ├── DEMO_VIDEO_SCRIPT.md        # 4:30 比赛演示视频逐秒脚本与投递简介模板
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
 ├── examples/                       # 6 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/
@@ -242,4 +263,5 @@ circuitguard-eda/
 - [x] **Milestone 4A–4B**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装，支持 16 家厂商及三大原生协议
 - [x] **多模型厂商真机实测（`A2` 达标）**：在同一核心代码版本（`7ee900d`）下完成 **11 家国内外主流大模型厂商** 全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
 - [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅与 GitHub Actions 自动化 CI 上线
-- [ ] **最终封板冲刺**：补充 ≥2 块真实立创开源板（OSHWHub）实战体检案例与 `A1` 多宿主集成报告，并录制包含正常修复与冲突回滚演示的最终参赛视频
+- [x] **真实开源板体检与多宿主实测（`A1` 达标）**：完成 4 块真实公开 `.eprj3` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、Claude Code `v2.1.312` + Antigravity + 双帧 MCP 实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)）及演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
+- [ ] **最终参赛视频录制与投递**：按 [`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md) 配合 `node scripts/demo-walkthrough.mjs` 录制包含正常闭环修复与 `Case-05A` 冲突回滚的最终参赛视频并提交作品页面

@@ -259,7 +259,33 @@
 
     <section>
       <div class="sec-head">
-        <h2>四、30 秒本地验证与 MCP 接入</h2>
+        <h2>四、真实开源硬件板实战体检 + Claude Code A1 实测</h2>
+        <span class="sec-desc">未经调参直扫 GitHub 公开 .eprj3 工程（SVG 从 HSG 离线矢量化渲染，点击放大）</span>
+      </div>
+      <div class="img-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div class="shot">
+          <div class="shot-head"><span>USB-Hub-2.0（20 器件 · 214 走线）</span><span class="pill red">1 Critical</span></div>
+          <img src="./assets/real_usbhub_pcb.svg" alt="USB-Hub-2.0 SVG" onclick="openModal(this.src)" />
+        </div>
+        <div class="shot">
+          <div class="shot-head"><span>prompt-badge-4layer（295 器件 · 2,475 走线）</span><span class="pill amber">SPI/I2C 边界</span></div>
+          <img src="./assets/real_badge_pcb.svg" alt="prompt-badge-4layer SVG" onclick="openModal(this.src)" />
+        </div>
+        <div class="shot">
+          <div class="shot-head"><span>esp32_s3_central_control（80 器件 · 8 铺铜）</span><span class="pill green">0 Critical · 5 Info</span></div>
+          <img src="./assets/real_esp32_pcb.svg" alt="esp32_s3_central_control SVG" onclick="openModal(this.src)" />
+        </div>
+      </div>
+      <div class="metrics-bar" style="margin-top: 14px;">
+        <div class="metric-box"><strong>真实 Type-C 隐患检出</strong><code>USB-Hub-2.0</code> 中 <code>USBC1.B5 (CC2)</code> 接地电阻 <code>R2</code> 缺阻值与料号，触发 <code>TYPEC_MISSING_CC_PD</code></div>
+        <div class="metric-box"><strong>高密 4 层板 + 诚实边界</strong><code>prompt-badge-4layer</code> 174 ms 解析 2,475 条走线，并如实披露 <code>LSM6DS3TR-C</code> SPI 模式边界</div>
+        <div class="metric-box"><strong>A1 多宿主真机实测</strong>Claude Code <code>v2.1.312</code> 挂载 12 工具 MCP 将 Case-01 <code>critical</code> 由 2 降至 0（<code>R1: 33kΩ→100kΩ</code>）</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2>五、30 秒本地验证与 MCP 接入</h2>
         <span class="sec-desc">Node.js ≥ 22 + 嘉立创 EDA 专业版 v4.1.118+</span>
       </div>
       <div class="guard-grid">
