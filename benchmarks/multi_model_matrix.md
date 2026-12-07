@@ -2,9 +2,9 @@
 
 > **统计规则**：严格遵守赛事规范，使用**同一代码版本**与**同一组标准测试工程（`examples/01..05b`）**验证不同大模型厂商；仅真实实测通过且保留完整日志的厂商计入通过数量，同一厂商仅计 1 次。
 
-- **实测已通过厂商数**：**5** / 目标 **≥ 10 家**（当前代码内置 **16 家**厂商协议适配）
+- **实测已通过厂商数**：**6** / 目标 **≥ 10 家**（当前代码内置 **16 家**厂商协议适配）
 - **同版本一致性核验**：✅ 一致（提交 `7ee900d`）
-- **最近更新时间**：2026-12-07T00:51:11.494Z
+- **最近更新时间**：2026-12-07T01:09:29.351Z
 
 ## 一、实测通过与运行记录汇总
 
@@ -12,9 +12,10 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Anthropic** | `claude-sonnet-4-6` | `anthropic` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/anthropic.json`](./logs/anthropic.json) |
 | 2 | **DeepSeek** | `deepseek-flash` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/deepseek.json`](./logs/deepseek.json) |
-| 3 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/kimi.json`](./logs/kimi.json) |
-| 4 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/openai.json`](./logs/openai.json) |
-| 5 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/zhipu.json`](./logs/zhipu.json) |
+| 3 | **Google** | `gemini-4-carbon` | `gemini` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/gemini.json`](./logs/gemini.json) |
+| 4 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/kimi.json`](./logs/kimi.json) |
+| 5 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/openai.json`](./logs/openai.json) |
+| 6 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` (`direct`) | `7ee900d` | **6/6** (PASS) | [`logs/zhipu.json`](./logs/zhipu.json) |
 
 ## 二、全量支持厂商清单与一键复现命令（16 家）
 
@@ -22,7 +23,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | OpenAI | `openai` | `openai-compatible` | `gpt-4.1-mini` | `OPENAI_API_KEY` | ✅ VERIFIED (gpt-6.2-sol) |
 | 2 | Anthropic | `anthropic` | `anthropic` | `claude-sonnet-4-20250514` | `ANTHROPIC_API_KEY` | ✅ VERIFIED (claude-sonnet-4-6) |
-| 3 | Google | `gemini` | `gemini` | `gemini-2.5-flash` | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | ⏳ MISSING_KEY |
+| 3 | Google | `gemini` | `gemini` | `gemini-2.5-flash` | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | ✅ VERIFIED (gemini-4-carbon) |
 | 4 | DeepSeek | `deepseek` | `openai-compatible` | `deepseek-chat` | `DEEPSEEK_API_KEY` | ✅ VERIFIED (deepseek-flash) |
 | 5 | Alibaba Qwen | `qwen` | `openai-compatible` | `qwen-plus` | `DASHSCOPE_API_KEY` / `QWEN_API_KEY` | ⏳ MISSING_KEY |
 | 6 | Zhipu GLM | `zhipu` | `openai-compatible` | `glm-4-plus` | `ZHIPU_API_KEY` / `ZHIPUAI_API_KEY` | ✅ VERIFIED (glm-5.4) |
