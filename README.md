@@ -189,4 +189,5 @@ npm run bench -- --providers all --cases all
 - [x] **Milestone 3**：`M5` 双画布高亮标注与 PNG 视觉报告导出、`M6` `SCH_Source*` 保 ID 改图 + `PCB_Drc` 规则写回自动修复引擎、`M7` 五重门禁验证与 SHA-256 字节级回滚护栏
 - [x] **Milestone 4A**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装与 `npm run verify-cases` 全基准自动化验收
 - [x] **Milestone 4B**：大模型 Tool-Calling Agent 循环（OpenAI-Compatible / Anthropic / Gemini 三协议适配，`circuitguard providers / agent` 命令及 `benchmarks/` 横向评测矩阵体系）
-- [ ] **真机多模型实测与封板**：填入多厂商 API Key 运行 `npm run bench -- --providers all --cases all` 存档 ≥ 10 家真实实测日志，扩展真实开源板测试并录制最终演示视频
+- [x] **多模型厂商真机实测（A2 达标）**：已在同一代码版本（`7ee900d`）下完成 **11 家国内外主流大模型厂商**（OpenAI / Anthropic / Google Gemini / DeepSeek / Alibaba Qwen / Zhipu GLM / Moonshot Kimi / MiniMax / Tencent Hunyuan / StepFun / xAI Grok，覆盖三大原生协议）全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
+- [ ] **封板与演示视频录制**：扩展真实开源板测试并录制包含正常闭环修复与冲突回滚演示的最终参赛视频
