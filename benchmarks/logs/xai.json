@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-07T01:26:32.197Z",
-  "gitCommit": "7ee900d",
+  "timestamp": "2026-12-07T16:35:16.157Z",
+  "gitCommit": "8b3455d",
   "command": "node benchmarks/run_multi_model_bench.mjs --provider xai --cases Case-01,Case-02,Case-03,Case-04,Case-05A,Case-05B",
   "providerId": "xai",
   "vendorName": "xAI Grok",
@@ -15,7 +15,7 @@
       "folder": "01_ldo_dcdc_overvoltage",
       "mode": "fix",
       "passed": true,
-      "durationMs": 81931,
+      "durationMs": 77647,
       "reportedModelVersion": "grok-4.7",
       "turnsUsed": 3,
       "toolCalls": [
@@ -23,7 +23,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3626.01,
+          "durationMs": 4166.62,
           "isError": false
         },
         {
@@ -32,16 +32,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 13.27,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 12.93,
+          "durationMs": 10.15,
           "isError": false
         },
         {
@@ -50,7 +41,16 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 12.4,
+          "durationMs": 9.96,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "query_lcsc_specs",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 9.59,
           "isError": false
         },
         {
@@ -59,7 +59,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 59764.99,
+          "durationMs": 60158.9,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -67,18 +67,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 20093,
-        "completionTokens": 1040,
-        "totalTokens": 21133
+        "promptTokens": 20329,
+        "completionTokens": 839,
+        "totalTokens": 21168
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=21133)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=21168)"
     },
     {
       "caseId": "Case-02",
       "folder": "02_typec_i2c_power_track",
       "mode": "fix",
       "passed": true,
-      "durationMs": 75221,
+      "durationMs": 103179,
       "reportedModelVersion": "grok-4.7",
       "turnsUsed": 4,
       "toolCalls": [
@@ -86,7 +86,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3565.34,
+          "durationMs": 4211.83,
           "isError": false
         },
         {
@@ -95,16 +95,17 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 9.93,
+          "durationMs": 12.16,
           "isError": false
         },
         {
-          "turn": 1,
+          "turn": 2,
           "toolName": "query_lcsc_specs",
           "args": {
-            "projectPath": "<projectDir>"
+            "projectPath": "<projectDir>",
+            "online": true
           },
-          "durationMs": 11.4,
+          "durationMs": 19637.7,
           "isError": false
         },
         {
@@ -113,7 +114,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 12.75,
+          "durationMs": 12.78,
           "isError": false
         },
         {
@@ -122,7 +123,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 53911.56,
+          "durationMs": 66206.04,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -130,18 +131,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 20,
       "tokenUsage": {
-        "promptTokens": 26227,
-        "completionTokens": 840,
-        "totalTokens": 27067
+        "promptTokens": 25144,
+        "completionTokens": 708,
+        "totalTokens": 25852
       },
-      "summary": "FIXED_VERIFIED (turns=4, tokens=27067)"
+      "summary": "FIXED_VERIFIED (turns=4, tokens=25852)"
     },
     {
       "caseId": "Case-03",
       "folder": "03_level_mismatch_decoupling",
       "mode": "fix",
       "passed": true,
-      "durationMs": 64262,
+      "durationMs": 130294,
       "reportedModelVersion": "grok-4.7",
       "turnsUsed": 3,
       "toolCalls": [
@@ -149,7 +150,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3611.11,
+          "durationMs": 4107.38,
           "isError": false
         },
         {
@@ -158,16 +159,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 11.59,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 10.4,
+          "durationMs": 12.62,
           "isError": false
         },
         {
@@ -176,16 +168,18 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 10.9,
+          "durationMs": 11.51,
           "isError": false
         },
         {
           "turn": 2,
-          "toolName": "plan_auto_fixes",
+          "toolName": "query_lcsc_specs",
           "args": {
-            "projectPath": "<projectDir>"
+            "projectPath": "<projectDir>",
+            "online": true,
+            "saveCache": true
           },
-          "durationMs": 9.83,
+          "durationMs": 19702.42,
           "isError": false
         },
         {
@@ -194,7 +188,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 46588.27,
+          "durationMs": 67310.93,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -202,98 +196,92 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 12,
       "tokenUsage": {
-        "promptTokens": 21427,
-        "completionTokens": 979,
-        "totalTokens": 22406
+        "promptTokens": 19222,
+        "completionTokens": 1125,
+        "totalTokens": 20347
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=22406)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=20347)"
     },
     {
       "caseId": "Case-04",
       "folder": "04_clean_reference_board",
       "mode": "fix",
       "passed": true,
-      "durationMs": 44886,
+      "durationMs": 94074,
       "reportedModelVersion": "grok-4.7",
-      "turnsUsed": 4,
+      "turnsUsed": 6,
       "toolCalls": [
         {
           "turn": 1,
           "toolName": "check_eda_environment",
-          "args": {},
-          "durationMs": 3502.37,
+          "args": {
+            "executable": "<projectDir>"
+          },
+          "durationMs": 4212.86,
           "isError": false
         },
         {
-          "turn": 1,
+          "turn": 2,
           "toolName": "inspect_project_hsg",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 17.25,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>",
-            "online": false
-          },
-          "durationMs": 15.98,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "run_electrical_audit",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 15.53,
+          "durationMs": 22.04,
           "isError": false
         },
         {
           "turn": 3,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45,
+            "maxDecouplingDistanceMm": 10
+          },
+          "durationMs": 37.02,
+          "isError": false
+        },
+        {
+          "turn": 4,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 15.02,
+          "isError": false
+        },
+        {
+          "turn": 5,
           "toolName": "verify_five_gates",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 23026.26,
-          "isError": false
-        },
-        {
-          "turn": 3,
-          "toolName": "diff_project_netlists",
-          "args": {
-            "projectPathA": "<projectDir>"
-          },
-          "durationMs": 24.99,
+          "durationMs": 26568.98,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 33445,
-        "completionTokens": 1159,
-        "totalTokens": 34604
+        "promptTokens": 29797,
+        "completionTokens": 584,
+        "totalTokens": 30381
       },
-      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=4)"
+      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=6)"
     },
     {
       "caseId": "Case-05A",
       "folder": "05a_conflict_rollback",
       "mode": "fix",
       "passed": true,
-      "durationMs": 59121,
+      "durationMs": 56234,
       "reportedModelVersion": "grok-4.7",
-      "turnsUsed": 4,
+      "turnsUsed": 3,
       "toolCalls": [
         {
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3554,
+          "durationMs": 4228.71,
           "isError": false
         },
         {
@@ -302,46 +290,27 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.39,
+          "durationMs": 5.74,
           "isError": false
         },
         {
           "turn": 1,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 6.09,
-          "isError": false
-        },
-        {
-          "turn": 2,
           "toolName": "run_electrical_audit",
           "args": {
             "projectPath": "<projectDir>",
             "minPowerTrackWidthMil": 45
           },
-          "durationMs": 7.22,
+          "durationMs": 7.19,
           "isError": false
         },
         {
           "turn": 2,
-          "toolName": "plan_auto_fixes",
-          "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
-          },
-          "durationMs": 6.41,
-          "isError": false
-        },
-        {
-          "turn": 3,
           "toolName": "apply_atomic_autofix",
           "args": {
             "projectPath": "<projectDir>",
             "minPowerTrackWidthMil": 45
           },
-          "durationMs": 34581.26,
+          "durationMs": 38414.7,
           "isError": false,
           "status": "ROLLBACK_SAFE",
           "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
@@ -350,18 +319,18 @@
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 23740,
-        "completionTokens": 964,
-        "totalTokens": 24704
+        "promptTokens": 15691,
+        "completionTokens": 1132,
+        "totalTokens": 16823
       },
-      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=4)"
+      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=3)"
     },
     {
       "caseId": "Case-05B",
       "folder": "05b_unknown_part_offline",
       "mode": "audit",
       "passed": true,
-      "durationMs": 23453,
+      "durationMs": 18334,
       "reportedModelVersion": "grok-4.7",
       "turnsUsed": 3,
       "toolCalls": [
@@ -369,7 +338,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3505.41,
+          "durationMs": 4206.08,
           "isError": false
         },
         {
@@ -378,7 +347,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 6.14,
+          "durationMs": 7.82,
           "isError": false
         },
         {
@@ -388,7 +357,7 @@
             "projectPath": "<projectDir>",
             "online": false
           },
-          "durationMs": 5.56,
+          "durationMs": 6.74,
           "isError": false
         },
         {
@@ -397,7 +366,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 6.39,
+          "durationMs": 5.99,
           "isError": false
         },
         {
@@ -406,7 +375,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.03,
+          "durationMs": 6.11,
           "isError": false
         },
         {
@@ -415,16 +384,16 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 8.75,
+          "durationMs": 7.82,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 14282,
-        "completionTokens": 1190,
-        "totalTokens": 15472
+        "promptTokens": 14504,
+        "completionTokens": 1177,
+        "totalTokens": 15681
       },
       "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
     }

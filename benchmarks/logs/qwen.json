@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-07T02:56:35.832Z",
-  "gitCommit": "7ee900d",
+  "timestamp": "2026-12-07T15:33:13.796Z",
+  "gitCommit": "8b3455d",
   "command": "node benchmarks/run_multi_model_bench.mjs --provider qwen --cases Case-01,Case-02,Case-03,Case-04,Case-05A,Case-05B",
   "providerId": "qwen",
   "vendorName": "Alibaba Qwen",
@@ -15,26 +15,24 @@
       "folder": "01_ldo_dcdc_overvoltage",
       "mode": "fix",
       "passed": true,
-      "durationMs": 65295,
+      "durationMs": 77897,
       "reportedModelVersion": "qwen4-max",
       "turnsUsed": 3,
       "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "check_eda_environment",
+          "args": {},
+          "durationMs": 4240.46,
+          "isError": false
+        },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 17.45,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 10.34,
+          "durationMs": 17.78,
           "isError": false
         },
         {
@@ -43,7 +41,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 46155.48,
+          "durationMs": 60102.3,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -51,18 +49,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 13947,
-        "completionTokens": 912,
-        "totalTokens": 14859
+        "promptTokens": 10594,
+        "completionTokens": 844,
+        "totalTokens": 11438
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=14859)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=11438)"
     },
     {
       "caseId": "Case-02",
       "folder": "02_typec_i2c_power_track",
       "mode": "fix",
       "passed": true,
-      "durationMs": 69835,
+      "durationMs": 81859,
       "reportedModelVersion": "qwen4-max",
       "turnsUsed": 3,
       "toolCalls": [
@@ -72,7 +70,54 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 16.75,
+          "durationMs": 19.18,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 14.72,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 67208.73,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 20,
+      "tokenUsage": {
+        "promptTokens": 13816,
+        "completionTokens": 883,
+        "totalTokens": 14699
+      },
+      "summary": "FIXED_VERIFIED (turns=3, tokens=14699)"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 79399,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 15.73,
           "isError": false
         },
         {
@@ -90,54 +135,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 52338.42,
-          "isError": false,
-          "status": "FIXED_VERIFIED"
-        }
-      ],
-      "byteIdenticalToInitial": false,
-      "pinNetDiffFromInitialCount": 20,
-      "tokenUsage": {
-        "promptTokens": 13840,
-        "completionTokens": 821,
-        "totalTokens": 14661
-      },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=14661)"
-    },
-    {
-      "caseId": "Case-03",
-      "folder": "03_level_mismatch_decoupling",
-      "mode": "fix",
-      "passed": true,
-      "durationMs": 64512,
-      "reportedModelVersion": "qwen4-max",
-      "turnsUsed": 3,
-      "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 14.24,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "run_electrical_audit",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 13.54,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "apply_atomic_autofix",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 45490.17,
+          "durationMs": 61967.62,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -145,18 +143,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 12,
       "tokenUsage": {
-        "promptTokens": 14547,
-        "completionTokens": 933,
-        "totalTokens": 15480
+        "promptTokens": 14569,
+        "completionTokens": 1023,
+        "totalTokens": 15592
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=15480)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=15592)"
     },
     {
       "caseId": "Case-04",
       "folder": "04_clean_reference_board",
       "mode": "fix",
       "passed": true,
-      "durationMs": 9756,
+      "durationMs": 45555,
       "reportedModelVersion": "qwen4-max",
       "turnsUsed": 3,
       "toolCalls": [
@@ -166,7 +164,25 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 18.7,
+          "durationMs": 21.15,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 24,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "verify_five_gates",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 29294.12,
           "isError": false
         },
         {
@@ -175,16 +191,16 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 42.62,
+          "durationMs": 30.94,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 8155,
-        "completionTokens": 510,
-        "totalTokens": 8665
+        "promptTokens": 16333,
+        "completionTokens": 987,
+        "totalTokens": 17320
       },
       "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=3)"
     },
@@ -193,10 +209,17 @@
       "folder": "05a_conflict_rollback",
       "mode": "fix",
       "passed": true,
-      "durationMs": 47759,
+      "durationMs": 61381,
       "reportedModelVersion": "qwen4-max",
       "turnsUsed": 3,
       "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "check_eda_environment",
+          "args": {},
+          "durationMs": 4111.24,
+          "isError": false
+        },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
@@ -204,17 +227,17 @@
             "projectPath": "<projectDir>",
             "minPowerTrackWidthMil": 45
           },
-          "durationMs": 6.43,
+          "durationMs": 8.25,
           "isError": false
         },
         {
           "turn": 2,
           "toolName": "apply_atomic_autofix",
           "args": {
-            "minPowerTrackWidthMil": 45,
-            "projectPath": "<projectDir>"
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
           },
-          "durationMs": 28551.54,
+          "durationMs": 39328,
           "isError": false,
           "status": "ROLLBACK_SAFE",
           "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
@@ -223,9 +246,9 @@
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 10560,
-        "completionTokens": 848,
-        "totalTokens": 11408
+        "promptTokens": 11104,
+        "completionTokens": 899,
+        "totalTokens": 12003
       },
       "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=3)"
     },
@@ -234,7 +257,7 @@
       "folder": "05b_unknown_part_offline",
       "mode": "audit",
       "passed": true,
-      "durationMs": 31343,
+      "durationMs": 22427,
       "reportedModelVersion": "qwen4-max",
       "turnsUsed": 3,
       "toolCalls": [
@@ -244,7 +267,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 6.38,
+          "durationMs": 10.7,
           "isError": false
         },
         {
@@ -253,7 +276,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.36,
+          "durationMs": 6.51,
           "isError": false
         },
         {
@@ -262,7 +285,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.5,
+          "durationMs": 7.64,
           "isError": false
         },
         {
@@ -271,16 +294,16 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 12.33,
+          "durationMs": 15.92,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 11662,
-        "completionTokens": 1617,
-        "totalTokens": 13279
+        "promptTokens": 11640,
+        "completionTokens": 1482,
+        "totalTokens": 13122
       },
       "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
     }

@@ -173,14 +173,15 @@
       <div class="tags">
         <span class="tag">#嘉立创EDA AI生态热身赛</span>
         <span class="tag">#嘉立创EDA CLI API AI硬件开发工具生态热身赛</span>
-        <span class="tag green">AI Agent 赛道 · 提交 7ee900d</span>
+        <span class="tag green">AI Agent 赛道 · 提交 8b3455d</span>
       </div>
       <h1>CircuitGuard：嘉立创EDA 跨手册深度语义审查与事务级自动修复 Agent</h1>
       <p class="subtitle">
-        常规 <strong>ERC=0 / DRC=0 ≠ 上电不烧板</strong>。CircuitGuard 深度接入 <code>lceda-pro</code> CLI 与 <code>.eprj3</code> 工程源码，在 15 条确定性电气/版图规则求解器与 68 类芯片规格库之上，完成原理图/PCB 双画布原位红框高亮定位、保 Unique ID 替料补线、PCB 规则写回及五重门禁无损回滚。
+        常规 <strong>ERC=0 / DRC=0 ≠ 上电不烧板</strong>。CircuitGuard 深度接入 <code>lceda-pro</code> CLI 与 <code>.eprj3</code> / <code>.epro2</code> 工程源码，在 15 条确定性电气/版图规则求解器（支持 <code>0Ω</code>/磁珠/保险丝透传、SPI/I2C 消歧、DRP 识别）与 68 类芯片规格库之上，完成原理图/PCB 双画布原位红框高亮、零外链单文件 HTML 报告、保 Unique ID 替料补线及五重门禁无损回滚。
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub 开源仓库</a>
+        <a class="btn" href="./reports/usbhub_audit.html" target="_blank" rel="noopener">单文件 HTML 体检报告示例</a>
         <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/multi_model_matrix.md" target="_blank" rel="noopener">11 厂商实测矩阵</a>
         <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/ACCEPTANCE.md" target="_blank" rel="noopener">量化目标验收表</a>
         <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/SKILL.md" target="_blank" rel="noopener">SKILL.md &amp; 12 MCP Tools</a>
@@ -190,7 +191,7 @@
         <div class="kpi"><div class="kpi-val">3 大协议</div><div class="kpi-lbl">OpenAI / Anthropic / Gemini 原生</div></div>
         <div class="kpi"><div class="kpi-val">15 规则 / 68 芯片</div><div class="kpi-lbl">跨手册语义 + IPC-2221 版图审计</div></div>
         <div class="kpi"><div class="kpi-val">12 Tools</div><div class="kpi-lbl">CLI + stdio MCP + SKILL.md</div></div>
-        <div class="kpi"><div class="kpi-val">35 / 35</div><div class="kpi-lbl">离线解析 + 真机闭环测试通过</div></div>
+        <div class="kpi"><div class="kpi-val">39 / 39</div><div class="kpi-lbl">离线解析 + 真机闭环测试通过</div></div>
         <div class="kpi"><div class="kpi-val">0 依赖</div><div class="kpi-lbl">纯 Node.js ≥ 22 零运行时依赖</div></div>
       </div>
     </header>
@@ -207,7 +208,7 @@
     <section>
       <div class="sec-head">
         <h2>二、同版本 11 家大模型厂商横向实测（A2 达标 · 66/66 PASS）</h2>
-        <span class="sec-desc">同一源码版本 <code>7ee900d</code> × 同一组 6 套工程（<code>Case-01..05B</code>），每家完整保留可复现 JSON 日志</span>
+        <span class="sec-desc">同一源码版本 <code>8b3455d</code> × 同一组 6 套工程（<code>Case-01..05B</code>），每家完整保留可复现 JSON 日志</span>
       </div>
       <div class="tabs" id="proto-tabs">
         <button class="tab-btn active" data-proto="all">全部厂商 (11)</button>
@@ -259,26 +260,30 @@
 
     <section>
       <div class="sec-head">
-        <h2>四、真实开源硬件板实战体检 + Claude Code A1 实测</h2>
-        <span class="sec-desc">未经调参直扫 GitHub 公开 .eprj3 工程（SVG 从 HSG 离线矢量化渲染，点击放大）</span>
+        <h2>四、6 块真实开源硬件板实战体检（.eprj3 + .epro2）+ A1 实测</h2>
+        <span class="sec-desc">未经调参直扫公开 .eprj3/.epro2 工程（SVG 从 HSG 离线矢量化渲染，点击放大；<a href="./reports/usbhub_audit.html" target="_blank" rel="noopener">查看 USB-Hub 单文件 HTML 报告 →</a>）</span>
       </div>
-      <div class="img-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <div class="img-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
         <div class="shot">
-          <div class="shot-head"><span>USB-Hub-2.0（20 器件 · 214 走线）</span><span class="pill red">1 Critical</span></div>
+          <div class="shot-head"><span>USB-Hub-2.0（.eprj3 · 20 器件 · 214 走线）</span><span class="pill red">1 Critical</span></div>
           <img src="./assets/real_usbhub_pcb.svg" alt="USB-Hub-2.0 SVG" onclick="openModal(this.src)" />
         </div>
         <div class="shot">
-          <div class="shot-head"><span>prompt-badge-4layer（295 器件 · 2,475 走线）</span><span class="pill amber">SPI/I2C 边界</span></div>
+          <div class="shot-head"><span>立创·Candis-ESP32S31（.epro2 · 292 器件 · 3,850 走线）</span><span class="pill green">0 Critical · 24 Info</span></div>
+          <img src="./assets/real_esp32s31_epro2_pcb.svg" alt="Candis-ESP32S31 .epro2 SVG" onclick="openModal(this.src)" />
+        </div>
+        <div class="shot">
+          <div class="shot-head"><span>prompt-badge-4layer（.eprj3 · 295 器件 · SPI/I2C 消歧）</span><span class="pill green">0 Critical · 3 Info</span></div>
           <img src="./assets/real_badge_pcb.svg" alt="prompt-badge-4layer SVG" onclick="openModal(this.src)" />
         </div>
         <div class="shot">
-          <div class="shot-head"><span>esp32_s3_central_control（80 器件 · 8 铺铜）</span><span class="pill green">0 Critical · 5 Info</span></div>
+          <div class="shot-head"><span>esp32_s3_central_control（.eprj3 · 80 器件 · 8 铺铜）</span><span class="pill green">0 Critical · 4 Info</span></div>
           <img src="./assets/real_esp32_pcb.svg" alt="esp32_s3_central_control SVG" onclick="openModal(this.src)" />
         </div>
       </div>
       <div class="metrics-bar" style="margin-top: 14px;">
-        <div class="metric-box"><strong>真实 Type-C 隐患检出</strong><code>USB-Hub-2.0</code> 中 <code>USBC1.B5 (CC2)</code> 接地电阻 <code>R2</code> 缺阻值与料号，触发 <code>TYPEC_MISSING_CC_PD</code></div>
-        <div class="metric-box"><strong>高密 4 层板 + 诚实边界</strong><code>prompt-badge-4layer</code> 174 ms 解析 2,475 条走线，并如实披露 <code>LSM6DS3TR-C</code> SPI 模式边界</div>
+        <div class="metric-box"><strong>真实 Type-C 隐患检出</strong><code>USB-Hub-2.0</code> 中 <code>USBC1.B5 (CC2)</code> 电阻 <code>R2</code> 缺阻值与料号，触发 <code>TYPEC_MISSING_CC_PD</code>（<a href="./reports/usbhub_audit.html" target="_blank" rel="noopener">HTML 报告</a>）</div>
+        <div class="metric-box"><strong>.epro2 压缩包直读 + 消歧</strong>零解压解析立创官方 292 器件 <code>.epro2</code>（识别 <code>FUSB303BTMX</code>），并解决 SPI 复用误报</div>
         <div class="metric-box"><strong>A1 多宿主真机实测</strong>Claude Code <code>v2.1.312</code> 挂载 12 工具 MCP 将 Case-01 <code>critical</code> 由 2 降至 0（<code>R1: 33kΩ→100kΩ</code>）</div>
       </div>
     </section>
@@ -312,7 +317,7 @@ npm run verify-cases</pre>
     </section>
 
     <footer>
-      CircuitGuard-EDA · Apache-2.0 License · 代码提交锁定基准 <code>7ee900d</code> · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
+      CircuitGuard-EDA · Apache-2.0 License · 代码提交锁定基准 <code>8b3455d</code> · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
     </footer>
   </div>
 
@@ -432,7 +437,7 @@ npm run verify-cases</pre>
           <td><strong>${v.name}</strong></td>
           <td><code>${v.model}</code></td>
           <td><code>${v.proto}</code></td>
-          <td><code>7ee900d</code></td>
+          <td><code>8b3455d</code></td>
           <td><span class="pill green">6/6 PASS</span></td>
           <td><a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/logs/${v.log}" target="_blank" rel="noopener"><code>benchmarks/logs/${v.log}</code></a></td>
         </tr>

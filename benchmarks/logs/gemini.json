@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-07T01:09:29.344Z",
-  "gitCommit": "7ee900d",
+  "timestamp": "2026-12-07T17:34:43.548Z",
+  "gitCommit": "8b3455d",
   "command": "node benchmarks/run_multi_model_bench.mjs --provider gemini --cases Case-01,Case-02,Case-03,Case-04,Case-05A,Case-05B",
   "providerId": "gemini",
   "vendorName": "Google",
@@ -15,7 +15,7 @@
       "folder": "01_ldo_dcdc_overvoltage",
       "mode": "fix",
       "passed": true,
-      "durationMs": 142702,
+      "durationMs": 81881,
       "reportedModelVersion": "gemini-4-carbon",
       "turnsUsed": 3,
       "toolCalls": [
@@ -25,16 +25,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 19.63,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 11.71,
+          "durationMs": 18.88,
           "isError": false
         },
         {
@@ -43,7 +34,7 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 14.07,
+          "durationMs": 15.86,
           "isError": false
         },
         {
@@ -52,7 +43,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 50053.65,
+          "durationMs": 52101.81,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -60,18 +51,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 35033,
-        "completionTokens": 1217,
-        "totalTokens": 37765
+        "promptTokens": 9217,
+        "completionTokens": 1089,
+        "totalTokens": 10607
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=37765)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=10607)"
     },
     {
       "caseId": "Case-02",
       "folder": "02_typec_i2c_power_track",
       "mode": "fix",
       "passed": true,
-      "durationMs": 185560,
+      "durationMs": 126164,
       "reportedModelVersion": "gemini-4-carbon",
       "turnsUsed": 3,
       "toolCalls": [
@@ -81,7 +72,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 18.09,
+          "durationMs": 17.62,
           "isError": false
         },
         {
@@ -90,7 +81,7 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 17.22,
+          "durationMs": 16.46,
           "isError": false
         },
         {
@@ -99,7 +90,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 56273.02,
+          "durationMs": 60284.58,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -107,18 +98,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 20,
       "tokenUsage": {
-        "promptTokens": 32520,
-        "completionTokens": 1179,
-        "totalTokens": 34361
+        "promptTokens": 9656,
+        "completionTokens": 1142,
+        "totalTokens": 11419
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=34361)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=11419)"
     },
     {
       "caseId": "Case-03",
       "folder": "03_level_mismatch_decoupling",
       "mode": "fix",
       "passed": true,
-      "durationMs": 111507,
+      "durationMs": 81134,
       "reportedModelVersion": "gemini-4-carbon",
       "turnsUsed": 3,
       "toolCalls": [
@@ -128,16 +119,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 13.65,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 14.15,
+          "durationMs": 10.64,
           "isError": false
         },
         {
@@ -146,7 +128,7 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 17.55,
+          "durationMs": 14.29,
           "isError": false
         },
         {
@@ -155,7 +137,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 47801.26,
+          "durationMs": 52964.14,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -163,18 +145,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 12,
       "tokenUsage": {
-        "promptTokens": 35512,
-        "completionTokens": 1321,
-        "totalTokens": 38374
+        "promptTokens": 9586,
+        "completionTokens": 1224,
+        "totalTokens": 11076
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=38374)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=11076)"
     },
     {
       "caseId": "Case-04",
       "folder": "04_clean_reference_board",
       "mode": "fix",
       "passed": true,
-      "durationMs": 60200,
+      "durationMs": 59760,
       "reportedModelVersion": "gemini-4-carbon",
       "turnsUsed": 4,
       "toolCalls": [
@@ -184,16 +166,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 14.94,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 18.28,
+          "durationMs": 16.49,
           "isError": false
         },
         {
@@ -202,7 +175,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 15.51,
+          "durationMs": 18.15,
           "isError": false
         },
         {
@@ -211,7 +184,27 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 20.4,
+          "durationMs": 22.63,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "query_lcsc_specs",
+          "args": {
+            "online": false,
+            "projectPath": "<projectDir>",
+            "saveCache": false
+          },
+          "durationMs": 16.93,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 17.04,
           "isError": false
         },
         {
@@ -220,7 +213,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 21381.62,
+          "durationMs": 21285.22,
           "isError": false
         },
         {
@@ -229,16 +222,16 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 20.69,
+          "durationMs": 17.17,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 57868,
-        "completionTokens": 1035,
-        "totalTokens": 59760
+        "promptTokens": 25859,
+        "completionTokens": 1124,
+        "totalTokens": 27377
       },
       "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=4)"
     },
@@ -247,7 +240,7 @@
       "folder": "05a_conflict_rollback",
       "mode": "fix",
       "passed": true,
-      "durationMs": 105054,
+      "durationMs": 66425,
       "reportedModelVersion": "gemini-4-carbon",
       "turnsUsed": 3,
       "toolCalls": [
@@ -258,7 +251,7 @@
             "minPowerTrackWidthMil": 45,
             "projectPath": "<projectDir>"
           },
-          "durationMs": 7.55,
+          "durationMs": 6.36,
           "isError": false
         },
         {
@@ -267,17 +260,17 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 4.42,
+          "durationMs": 4.89,
           "isError": false
         },
         {
           "turn": 2,
           "toolName": "apply_atomic_autofix",
           "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 29543.21,
+          "durationMs": 31813.15,
           "isError": false,
           "status": "ROLLBACK_SAFE",
           "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
@@ -286,9 +279,9 @@
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 33560,
-        "completionTokens": 1253,
-        "totalTokens": 36464
+        "promptTokens": 10443,
+        "completionTokens": 1039,
+        "totalTokens": 12069
       },
       "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=3)"
     },
@@ -297,29 +290,38 @@
       "folder": "05b_unknown_part_offline",
       "mode": "audit",
       "passed": true,
-      "durationMs": 110613,
+      "durationMs": 100477,
       "reportedModelVersion": "gemini-4-carbon",
-      "turnsUsed": 3,
+      "turnsUsed": 4,
       "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "diff_project_netlists",
+          "args": {
+            "projectPathA": "<projectDir>"
+          },
+          "durationMs": 10.26,
+          "isError": false
+        },
         {
           "turn": 1,
           "toolName": "inspect_project_hsg",
           "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": true
+            "includeFullGraph": true,
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 5.65,
+          "durationMs": 12.85,
           "isError": false
         },
         {
           "turn": 1,
           "toolName": "query_lcsc_specs",
           "args": {
-            "saveCache": false,
+            "online": false,
             "projectPath": "<projectDir>",
-            "online": false
+            "saveCache": false
           },
-          "durationMs": 5.43,
+          "durationMs": 6.93,
           "isError": false
         },
         {
@@ -328,43 +330,34 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.8,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "diff_project_netlists",
-          "args": {
-            "projectPathA": "<projectDir>"
-          },
-          "durationMs": 8.91,
+          "durationMs": 5.53,
           "isError": false
         },
         {
           "turn": 2,
-          "toolName": "plan_auto_fixes",
+          "toolName": "verify_five_gates",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 6.36,
+          "durationMs": 18522.61,
           "isError": false
         },
         {
-          "turn": 2,
+          "turn": 3,
           "toolName": "diff_project_netlists",
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 8.86,
+          "durationMs": 9.38,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 44091,
-        "completionTokens": 2324,
-        "totalTokens": 49882
+        "promptTokens": 30578,
+        "completionTokens": 2094,
+        "totalTokens": 35354
       },
       "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
     }

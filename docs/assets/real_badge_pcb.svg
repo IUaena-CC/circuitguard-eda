@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 812" width="1120" height="812">
   <defs>
-    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <pattern id="cg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
       <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#16233a" stroke-width="1" />
     </pattern>
   </defs>
   <rect width="1120" height="812" fill="#070d18" />
-  <rect width="1120" height="812" fill="url(#grid)" />
-
+  <rect width="1120" height="812" fill="url(#cg-grid)" />
   <rect x="0" y="0" width="1120" height="62" fill="#0c1526" />
   <line x1="0" y1="62" x2="1120" y2="62" stroke="#1e293b" stroke-width="1.5" />
   <text x="28" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="700" fill="#f8fafc">prompt-badge-4layer (easyeda/using-easyeda-cli-to-design-pcb-with-ai)</text>
-  <text x="28" y="48" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#94a3b8">295 parts · 74 nets · 2475 tracks · 380 vias · 96.52×49.53 mm · audited in 10.4 ms</text>
-  <rect x="828" y="15" width="264" height="30" rx="6" fill="#09111f" stroke="#ff3b5c" stroke-width="1.5" />
-  <text x="960" y="35" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700" fill="#ff3b5c">1 CRITICAL · 0 WARNING · 3 INFO</text>
-
+  <text x="28" y="48" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#94a3b8">295 parts · 74 nets · 2475 tracks · 380 vias · 96.52×49.53 mm · audited in 12.6 ms</text>
+  <rect x="828" y="15" width="264" height="30" rx="6" fill="#09111f" stroke="#22c55e" stroke-width="1.5" />
+  <text x="960" y="35" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700" fill="#22c55e">0 CRITICAL · 0 WARNING · 3 INFO</text>
   <g id="board-outline"><rect x="264.85" y="118.43" width="590.30" height="302.92" rx="8" fill="#0d1729" stroke="#94a3b8" stroke-width="1.6" stroke-opacity="0.75" /></g>
   <g id="tracks"><line x1="596.55" y1="668.01" x2="596.69" y2="668.01" stroke="#f87171" stroke-width="1.24" stroke-linecap="round" stroke-opacity="0.52" />
 <line x1="596.69" y1="668.01" x2="596.69" y2="672.60" stroke="#f87171" stroke-width="1.24" stroke-linecap="round" stroke-opacity="0.52" />
@@ -3590,47 +3588,28 @@
 <circle cx="597.31" cy="603.49" r="1.59" fill="#cbd5e1" fill-opacity="0.65" /><circle cx="597.31" cy="603.49" r="0.72" fill="#09111f" />
 <circle cx="557.83" cy="673.21" r="1.59" fill="#cbd5e1" fill-opacity="0.65" /><circle cx="557.83" cy="673.21" r="0.72" fill="#09111f" />
 <circle cx="592.41" cy="603.49" r="1.59" fill="#cbd5e1" fill-opacity="0.65" /><circle cx="592.41" cy="603.49" r="0.72" fill="#09111f" /></g>
-  <g id="designators"><g>
-        <circle cx="389.1" cy="638.8" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="395.1" y="632.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U2</text>
-      </g>
-<g>
-        <circle cx="684.3" cy="638.8" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="690.3" y="632.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U3</text>
-      </g>
-<g>
-        <circle cx="599.6" cy="661.8" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="605.6" y="655.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U5</text>
-      </g>
-<g>
-        <circle cx="560.8" cy="701.7" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="566.8" y="695.7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U6</text>
-      </g></g>
+  <g id="designators"><g><circle cx="389.1" cy="638.8" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="395.1" y="632.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U2</text></g>
+<g><circle cx="684.3" cy="638.8" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="690.3" y="632.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U3</text></g>
+<g><circle cx="599.6" cy="661.8" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="605.6" y="655.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U5</text></g>
+<g><circle cx="560.8" cy="701.7" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="566.8" y="695.7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U6</text></g></g>
   <g id="findings"><g>
           <circle cx="389.1" cy="638.8" r="20.0" fill="#38bdf8" fill-opacity="0.14" />
           <circle cx="389.1" cy="638.8" r="12" fill="none" stroke="#38bdf8" stroke-width="1.8" />
           <rect x="399.1" y="615.8" width="88" height="20" rx="4" fill="#09111f" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1.2" />
-          <text x="405.1" y="629.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8">CG-002: U2</text>
+          <text x="405.1" y="629.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8">CG-001: U2</text>
         </g>
 <g>
           <circle cx="684.3" cy="638.8" r="20.0" fill="#38bdf8" fill-opacity="0.14" />
           <circle cx="684.3" cy="638.8" r="12" fill="none" stroke="#38bdf8" stroke-width="1.8" />
           <rect x="694.3" y="615.8" width="88" height="20" rx="4" fill="#09111f" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1.2" />
-          <text x="700.3" y="629.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8">CG-003: U3</text>
+          <text x="700.3" y="629.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8">CG-002: U3</text>
         </g>
 <g>
           <circle cx="560.8" cy="701.7" r="20.0" fill="#38bdf8" fill-opacity="0.14" />
           <circle cx="560.8" cy="701.7" r="12" fill="none" stroke="#38bdf8" stroke-width="1.8" />
           <rect x="570.8" y="678.7" width="88" height="20" rx="4" fill="#09111f" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1.2" />
-          <text x="576.8" y="692.7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8">CG-004: U6</text>
-        </g>
-<g>
-          <circle cx="596.5" cy="655.6" r="30.0" fill="#ff3b5c" fill-opacity="0.14" />
-          <circle cx="596.5" cy="655.6" r="22" fill="none" stroke="#ff3b5c" stroke-width="2.6" />
-          <rect x="616.5" y="622.6" width="95" height="20" rx="4" fill="#09111f" fill-opacity="0.92" stroke="#ff3b5c" stroke-width="1.2" />
-          <text x="622.5" y="636.6" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#ff3b5c">CG-001: U5.14</text>
+          <text x="576.8" y="692.7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#38bdf8">CG-003: U6</text>
         </g></g>
-
   <line x1="0" y1="770" x2="1120" y2="770" stroke="#1e293b" stroke-width="1.2" />
   <circle cx="34" cy="791" r="5" fill="#f87171" />
   <text x="45" y="795" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">Top Copper</text>

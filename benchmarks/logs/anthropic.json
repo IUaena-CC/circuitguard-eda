@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-07T00:51:11.488Z",
-  "gitCommit": "7ee900d",
+  "timestamp": "2026-12-07T16:44:26.697Z",
+  "gitCommit": "8b3455d",
   "command": "node benchmarks/run_multi_model_bench.mjs --provider anthropic --cases Case-01,Case-02,Case-03,Case-04,Case-05A,Case-05B",
   "providerId": "anthropic",
   "vendorName": "Anthropic",
@@ -15,7 +15,7 @@
       "folder": "01_ldo_dcdc_overvoltage",
       "mode": "fix",
       "passed": true,
-      "durationMs": 73977,
+      "durationMs": 116746,
       "reportedModelVersion": "claude-sonnet-4-6",
       "turnsUsed": 5,
       "toolCalls": [
@@ -23,7 +23,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3637.08,
+          "durationMs": 4306.33,
           "isError": false
         },
         {
@@ -32,7 +32,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 12.98,
+          "durationMs": 12.89,
           "isError": false
         },
         {
@@ -40,9 +40,10 @@
           "toolName": "query_lcsc_specs",
           "args": {
             "projectPath": "<projectDir>",
-            "online": false
+            "online": true,
+            "saveCache": true
           },
-          "durationMs": 16.97,
+          "durationMs": 16245.45,
           "isError": false
         },
         {
@@ -51,7 +52,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 15.82,
+          "durationMs": 21.76,
           "isError": false
         },
         {
@@ -60,7 +61,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 10.51,
+          "durationMs": 15.54,
           "isError": false
         },
         {
@@ -69,7 +70,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 45776.3,
+          "durationMs": 60272.08,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -77,26 +78,101 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 36336,
-        "completionTokens": 1195,
-        "totalTokens": 37531
+        "promptTokens": 37487,
+        "completionTokens": 1219,
+        "totalTokens": 38706
       },
-      "summary": "FIXED_VERIFIED (turns=5, tokens=37531)"
+      "summary": "FIXED_VERIFIED (turns=5, tokens=38706)"
     },
     {
       "caseId": "Case-02",
       "folder": "02_typec_i2c_power_track",
       "mode": "fix",
       "passed": true,
-      "durationMs": 100159,
+      "durationMs": 120726,
       "reportedModelVersion": "claude-sonnet-4-6",
-      "turnsUsed": 4,
+      "turnsUsed": 5,
       "toolCalls": [
         {
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3572.35,
+          "durationMs": 4411.59,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 15.07,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "query_lcsc_specs",
+          "args": {
+            "projectPath": "<projectDir>",
+            "online": true,
+            "saveCache": true
+          },
+          "durationMs": 16132.21,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 16.5,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 14.99,
+          "isError": false
+        },
+        {
+          "turn": 4,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 21
+          },
+          "durationMs": 66002.36,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 20,
+      "tokenUsage": {
+        "promptTokens": 36989,
+        "completionTokens": 1672,
+        "totalTokens": 38661
+      },
+      "summary": "FIXED_VERIFIED (turns=5, tokens=38661)"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 106396,
+      "reportedModelVersion": "claude-sonnet-4-6",
+      "turnsUsed": 5,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "check_eda_environment",
+          "args": {},
+          "durationMs": 4746.09,
           "isError": false
         },
         {
@@ -106,18 +182,18 @@
             "projectPath": "<projectDir>",
             "includeFullGraph": true
           },
-          "durationMs": 12.05,
+          "durationMs": 12.62,
           "isError": false
         },
         {
-          "turn": 1,
+          "turn": 2,
           "toolName": "query_lcsc_specs",
           "args": {
             "projectPath": "<projectDir>",
             "online": true,
             "saveCache": true
           },
-          "durationMs": 11175.59,
+          "durationMs": 17302.13,
           "isError": false
         },
         {
@@ -126,82 +202,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 34.81,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "plan_auto_fixes",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 9.95,
-          "isError": false
-        },
-        {
-          "turn": 3,
-          "toolName": "apply_atomic_autofix",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 50273.3,
-          "isError": false,
-          "status": "FIXED_VERIFIED"
-        }
-      ],
-      "byteIdenticalToInitial": false,
-      "pinNetDiffFromInitialCount": 20,
-      "tokenUsage": {
-        "promptTokens": 41394,
-        "completionTokens": 1931,
-        "totalTokens": 43325
-      },
-      "summary": "FIXED_VERIFIED (turns=4, tokens=43325)"
-    },
-    {
-      "caseId": "Case-03",
-      "folder": "03_level_mismatch_decoupling",
-      "mode": "fix",
-      "passed": true,
-      "durationMs": 76695,
-      "reportedModelVersion": "claude-sonnet-4-6",
-      "turnsUsed": 5,
-      "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "check_eda_environment",
-          "args": {},
-          "durationMs": 3474.61,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": false
-          },
-          "durationMs": 11.03,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "query_lcsc_specs",
-          "args": {
-            "projectPath": "<projectDir>",
-            "online": false,
-            "saveCache": true
-          },
-          "durationMs": 10.08,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "run_electrical_audit",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 10.27,
+          "durationMs": 18.33,
           "isError": false
         },
         {
@@ -210,7 +211,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 9.06,
+          "durationMs": 12.27,
           "isError": false
         },
         {
@@ -219,7 +220,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 44309.62,
+          "durationMs": 52709.15,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -227,18 +228,18 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 12,
       "tokenUsage": {
-        "promptTokens": 38622,
-        "completionTokens": 1653,
-        "totalTokens": 40275
+        "promptTokens": 53096,
+        "completionTokens": 1421,
+        "totalTokens": 54517
       },
-      "summary": "FIXED_VERIFIED (turns=5, tokens=40275)"
+      "summary": "FIXED_VERIFIED (turns=5, tokens=54517)"
     },
     {
       "caseId": "Case-04",
       "folder": "04_clean_reference_board",
       "mode": "fix",
       "passed": true,
-      "durationMs": 24571,
+      "durationMs": 26223,
       "reportedModelVersion": "claude-sonnet-4-6",
       "turnsUsed": 3,
       "toolCalls": [
@@ -246,17 +247,16 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3505.81,
+          "durationMs": 4461.01,
           "isError": false
         },
         {
           "turn": 1,
           "toolName": "inspect_project_hsg",
           "args": {
-            "includeFullGraph": false,
             "projectPath": "<projectDir>"
           },
-          "durationMs": 16.51,
+          "durationMs": 19.69,
           "isError": false
         },
         {
@@ -265,9 +265,9 @@
           "args": {
             "projectPath": "<projectDir>",
             "online": false,
-            "saveCache": false
+            "saveCache": true
           },
-          "durationMs": 15.8,
+          "durationMs": 17.41,
           "isError": false
         },
         {
@@ -276,16 +276,16 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 15.55,
+          "durationMs": 20.07,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 23088,
-        "completionTokens": 911,
-        "totalTokens": 23999
+        "promptTokens": 23056,
+        "completionTokens": 799,
+        "totalTokens": 23855
       },
       "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=3)"
     },
@@ -294,7 +294,7 @@
       "folder": "05a_conflict_rollback",
       "mode": "fix",
       "passed": true,
-      "durationMs": 64198,
+      "durationMs": 77880,
       "reportedModelVersion": "claude-sonnet-4-6",
       "turnsUsed": 5,
       "toolCalls": [
@@ -302,7 +302,7 @@
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3455.48,
+          "durationMs": 4508.17,
           "isError": false
         },
         {
@@ -311,17 +311,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 6.56,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "run_electrical_audit",
-          "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
-          },
-          "durationMs": 6.46,
+          "durationMs": 6.75,
           "isError": false
         },
         {
@@ -331,27 +321,37 @@
             "projectPath": "<projectDir>",
             "online": false
           },
-          "durationMs": 4.43,
+          "durationMs": 4.9,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 6.62,
           "isError": false
         },
         {
           "turn": 3,
           "toolName": "plan_auto_fixes",
           "args": {
-            "minPowerTrackWidthMil": 45,
-            "projectPath": "<projectDir>"
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
           },
-          "durationMs": 6.62,
+          "durationMs": 7.26,
           "isError": false
         },
         {
           "turn": 4,
           "toolName": "apply_atomic_autofix",
           "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 28807.43,
+          "durationMs": 35419.21,
           "isError": false,
           "status": "ROLLBACK_SAFE",
           "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
@@ -360,9 +360,9 @@
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 30029,
-        "completionTokens": 1834,
-        "totalTokens": 31863
+        "promptTokens": 30741,
+        "completionTokens": 1803,
+        "totalTokens": 32544
       },
       "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=5)"
     },
@@ -371,34 +371,24 @@
       "folder": "05b_unknown_part_offline",
       "mode": "audit",
       "passed": true,
-      "durationMs": 30622,
+      "durationMs": 41784,
       "reportedModelVersion": "claude-sonnet-4-6",
-      "turnsUsed": 3,
+      "turnsUsed": 4,
       "toolCalls": [
         {
           "turn": 1,
           "toolName": "check_eda_environment",
           "args": {},
-          "durationMs": 3459.78,
+          "durationMs": 4406.3,
           "isError": false
         },
         {
           "turn": 1,
           "toolName": "inspect_project_hsg",
           "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": true
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 6.77,
-          "isError": false
-        },
-        {
-          "turn": 1,
-          "toolName": "diff_project_netlists",
-          "args": {
-            "projectPathA": "<projectDir>"
-          },
-          "durationMs": 8.86,
+          "durationMs": 6.66,
           "isError": false
         },
         {
@@ -409,7 +399,7 @@
             "online": false,
             "saveCache": false
           },
-          "durationMs": 6.43,
+          "durationMs": 6.59,
           "isError": false
         },
         {
@@ -418,16 +408,34 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 5.01,
+          "durationMs": 6.2,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "diff_project_netlists",
+          "args": {
+            "projectPathA": "<projectDir>"
+          },
+          "durationMs": 10.08,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 5.74,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 22218,
-        "completionTokens": 2087,
-        "totalTokens": 24305
+        "promptTokens": 19843,
+        "completionTokens": 1795,
+        "totalTokens": 21638
       },
       "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
     }

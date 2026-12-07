@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 812" width="1120" height="812">
   <defs>
-    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <pattern id="cg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
       <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#16233a" stroke-width="1" />
     </pattern>
   </defs>
   <rect width="1120" height="812" fill="#070d18" />
-  <rect width="1120" height="812" fill="url(#grid)" />
-
+  <rect width="1120" height="812" fill="url(#cg-grid)" />
   <rect x="0" y="0" width="1120" height="62" fill="#0c1526" />
   <line x1="0" y1="62" x2="1120" y2="62" stroke="#1e293b" stroke-width="1.5" />
   <text x="28" y="27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="700" fill="#f8fafc">USB-Hub-2.0 (xunjra/USB-Hub-2.0)</text>
-  <text x="28" y="48" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#94a3b8">20 parts · 28 nets · 214 tracks · 7 vias · 85.6×50.5 mm · audited in 1.1 ms</text>
+  <text x="28" y="48" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" fill="#94a3b8">20 parts · 28 nets · 214 tracks · 7 vias · 85.6×50.5 mm · audited in 1.6 ms</text>
   <rect x="828" y="15" width="264" height="30" rx="6" fill="#09111f" stroke="#ff3b5c" stroke-width="1.5" />
   <text x="960" y="35" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="700" fill="#ff3b5c">1 CRITICAL · 0 WARNING · 2 INFO</text>
-
   <g id="board-outline"><rect x="73.67" y="129.09" width="972.66" height="573.82" rx="8" fill="#0d1729" stroke="#94a3b8" stroke-width="1.6" stroke-opacity="0.75" /></g>
   <g id="tracks"><line x1="466.19" y1="270.78" x2="466.19" y2="312.42" stroke="#f87171" stroke-width="2.89" stroke-linecap="round" stroke-opacity="0.52" />
 <line x1="466.19" y1="312.42" x2="469.07" y2="315.30" stroke="#f87171" stroke-width="2.89" stroke-linecap="round" stroke-opacity="0.52" />
@@ -324,26 +322,11 @@
 <circle cx="635.90" cy="520.21" r="3.47" fill="#cbd5e1" fill-opacity="0.65" /><circle cx="635.90" cy="520.21" r="1.56" fill="#09111f" />
 <circle cx="863.33" cy="520.22" r="3.47" fill="#cbd5e1" fill-opacity="0.65" /><circle cx="863.33" cy="520.22" r="1.56" fill="#09111f" />
 <circle cx="272.82" cy="401.89" r="3.47" fill="#cbd5e1" fill-opacity="0.65" /><circle cx="272.82" cy="401.89" r="1.56" fill="#09111f" /></g>
-  <g id="designators"><g>
-        <circle cx="187.7" cy="269.1" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="193.7" y="263.1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">R1</text>
-      </g>
-<g>
-        <circle cx="231.0" cy="321.1" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="237.0" y="315.1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">R2</text>
-      </g>
-<g>
-        <circle cx="557.7" cy="322.0" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="563.7" y="316.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U1</text>
-      </g>
-<g>
-        <circle cx="239.2" cy="349.8" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="245.2" y="343.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U2</text>
-      </g>
-<g>
-        <circle cx="132.1" cy="294.4" r="3.2" fill="#e2e8f0" opacity="0.85" />
-        <text x="138.1" y="288.4" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">USBC1</text>
-      </g></g>
+  <g id="designators"><g><circle cx="187.7" cy="269.1" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="193.7" y="263.1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">R1</text></g>
+<g><circle cx="231.0" cy="321.1" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="237.0" y="315.1" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">R2</text></g>
+<g><circle cx="557.7" cy="322.0" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="563.7" y="316.0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U1</text></g>
+<g><circle cx="239.2" cy="349.8" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="245.2" y="343.8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">U2</text></g>
+<g><circle cx="132.1" cy="294.4" r="3.2" fill="#e2e8f0" opacity="0.85" /><text x="138.1" y="288.4" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#e2e8f0" opacity="0.9">USBC1</text></g></g>
   <g id="findings"><g>
           <circle cx="557.7" cy="322.0" r="20.0" fill="#38bdf8" fill-opacity="0.14" />
           <circle cx="557.7" cy="322.0" r="12" fill="none" stroke="#38bdf8" stroke-width="1.8" />
@@ -362,7 +345,6 @@
           <rect x="180.2" y="281.3" width="116" height="20" rx="4" fill="#09111f" fill-opacity="0.92" stroke="#ff3b5c" stroke-width="1.2" />
           <text x="186.2" y="295.3" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#ff3b5c">CG-001: USBC1.B5</text>
         </g></g>
-
   <line x1="0" y1="770" x2="1120" y2="770" stroke="#1e293b" stroke-width="1.2" />
   <circle cx="34" cy="791" r="5" fill="#f87171" />
   <text x="45" y="795" font-family="ui-monospace, monospace" font-size="11" fill="#cbd5e1">Top Copper</text>

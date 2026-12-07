@@ -1,7 +1,7 @@
 # CircuitGuard `A1` 多宿主集成实测报告（Claude Code + Antigravity + 双帧 stdio MCP）
 
 > **验收对应**：[`docs/ACCEPTANCE.md`](./ACCEPTANCE.md) 第 3 节 `A1` 加权项（权重 8%）：**标准 `circuitguard mcp` 暴露 12 个确定性工具，并在 ≥2 个外部 Agent 宿主完成真实端到端集成验证**。  
-> **实测版本锁定**：核心引擎 `src/` / `bin/` / `examples/` 保持在 [`7ee900d`](https://github.com/IUaena-CC/circuitguard-eda/commit/7ee900d) 不变。
+> **实测版本记录**：Claude Code `v2.1.312` 真机 MCP 端到端实测于基线 [`7ee900d`](https://github.com/IUaena-CC/circuitguard-eda/commit/7ee900d) 完成（12 个 MCP 工具接口保持完全向后兼容）；Google Antigravity 11 厂商 `66/66 PASS` 矩阵与升级能力验证于封板版本 [`8b3455d`](https://github.com/IUaena-CC/circuitguard-eda/commit/8b3455d) 完成。
 
 ---
 

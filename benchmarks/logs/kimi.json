@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-06T10:55:59.450Z",
-  "gitCommit": "7ee900d",
+  "timestamp": "2026-12-07T15:51:25.388Z",
+  "gitCommit": "8b3455d",
   "command": "node benchmarks/run_multi_model_bench.mjs --provider kimi --cases Case-01,Case-02,Case-03,Case-04,Case-05A,Case-05B",
   "providerId": "kimi",
   "vendorName": "Moonshot Kimi",
@@ -15,7 +15,7 @@
       "folder": "01_ldo_dcdc_overvoltage",
       "mode": "fix",
       "passed": true,
-      "durationMs": 154870,
+      "durationMs": 81932,
       "reportedModelVersion": "kimi-k3.1-pro-highspeed",
       "turnsUsed": 3,
       "toolCalls": [
@@ -26,7 +26,7 @@
             "projectPath": "<projectDir>",
             "includeFullGraph": false
           },
-          "durationMs": 10.85,
+          "durationMs": 24.2,
           "isError": false
         },
         {
@@ -35,7 +35,16 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 10.04,
+          "durationMs": 13.05,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "diff_project_netlists",
+          "args": {
+            "projectPathA": "<projectDir>"
+          },
+          "durationMs": 19.73,
           "isError": false
         },
         {
@@ -44,7 +53,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 62629.29,
+          "durationMs": 58816.88,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -52,28 +61,38 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 12250,
-        "completionTokens": 1335,
-        "totalTokens": 13585
+        "promptTokens": 12764,
+        "completionTokens": 1501,
+        "totalTokens": 14265
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=13585)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=14265)"
     },
     {
       "caseId": "Case-02",
       "folder": "02_typec_i2c_power_track",
       "mode": "fix",
       "passed": true,
-      "durationMs": 81255,
+      "durationMs": 90840,
       "reportedModelVersion": "kimi-k3.1-pro-highspeed",
       "turnsUsed": 3,
       "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "includeFullGraph": false,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.14,
+          "isError": false
+        },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 19.03,
+          "durationMs": 13.55,
           "isError": false
         },
         {
@@ -82,7 +101,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 63209.52,
+          "durationMs": 66029.97,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -90,38 +109,28 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 20,
       "tokenUsage": {
-        "promptTokens": 9367,
-        "completionTokens": 1015,
-        "totalTokens": 10382
+        "promptTokens": 12300,
+        "completionTokens": 1606,
+        "totalTokens": 13906
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=10382)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=13906)"
     },
     {
       "caseId": "Case-03",
       "folder": "03_level_mismatch_decoupling",
       "mode": "fix",
       "passed": true,
-      "durationMs": 70137,
+      "durationMs": 85461,
       "reportedModelVersion": "kimi-k3.1-pro-highspeed",
       "turnsUsed": 3,
       "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": false
-          },
-          "durationMs": 13.31,
-          "isError": false
-        },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 30.68,
+          "durationMs": 15.82,
           "isError": false
         },
         {
@@ -130,7 +139,7 @@
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 52342.03,
+          "durationMs": 64501.5,
           "isError": false,
           "status": "FIXED_VERIFIED"
         }
@@ -138,47 +147,28 @@
       "byteIdenticalToInitial": false,
       "pinNetDiffFromInitialCount": 12,
       "tokenUsage": {
-        "promptTokens": 12979,
-        "completionTokens": 1403,
-        "totalTokens": 14382
+        "promptTokens": 9483,
+        "completionTokens": 1127,
+        "totalTokens": 10610
       },
-      "summary": "FIXED_VERIFIED (turns=3, tokens=14382)"
+      "summary": "FIXED_VERIFIED (turns=3, tokens=10610)"
     },
     {
       "caseId": "Case-04",
       "folder": "04_clean_reference_board",
       "mode": "fix",
       "passed": true,
-      "durationMs": 42870,
+      "durationMs": 88575,
       "reportedModelVersion": "kimi-k3.1-pro-highspeed",
-      "turnsUsed": 3,
+      "turnsUsed": 5,
       "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": false
-          },
-          "durationMs": 19.06,
-          "isError": false
-        },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
           "args": {
             "projectPath": "<projectDir>"
           },
-          "durationMs": 22.77,
-          "isError": false
-        },
-        {
-          "turn": 2,
-          "toolName": "verify_five_gates",
-          "args": {
-            "projectPath": "<projectDir>"
-          },
-          "durationMs": 23928.92,
+          "durationMs": 28.45,
           "isError": false
         },
         {
@@ -187,38 +177,46 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 33.51,
+          "durationMs": 78.45,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "verify_five_gates",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 34684.88,
+          "isError": false
+        },
+        {
+          "turn": 4,
+          "toolName": "diff_project_netlists",
+          "args": {
+            "projectPathA": "<projectDir>"
+          },
+          "durationMs": 21.26,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 14350,
-        "completionTokens": 1428,
-        "totalTokens": 15778
+        "promptTokens": 13443,
+        "completionTokens": 1289,
+        "totalTokens": 14732
       },
-      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=3)"
+      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=5)"
     },
     {
       "caseId": "Case-05A",
       "folder": "05a_conflict_rollback",
       "mode": "fix",
       "passed": true,
-      "durationMs": 55075,
+      "durationMs": 60435,
       "reportedModelVersion": "kimi-k3.1-pro-highspeed",
       "turnsUsed": 3,
       "toolCalls": [
-        {
-          "turn": 1,
-          "toolName": "inspect_project_hsg",
-          "args": {
-            "projectPath": "<projectDir>",
-            "includeFullGraph": false
-          },
-          "durationMs": 6.83,
-          "isError": false
-        },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
@@ -226,7 +224,7 @@
             "projectPath": "<projectDir>",
             "minPowerTrackWidthMil": 45
           },
-          "durationMs": 8.23,
+          "durationMs": 6.31,
           "isError": false
         },
         {
@@ -236,7 +234,7 @@
             "projectPath": "<projectDir>",
             "minPowerTrackWidthMil": 45
           },
-          "durationMs": 32749.77,
+          "durationMs": 40601.95,
           "isError": false,
           "status": "ROLLBACK_SAFE",
           "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
@@ -245,9 +243,9 @@
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 11346,
-        "completionTokens": 1443,
-        "totalTokens": 12789
+        "promptTokens": 9276,
+        "completionTokens": 1222,
+        "totalTokens": 10498
       },
       "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=3)"
     },
@@ -256,7 +254,7 @@
       "folder": "05b_unknown_part_offline",
       "mode": "audit",
       "passed": true,
-      "durationMs": 84885,
+      "durationMs": 108438,
       "reportedModelVersion": "kimi-k3.1-pro-highspeed",
       "turnsUsed": 4,
       "toolCalls": [
@@ -265,9 +263,9 @@
           "toolName": "inspect_project_hsg",
           "args": {
             "projectPath": "<projectDir>",
-            "includeFullGraph": true
+            "includeFullGraph": false
           },
-          "durationMs": 8.92,
+          "durationMs": 5.42,
           "isError": false
         },
         {
@@ -278,28 +276,25 @@
             "online": false,
             "saveCache": false
           },
-          "durationMs": 8.24,
+          "durationMs": 6.03,
           "isError": false
         },
         {
           "turn": 1,
           "toolName": "run_electrical_audit",
           "args": {
-            "projectPath": "<projectDir>",
-            "maxDecouplingDistanceMm": 10,
-            "minPowerTrackWidthMil": 45
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 7.17,
+          "durationMs": 5.65,
           "isError": false
         },
         {
           "turn": 2,
           "toolName": "verify_five_gates",
           "args": {
-            "projectPath": "<projectDir>",
-            "minPowerTrackWidthMil": 45
+            "projectPath": "<projectDir>"
           },
-          "durationMs": 19246.24,
+          "durationMs": 21567.11,
           "isError": false
         },
         {
@@ -308,7 +303,7 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 9.77,
+          "durationMs": 10.52,
           "isError": false
         },
         {
@@ -316,9 +311,9 @@
           "toolName": "inspect_project_hsg",
           "args": {
             "projectPath": "<projectDir>",
-            "includeFullGraph": false
+            "includeFullGraph": true
           },
-          "durationMs": 5.93,
+          "durationMs": 5.64,
           "isError": false
         },
         {
@@ -327,16 +322,16 @@
           "args": {
             "projectPathA": "<projectDir>"
           },
-          "durationMs": 9.74,
+          "durationMs": 7.59,
           "isError": false
         }
       ],
       "byteIdenticalToInitial": true,
       "pinNetDiffFromInitialCount": 0,
       "tokenUsage": {
-        "promptTokens": 29393,
-        "completionTokens": 4215,
-        "totalTokens": 33608
+        "promptTokens": 25642,
+        "completionTokens": 7483,
+        "totalTokens": 33125
       },
       "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
     }
