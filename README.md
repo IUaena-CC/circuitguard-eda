@@ -134,11 +134,11 @@ flowchart TD
 
 ### 真实开源工程实战体检（6 块 GitHub 公开 `.eprj3` / `.epro2` 板）
 
-在未做任何规则定制前提下，对 **6 块真实社区与官方开源板**（覆盖 `.eprj3` 与 `.epro2` 双格式，最高 **295 器件 / 3,850 条走线 / 613 过孔**）执行 `node scripts/audit-real-boards.mjs` 离线全图体检（详见 [`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md) ｜ [在线体验单文件 HTML 报告 `usbhub_audit.html`](docs/reports/usbhub_audit.html)）：
+在未做任何规则定制前提下，对 **6 块真实社区与官方开源板**（覆盖 `.eprj3` 与 `.epro2` 双格式，最高 **295 器件 / 3,850 条走线 / 613 过孔**）执行 `node scripts/audit-real-boards.mjs` 离线全图体检（详见 [`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md) ｜ [在线体验单文件 HTML 报告 `usbhub_audit.html`](https://iuaena-cc.github.io/circuitguard-eda/reports/usbhub_audit.html)）：
 
 | 开源工程 | 格式与规模（器件 / 走线） | HSG / 审计耗时 | 结果 (`C/W/I`) | 实测工程发现 |
 | --- | --- | --- | --- | --- |
-| `xunjra/USB-Hub-2.0` | `.eprj3` · 20 / 214 | `28.3ms / 1.6ms` | `1 / 0 / 2` | **真检出**：`USBC1.B5 (CC2)` 所接 `R2` 漏填阻值与料号（[HTML 报告](docs/reports/usbhub_audit.html)） |
+| `xunjra/USB-Hub-2.0` | `.eprj3` · 20 / 214 | `28.3ms / 1.6ms` | `1 / 0 / 2` | **真检出**：`USBC1.B5 (CC2)` 所接 `R2` 漏填阻值与料号（[HTML 报告](https://iuaena-cc.github.io/circuitguard-eda/reports/usbhub_audit.html)） |
 | `easyeda/Candis-ESP32S31` | **`.epro2`** · 292 / 3,850 | `220.3ms / 8.0ms` | `0 / 0 / 24` | 零解压直读立创官方 11 页 `.epro2`，识别 `FUSB303BTMX` OTG 控制器并零误报 |
 | `easyeda/prompt-badge-4layer` | `.eprj3` · 295 / 2,475 | `196.9ms / 12.6ms` | `0 / 0 / 3` | SPI 模式 `LSM6DS3TR-C` 自动消歧告别伪报；`HT16K33A` 严格防幻觉降级 |
 | `UnCrash-ORG/esp32_s3_central_control` | `.eprj3` · 80 / 543 | `128.1ms / 4.7ms` | `0 / 0 / 4` | 精准识别电子保险丝 `LS0504EVT233`；`A4988`/`SCT2432STER` 防幻觉降级 |
@@ -231,7 +231,7 @@ circuitguard-eda/
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 6 个标准测试案例
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
 │   ├── HOST_INTEGRATION_REPORT.md  # A1 多宿主集成实测报告 (Claude Code + Antigravity + MCP)
-│   ├── DEMO_VIDEO_SCRIPT.md        # 4:30 比赛演示视频逐秒脚本与投递简介模板
+│   ├── DEMO_VIDEO_SCRIPT.md        # 02:18 比赛演示视频分镜脚本与投递简介（已发布 B站 BV1NwCbz2EjN）
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
 ├── examples/                       # 6 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/

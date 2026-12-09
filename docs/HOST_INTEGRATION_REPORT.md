@@ -50,7 +50,7 @@ Google Antigravity 作为首个全生命周期开发与评测宿主，直接消�
 
 1. **`SKILL.md` 强制工作流契约**：约束 Agent 在“修改网表或器件属性前先审后改”、“遭遇未收录器件（`PART_SPEC_UNKNOWN`）严禁参数幻觉”、以及“遭遇同网络域器件冲突（`Case-05A`）执行原子回滚 `ROLLBACK_SAFE`”。
 2. **CLI 确定性工具层（`circuitguard`）**：配合 `lceda-pro` CLI 在本机实机 `JLCEDA Pro v4.1.123` 中完成 L1–L3 红框高亮（`docs/assets/case01~03_*.png` 12 张对比截图）。
-3. **跨模型泛化矩阵验证**：基于同一宿主与评测脚本验证 11 家主流模型（DeepSeek、Qwen、GLM、Kimi、Doubao、MiniMax、Hunyuan、StepFun、Gemini、GPT、Claude），全部达到 **`66/66 (100% PASS)`**。
+3. **跨模型泛化矩阵验证**：基于同一宿主与评测脚本验证 11 家主流模型（DeepSeek、Qwen、GLM、Kimi、MiniMax、Hunyuan、StepFun、xAI Grok、Gemini、GPT、Claude），全部达到 **`66/66 (100% PASS)`**。
 
 ---
 
