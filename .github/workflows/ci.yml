@@ -37,7 +37,7 @@ jobs:
           tests/specs.test.mjs
           tests/auditor.test.mjs
           tests/agent.test.mjs
-
+          tests/upgrades.test.mjs
       - name: Run CLI inspect/enrich and 12-tool stdio MCP tests
         run: >
           node --test
