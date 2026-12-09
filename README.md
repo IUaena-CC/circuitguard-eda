@@ -1,9 +1,10 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **演示视频**：[B站实战演示 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
+[![Bilibili Demo](https://img.shields.io/badge/Bilibili-%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
 ![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
 ![Tests](https://img.shields.io/badge/Tests-39%2F39%20PASS-success)
@@ -71,21 +72,21 @@ npm run verify-cases
 
 ## 三、多模型同版本横向实测战绩（`11` 家厂商 · `66/66 = 100% PASS`）
 
-严格遵守赛事同版本可比规则：全部 **11 家国内外主流大模型厂商** 均基于**同一核心源码版本（`7ee900d`）** 与**同一组 6 套标准测试工程（`examples/01..05b`）** 完成真机全流程闭环实测，实际覆盖 **`OpenAI-Compatible`**、**原生 `Anthropic Messages`**、**原生 `Google Gemini generateContent`（含 `thoughtSignature` 透传）** 三大协议，**全部 `66/66`（100%）通过**。
+严格遵守赛事同版本可比规则：全部 **11 家国内外主流大模型厂商** 均基于**同一核心源码版本（`8b3455d`）** 与**同一组 6 套标准测试工程（`examples/01..05b`）** 完成真机全流程闭环实测，实际覆盖 **`OpenAI-Compatible`**、**原生 `Anthropic Messages`**、**原生 `Google Gemini generateContent`（含 `thoughtSignature` 透传）** 三大协议，**全部 `66/66`（100%）通过**。
 
 | # | 厂商 | 实测模型版本 | 接入协议 | 源码提交 | 用例通过率 | 完整原始日志 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/openai.json`](benchmarks/logs/openai.json) |
-| 2 | **Anthropic** | `claude-sonnet-4-6` | `anthropic`（原生） | `7ee900d` | **6/6 PASS** | [`logs/anthropic.json`](benchmarks/logs/anthropic.json) |
-| 3 | **Google** | `gemini-4-carbon` | `gemini`（原生） | `7ee900d` | **6/6 PASS** | [`logs/gemini.json`](benchmarks/logs/gemini.json) |
-| 4 | **DeepSeek** | `deepseek-flash` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/deepseek.json`](benchmarks/logs/deepseek.json) |
-| 5 | **Alibaba Qwen** | `qwen4-max` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/qwen.json`](benchmarks/logs/qwen.json) |
-| 6 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/zhipu.json`](benchmarks/logs/zhipu.json) |
-| 7 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/kimi.json`](benchmarks/logs/kimi.json) |
-| 8 | **MiniMax** | `MiniMax-M2.5` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/minimax.json`](benchmarks/logs/minimax.json) |
-| 9 | **Tencent Hunyuan** | `hy4` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/hunyuan.json`](benchmarks/logs/hunyuan.json) |
-| 10 | **StepFun** | `step-5` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/stepfun.json`](benchmarks/logs/stepfun.json) |
-| 11 | **xAI Grok** | `grok-4.7` | `openai-compatible` | `7ee900d` | **6/6 PASS** | [`logs/xai.json`](benchmarks/logs/xai.json) |
+| 1 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/openai.json`](benchmarks/logs/openai.json) |
+| 2 | **Anthropic** | `claude-sonnet-4-6` | `anthropic`（原生） | `8b3455d` | **6/6 PASS** | [`logs/anthropic.json`](benchmarks/logs/anthropic.json) |
+| 3 | **Google** | `gemini-4-carbon` | `gemini`（原生） | `8b3455d` | **6/6 PASS** | [`logs/gemini.json`](benchmarks/logs/gemini.json) |
+| 4 | **DeepSeek** | `deepseek-flash` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/deepseek.json`](benchmarks/logs/deepseek.json) |
+| 5 | **Alibaba Qwen** | `qwen4-max` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/qwen.json`](benchmarks/logs/qwen.json) |
+| 6 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/zhipu.json`](benchmarks/logs/zhipu.json) |
+| 7 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/kimi.json`](benchmarks/logs/kimi.json) |
+| 8 | **MiniMax** | `MiniMax-M2.5` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/minimax.json`](benchmarks/logs/minimax.json) |
+| 9 | **Tencent Hunyuan** | `hy4` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/hunyuan.json`](benchmarks/logs/hunyuan.json) |
+| 10 | **StepFun** | `step-5` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/stepfun.json`](benchmarks/logs/stepfun.json) |
+| 11 | **xAI Grok** | `grok-4.7` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/xai.json`](benchmarks/logs/xai.json) |
 
 > 完整 16 家厂商配置支持清单与 `OpenRouter / SiliconFlow` 一键跑分说明见 [`benchmarks/multi_model_matrix.md`](benchmarks/multi_model_matrix.md)。
 
@@ -269,4 +270,4 @@ circuitguard-eda/
 - [x] **多模型厂商真机实测（`A2` 达标）**：在同一核心代码版本（`8b3455d`）下完成 **11 家国内外主流大模型厂商** 全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
 - [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
 - [x] **真实开源板体检与多宿主实测（`A1` 达标）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、Claude Code `v2.1.312` + Antigravity + 双帧 MCP 实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)）及演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
-- [ ] **最终参赛视频录制与投递**：按 [`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md) 配合 `node scripts/demo-walkthrough.mjs` 录制包含正常闭环修复与 `Case-05A` 冲突回滚的最终参赛视频并提交作品页面
+- [x] **最终参赛视频录制与投递**：已完成无废话纯配乐卡点版 1080p 演示视频（含正常闭环修复、`Case-05A` 冲突回滚、官方 4 层板直检、11 大模型 66/66 实测与工程边界说明）并正式发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
