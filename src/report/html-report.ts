@@ -1,4 +1,5 @@
 import type { AuditFinding, AuditResult } from '../auditor/types.ts';
+import type { SupplyChainReport } from '../jlc-open/supply-chain.ts';
 import type { HardwareSemanticGraph } from '../parser/types.ts';
 
 export interface RenderPcbSvgOptions {
@@ -11,6 +12,7 @@ export interface FormatAuditReportHtmlOptions {
   highlightDesignators?: string[];
   schematicPngBase64?: string | null;
   pcbPngBase64?: string | null;
+  supplyChain?: SupplyChainReport | null;
 }
 
 function escapeXml(text: string | null | undefined): string {
@@ -469,6 +471,50 @@ export function formatAuditReportHtml(
               <tbody>${unknownRows}</tbody>
             </table>
           </section>`
+        : ''
+    }
+
+    ${
+      options.supplyChain
+        ? (() => {
+            const sc = options.supplyChain;
+            const pcbPrice = sc.pcbQuote?.internetPayTotalMoney;
+            const bomRows = sc.bomSummary.items
+              .map((item) => {
+                const stColor =
+                  item.stockStatus === 'in_stock'
+                    ? '#4ade80'
+                    : item.stockStatus === 'low_stock'
+                      ? '#fbbf24'
+                      : '#ff3b5c';
+                return `<tr>
+                  <td><code>${escapeXml(item.lcscPart)}</code></td>
+                  <td>${escapeXml(item.designators.join(', '))}</td>
+                  <td>${item.totalRequiredQty}</td>
+                  <td style="color:${stColor};font-weight:700;">${item.stockNum ?? 'N/A'} (${escapeXml(item.stockStatus)})</td>
+                  <td>${item.unitPriceCny !== null ? `¥${item.unitPriceCny.toFixed(4)}` : '—'}</td>
+                  <td>${escapeXml(item.componentSpecification ?? '—')}</td>
+                </tr>`;
+              })
+              .join('\n');
+            return `<section class="panel">
+              <h2>五、嘉立创开放平台供应链与打样实时估价 <span class="meta-chip">open.jlc.com · ${sc.pcbTechnical.stencilLength}×${sc.pcbTechnical.stencilWidth} cm · ${sc.pcbTechnical.stencilLayer} 层 · ${sc.boardQty} 片</span></h2>
+              <div class="kpi-row" style="margin-bottom:16px;">
+                <div class="kpi"><strong style="color:#38bdf8">${pcbPrice !== null && pcbPrice !== undefined ? `¥${Number(pcbPrice).toFixed(2)}` : '—'}</strong><span>PCB 实付预估 (${sc.boardQty} 片)</span></div>
+                <div class="kpi"><strong style="color:#4ade80">${sc.bomSummary.estimatedBomUnitPriceCny !== null ? `¥${sc.bomSummary.estimatedBomUnitPriceCny.toFixed(2)}` : '—'}</strong><span>单板 BOM 物料预估</span></div>
+                <div class="kpi"><strong style="color:${sc.bomSummary.outOfStock.length > 0 ? 'var(--crit)' : '#4ade80'}">${sc.bomSummary.outOfStock.length}</strong><span>缺货 / 库存不足料号</span></div>
+                <div class="kpi"><strong style="color:${sc.bomSummary.missingLcscDesignators.length > 0 ? 'var(--warn)' : '#4ade80'}">${sc.bomSummary.missingLcscDesignators.length}</strong><span>缺失立创编号器件</span></div>
+              </div>
+              ${
+                sc.bomSummary.items.length > 0
+                  ? `<table>
+                      <thead><tr><th>LCSC 料号</th><th>位号</th><th>需求总量</th><th>SMT 库存状态</th><th>阶梯单价</th><th>封装</th></tr></thead>
+                      <tbody>${bomRows}</tbody>
+                    </table>`
+                  : ''
+              }
+            </section>`;
+          })()
         : ''
     }
 

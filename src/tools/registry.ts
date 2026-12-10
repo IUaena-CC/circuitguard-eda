@@ -5,6 +5,7 @@ import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
 import { autoFixProject } from '../fixer/auto-fixer.ts';
 import { computeProjectDigest } from '../fixer/snapshot.ts';
 import { computeHsgPinNetDiff, runFiveGateVerification } from '../fixer/verifier.ts';
+import { JlcOpenClient, resolveJlcOpenConfig, runSupplyChainCheck } from '../jlc-open/index.ts';
 import { buildHardwareSemanticGraph, resolveEprj3Project } from '../parser/hsg-builder.ts';
 import type { HardwareSemanticGraph } from '../parser/types.ts';
 import {
@@ -192,6 +193,10 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         projectPath: { type: 'string', description: 'Path to `.eprj3` project folder/file or exported `hsg.json`.' },
         online: { type: 'boolean', description: 'Query live `eda.lib_Device.getByLcscIds` inside a headless CLI session.' },
         saveCache: { type: 'boolean', description: 'Persist fetched LCSC metadata to `circuitguard.specs.json`.' },
+        useJlcOpenApi: { type: 'boolean', description: 'Query live SMT stock, tiered price, and optional PCB quote via JLC Open Platform (requires JLC_OPEN_* env vars).' },
+        includePcbQuote: { type: 'boolean', description: 'When useJlcOpenApi=true, also call /pcb/onlinePrice/get.' },
+        boardQty: { type: 'number', description: 'Target board quantity for tiered pricing and PCB quote (default 5).' },
+        searchQuery: { type: 'string', description: 'Optional keyword to search JLC SMT mountable parts via /smtOpenApi/order/selectComponentInfo.' },
       },
       required: ['projectPath'],
       additionalProperties: false,
@@ -200,6 +205,10 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       const target = requireStringArg(args, 'projectPath');
       const online = optionalBooleanArg(args, 'online') ?? false;
       const saveCache = optionalBooleanArg(args, 'saveCache') ?? true;
+      const useJlcOpenApi = optionalBooleanArg(args, 'useJlcOpenApi') ?? false;
+      const includePcbQuote = optionalBooleanArg(args, 'includePcbQuote') ?? false;
+      const boardQty = optionalNumberArg(args, 'boardQty');
+      const searchQuery = optionalStringArg(args, 'searchQuery');
 
       let cachePath: string | null = null;
       let fetchedCount = 0;
@@ -214,6 +223,30 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       const knownCount = enriched.filter((c) => c.specStatus === 'KNOWN').length;
       const unknownCount = enriched.length - knownCount;
 
+      let jlcOpenSupplyChain: unknown = null;
+      let jlcOpenSearch: unknown = null;
+      if (useJlcOpenApi || searchQuery) {
+        const cfg = resolveJlcOpenConfig();
+        if (!cfg) {
+          jlcOpenSupplyChain = {
+            configured: false,
+            reason: 'Missing JLC_OPEN_APP_ID / JLC_OPEN_ACCESS_KEY / JLC_OPEN_SECRET_KEY in environment.',
+          };
+        } else {
+          const client = new JlcOpenClient(cfg);
+          if (searchQuery) {
+            jlcOpenSearch = await client.searchSmtComponents(searchQuery, 1, 20);
+          }
+          if (useJlcOpenApi) {
+            jlcOpenSupplyChain = await runSupplyChainCheck(hsg, {
+              client,
+              boardQty,
+              skipPcbPrice: !includePcbQuote,
+            });
+          }
+        }
+      }
+
       return {
         projectName: hsg.projectName,
         projectDir: hsg.projectDir,
@@ -222,6 +255,8 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         unknownCount,
         onlineFetchedCount: fetchedCount,
         savedCachePath: cachePath,
+        ...(jlcOpenSupplyChain ? { jlcOpenSupplyChain } : {}),
+        ...(jlcOpenSearch ? { jlcOpenSearch } : {}),
         components: enriched.map((c) => ({
           designator: c.designator,
           category: c.category,

@@ -9,6 +9,7 @@ import {
 } from '../agent/index.ts';
 import { auditProject } from '../auditor/auditor.ts';
 import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
+import { JlcOpenClient, resolveJlcOpenConfig, runSupplyChainCheck, type SupplyChainReport } from '../jlc-open/index.ts';
 import { startStdioMcpServer } from '../mcp/server.ts';
 import { buildHardwareSemanticGraph, resolveEprj3Project } from '../parser/hsg-builder.ts';
 import {
@@ -51,6 +52,10 @@ const VALUE_FLAGS = new Set([
   'prompt',
   'max-turns',
   'save-log',
+  'qty',
+  'layers',
+  'color',
+  'search',
 ]);
 
 function looksLikeEprj3Target(token: string): boolean {
@@ -129,7 +134,8 @@ function getHelpText(): string {
   doctor                             检查 lceda-pro / easyeda-pro 环境、模式与活跃会话
   inspect <project>                  离线解析 .eprj3 / .epro2 构建硬件语义图 HSG (支持 --out hsg.json)
   enrich  <project|hsg.json>         器件参数提取与本地缓存补全 (支持 --online / --datasheet <txt>)
-  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --html / --highlight / --export-report [dir])
+  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --html / --quote / --highlight / --export-report [dir])
+  quote   <project>                  通过嘉立创开放平台实时查询 PCB 打样价格、SMT 库存与 BOM 估价 (支持 --qty / --search)
   fix     <project>                  审查并自动修复 (默认 dry-run；加 --apply 真实改图并运行五重门禁)
   run     <project> [--fix|--audit]  一键标准工作流 (对应 ACCEPTANCE.md 测试矩阵)
   verify  <project>                  单独执行五重门禁校验 (formatValidate / ERC / DRC / Ratlines / HSG网表)
@@ -141,6 +147,10 @@ function getHelpText(): string {
   --json                             输出结构化 JSON（供脚本与 Agent 消费）
   --out <path>                       写出结果 JSON/Markdown/HTML 文件
   --html <file.html>                 离线导出零依赖单文件交互式 HTML 体检报告 (含矢量 PCB SVG)
+  --quote                            audit 时顺带查询 open.jlc.com PCB 报价与 SMT 库存（需配置 JLC_OPEN_*）
+  --qty <n> / --layers <n>           quote 时指定打样数量与板层数（默认自动从 HSG 推断）
+  --color <name>                     quote 时指定阻焊颜色（默认 绿色）
+  --search <keyword>                 quote 时按关键字检索嘉立创 SMT 可贴元器件库存/型号
   --highlight                        在 JLCEDA Pro 原理图与 PCB 画布上原位高亮缺陷
   --export-report [outDir]           导出双画布高亮 PNG + audit_report.md + audit_report.html + audit_report.json
   --copy-to <dir>                    先复制到目标目录再执行修改，保持原工程零污染
@@ -222,11 +232,30 @@ async function runAuditWorkflow(
     highlightResult = applyCanvasMarkers(audit, runner, { domain: 'both', headless: true });
   }
 
+  let supplyChain: SupplyChainReport | null = null;
+  let quoteWarning: string | null = null;
+  if (flags.quote) {
+    const jlcCfg = resolveJlcOpenConfig();
+    if (!jlcCfg) {
+      quoteWarning = '未配置 JLC_OPEN_APP_ID / JLC_OPEN_ACCESS_KEY / JLC_OPEN_SECRET_KEY，跳过 open.jlc.com 在线计价与库存查询。';
+    } else {
+      const client = new JlcOpenClient(jlcCfg);
+      supplyChain = await runSupplyChainCheck(audit.hsg, {
+        client,
+        boardQty: numFlag(flags, 'qty'),
+        pcbOverrides: {
+          ...(numFlag(flags, 'layers') ? { stencilLayer: numFlag(flags, 'layers') } : {}),
+          ...(typeof flags.color === 'string' ? { adornColor: flags.color } : {}),
+        },
+      });
+    }
+  }
+
   let htmlReportPath: string | null = null;
   if (typeof flags.html === 'string') {
     htmlReportPath = path.resolve(flags.html);
     fs.mkdirSync(path.dirname(htmlReportPath), { recursive: true });
-    fs.writeFileSync(htmlReportPath, formatAuditReportHtml(audit), 'utf8');
+    fs.writeFileSync(htmlReportPath, formatAuditReportHtml(audit, { supplyChain }), 'utf8');
   }
 
   if (typeof flags.out === 'string') {
@@ -235,10 +264,10 @@ async function runAuditWorkflow(
     if (outPath.toLowerCase().endsWith('.md')) {
       fs.writeFileSync(outPath, formatAuditReportMarkdown(audit), 'utf8');
     } else if (outPath.toLowerCase().endsWith('.html') || outPath.toLowerCase().endsWith('.htm')) {
-      fs.writeFileSync(outPath, formatAuditReportHtml(audit), 'utf8');
+      fs.writeFileSync(outPath, formatAuditReportHtml(audit, { supplyChain }), 'utf8');
       htmlReportPath = htmlReportPath ?? outPath;
     } else {
-      fs.writeFileSync(outPath, `${JSON.stringify({ audit, visualReport, highlightResult }, null, 2)}\n`, 'utf8');
+      fs.writeFileSync(outPath, `${JSON.stringify({ audit, visualReport, highlightResult, supplyChain, quoteWarning }, null, 2)}\n`, 'utf8');
     }
   }
 
@@ -252,6 +281,8 @@ async function runAuditWorkflow(
     visualReport,
     highlightResult,
     htmlReportPath,
+    ...(supplyChain ? { supplyChain } : {}),
+    ...(quoteWarning ? { quoteWarning } : {}),
   };
 
   writeOut(payload, asJson, () => {
@@ -261,6 +292,13 @@ async function runAuditWorkflow(
     ];
     for (const f of audit.findings) {
       lines.push(`  - [${f.severity.toUpperCase()}] ${f.id} ${f.code}: ${f.title}`);
+    }
+    if (supplyChain) {
+      lines.push(
+        `[JLC Open API] PCB(${supplyChain.pcbTechnical.stencilLength}x${supplyChain.pcbTechnical.stencilWidth}cm, ${supplyChain.pcbTechnical.stencilLayer}L, ${supplyChain.boardQty}pcs)=¥${supplyChain.pcbQuote?.internetPayTotalMoney ?? 'N/A'} | BOM≈¥${supplyChain.bomSummary.estimatedBomTotalPriceCny ?? 'N/A'} | OutOfStock=${supplyChain.bomSummary.outOfStock.length}`,
+      );
+    } else if (quoteWarning) {
+      lines.push(`[Notice] ${quoteWarning}`);
     }
     if (visualReport) {
       lines.push(`Visual report exported -> ${visualReport.outDir}`);
@@ -640,6 +678,54 @@ export async function runCli(argv: string[]): Promise<number> {
 
       case 'mcp': {
         await startStdioMcpServer();
+        return 0;
+      }
+
+      case 'quote': {
+        const jlcCfg = resolveJlcOpenConfig();
+        const searchKeyword = typeof flags.search === 'string' ? flags.search.trim() : '';
+        if (!jlcCfg) {
+          const setupPayload = {
+            configured: false,
+            requiredEnvVars: ['JLC_OPEN_APP_ID', 'JLC_OPEN_ACCESS_KEY', 'JLC_OPEN_SECRET_KEY'],
+            optionalEnvVars: ['JLC_OPEN_ENDPOINT'],
+            hint: '请先在 .env 或环境变量中配置 JLC_OPEN_APP_ID、JLC_OPEN_ACCESS_KEY、JLC_OPEN_SECRET_KEY（来自 https://open.jlc.com 控制台）。',
+          };
+          writeOut(setupPayload, asJson, () => `[JLC Open API] 未检测到开放平台密钥：${setupPayload.hint}`);
+          return 0;
+        }
+        const client = new JlcOpenClient(jlcCfg);
+        if (searchKeyword && positionals.length === 0) {
+          const res = await client.searchSmtComponents(searchKeyword, 1, 20);
+          writeOut(res, asJson, () => {
+            const lines = [`[JLC SMT Search] query="${searchKeyword}" totalRows=${res.totalRows}`];
+            for (const row of res.data) {
+              lines.push(`  - ${row.componentCode} | ${row.componentModel ?? ''} | ${row.componentSpecification ?? ''}`);
+            }
+            return lines.join('\n');
+          });
+          return 0;
+        }
+        const target = requireTarget(positionals, 'quote');
+        const hsg = buildHardwareSemanticGraph(target);
+        const report = await runSupplyChainCheck(hsg, {
+          client,
+          boardQty: numFlag(flags, 'qty'),
+          pcbOverrides: {
+            ...(numFlag(flags, 'layers') ? { stencilLayer: numFlag(flags, 'layers') } : {}),
+            ...(typeof flags.color === 'string' ? { adornColor: flags.color } : {}),
+          },
+        });
+        writeOut(report, asJson, () => {
+          const lines = [
+            `[JLC Open Quote] ${hsg.projectName} (${report.pcbTechnical.stencilLength}x${report.pcbTechnical.stencilWidth}cm, ${report.pcbTechnical.stencilLayer}L, ${report.boardQty}pcs)`,
+            `PCB Pay Total: ${report.pcbQuote?.internetPayTotalMoney !== undefined && report.pcbQuote?.internetPayTotalMoney !== null ? `¥${report.pcbQuote.internetPayTotalMoney}` : 'N/A'}`,
+            `BOM Parts: ${report.bomSummary.totalElectronicParts} total / ${report.bomSummary.uniqueLcscCodes} unique LCSC | Unit≈${report.bomSummary.estimatedBomUnitPriceCny !== null ? `¥${report.bomSummary.estimatedBomUnitPriceCny}` : 'N/A'}`,
+            `Out of stock: ${report.bomSummary.outOfStock.length} | Low stock: ${report.bomSummary.lowStock.length} | Missing LCSC: ${report.bomSummary.missingLcscDesignators.length}`,
+            ...report.warnings.map((w) => `  ! ${w}`),
+          ];
+          return lines.join('\n');
+        });
         return 0;
       }
 

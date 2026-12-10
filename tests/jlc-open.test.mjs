@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import http from 'node:http';
+import path from 'node:path';
+import test from 'node:test';
+import { auditProject } from '../src/auditor/auditor.ts';
+import {
+  buildJopAuthorizationHeader,
+  buildJopStringToSign,
+  inferBoardQuoteParamsFromHsg,
+  JlcOpenClient,
+  parseSmtParamTextAll,
+  pickTierUnitPrice,
+  resolveJlcOpenConfig,
+  runSupplyChainCheck,
+  signJopRequest,
+} from '../src/jlc-open/index.ts';
+import { buildHardwareSemanticGraph } from '../src/parser/hsg-builder.ts';
+import { formatAuditReportHtml } from '../src/report/html-report.ts';
+
+const repoRoot = path.resolve(import.meta.dirname, '..');
+const examplesDir = path.join(repoRoot, 'examples');
+const cliBin = path.join(repoRoot, 'bin', 'circuitguard.mjs');
+
+test('JOP HmacSHA256 authorization matches SignAuthorization.java byte-for-byte', () => {
+  const payload = JSON.stringify({ componentCodeList: ['C17414', 'C25803'] });
+  const timestamp = '1700000000';
+  const nonce = 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6';
+  const secretKey = 'test-secret-key-utf8';
+
+  const expectedS2S = `POST\n/smtOpenApi/smtComponent/selectComponentInfoByCodes\n${timestamp}\n${nonce}\n${payload}\n`;
+  assert.equal(
+    buildJopStringToSign('post', '/smtOpenApi/smtComponent/selectComponentInfoByCodes', timestamp, nonce, payload),
+    expectedS2S,
+  );
+
+  const expectedSig = crypto
+    .createHmac('sha256', Buffer.from(secretKey, 'utf8'))
+    .update(Buffer.from(expectedS2S, 'utf8'))
+    .digest('base64');
+  assert.equal(signJopRequest(secretKey, expectedS2S), expectedSig);
+
+  const auth = buildJopAuthorizationHeader({
+    appId: 'app_123',
+    accessKey: 'ak_456',
+    secretKey,
+    method: 'POST',
+    pathAndQuery: '/smtOpenApi/smtComponent/selectComponentInfoByCodes',
+    rawBody: payload,
+    timestamp,
+    nonce,
+  });
+  assert.equal(
+    auth.header,
+    `JOP appid="app_123",accesskey="ak_456",timestamp="${timestamp}",nonce="${nonce}",signature="${expectedSig}"`,
+  );
+});
+
+test('JlcOpenClient + runSupplyChainCheck integrate PCB quote, BOM stock classification, paramTextAll, and HTML report', async (t) => {
+  const secretKey = 'mock-secret-xyz';
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const rawBody = Buffer.concat(chunks).toString('utf8');
+      const authHeader = String(req.headers.authorization ?? '');
+      assert.match(authHeader, /^JOP appid="mockApp",accesskey="mockAk",timestamp="\d+",nonce="[A-Za-z0-9]{32}",signature="[^"]+"$/);
+
+      const mTs = /timestamp="(\d+)"/.exec(authHeader);
+      const mNonce = /nonce="([A-Za-z0-9]+)"/.exec(authHeader);
+      const mSig = /signature="([^"]+)"/.exec(authHeader);
+      const s2s = buildJopStringToSign('POST', req.url || '/', mTs[1], mNonce[1], rawBody);
+      assert.equal(mSig[1], signJopRequest(secretKey, s2s));
+
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('J-Trace-ID', 'trace-unit-test-001');
+
+      if (req.url === '/pcb/onlinePrice/get') {
+        const parsed = JSON.parse(rawBody);
+        assert.ok(parsed.orderTechnical.stencilLength >= 1);
+        assert.ok(parsed.orderTechnical.stencilWidth >= 1);
+        res.end(
+          JSON.stringify({
+            success: true,
+            code: 200,
+            message: null,
+            data: {
+              internetPayTotalMoney: 20.0,
+              projectMoney: 20.0,
+              orderWeight: 0.25,
+              servicePriceList: [],
+            },
+          }),
+        );
+        return;
+      }
+
+      if (req.url === '/smtOpenApi/smtComponent/selectComponentInfoByCodes') {
+        const parsed = JSON.parse(rawBody);
+        const list = parsed.componentCodeList || [];
+        const items = list.map((code, idx) => ({
+          componentId: 1000 + idx,
+          componentCode: code,
+          componentName: code === 'C25803' ? '100kΩ ±1% 125mW 厚膜电阻' : `MockPart-${code}`,
+          componentType: '贴片器件',
+          componentModel: `M-${code}`,
+          componentSpecification: '0603',
+          componentBrand: 'UNI-ROYAL',
+          stockNum: idx === 0 ? 0 : idx === 1 ? 25 : 50000,
+          paramTextAll:
+            idx === 0
+              ? '阻值:10kΩ,最大工作电压:150v,工作温度范围:-55℃~+155℃,功率:1/8w'
+              : '额定电压:25V,容值:10uF',
+          smtComponentPriceInfoVOList: [
+            { componentCode: code, startNumber: 1, endNumber: 100, productPrice: 0.05 },
+            { componentCode: code, startNumber: 101, endNumber: -1, productPrice: 0.02 },
+          ],
+        }));
+        res.end(JSON.stringify({ code: 200, successful: true, message: null, data: items }));
+        return;
+      }
+
+      if (req.url === '/smtOpenApi/order/selectComponentInfo') {
+        res.end(
+          JSON.stringify({
+            success: true,
+            code: 200,
+            message: null,
+            data: {
+              totalPages: 1,
+              totalRows: 1,
+              pageNum: 1,
+              pageSize: 20,
+              data: [{ componentCode: 'C17414', componentSpecification: '0805', componentModel: '0805W8F1002T5E' }],
+            },
+          }),
+        );
+        return;
+      }
+
+      res.statusCode = 404;
+      res.end(JSON.stringify({ code: 404, message: 'Not Found' }));
+    });
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  const cfg = resolveJlcOpenConfig({
+    JLC_OPEN_APP_ID: 'mockApp',
+    JLC_OPEN_ACCESS_KEY: 'mockAk',
+    JLC_OPEN_SECRET_KEY: secretKey,
+    JLC_OPEN_ENDPOINT: `${baseUrl}/`,
+  });
+  assert.ok(cfg);
+  assert.equal(cfg.endpoint, baseUrl);
+
+  const client = new JlcOpenClient(cfg);
+  const searchRes = await client.searchSmtComponents('10k', 1, 20);
+  assert.equal(searchRes.totalRows, 1);
+  assert.equal(searchRes.data[0].componentCode, 'C17414');
+
+  const hsg01 = buildHardwareSemanticGraph(path.join(examplesDir, '01_ldo_dcdc_overvoltage'));
+  const inferred = inferBoardQuoteParamsFromHsg(hsg01);
+  assert.equal(inferred.stencilLayer, 2);
+  assert.ok(inferred.stencilLength >= 1 && inferred.stencilWidth >= 1);
+
+  const report = await runSupplyChainCheck(hsg01, { client, boardQty: 5 });
+  assert.equal(report.pcbQuote?.internetPayTotalMoney, 20.0);
+  assert.ok(report.bomSummary.uniqueLcscCodes > 0);
+  assert.equal(report.bomSummary.outOfStock.length, 1);
+  assert.ok(report.bomSummary.estimatedBomTotalPriceCny !== null && report.bomSummary.estimatedBomTotalPriceCny > 0);
+
+  const parsedParam = parseSmtParamTextAll('阻值:10kΩ,最大工作电压:150v,工作温度范围:-55℃~+155℃,功率:1/8w');
+  assert.equal(parsedParam.resistanceOhms, 10000);
+  assert.equal(parsedParam.maxVoltageV, 150);
+  assert.equal(parsedParam.powerRating, '1/8w');
+
+  assert.equal(
+    pickTierUnitPrice(
+      [
+        { componentCode: 'C1', startNumber: 1, endNumber: 50, productPrice: 0.1 },
+        { componentCode: 'C1', startNumber: 51, endNumber: -1, productPrice: 0.04 },
+      ],
+      80,
+    ),
+    0.04,
+  );
+
+  const audit = auditProject(path.join(examplesDir, '01_ldo_dcdc_overvoltage'));
+  const html = formatAuditReportHtml(audit, { supplyChain: report });
+  assert.ok(html.includes('嘉立创开放平台供应链与打样实时估价'));
+  assert.ok(html.includes('¥20.00'));
+  assert.ok(!/https?:\/\/[^\s"'<>]*(?:cdn|unpkg|jsdelivr|googleapis)/i.test(html));
+});
+
+test('CLI quote degrades gracefully when JLC_OPEN_* env vars are absent', () => {
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.JLC_OPEN_APP_ID;
+  delete cleanEnv.JLC_OPEN_ACCESS_KEY;
+  delete cleanEnv.JLC_OPEN_SECRET_KEY;
+
+  const out = execFileSync(
+    process.execPath,
+    [cliBin, 'quote', path.join(examplesDir, '01_ldo_dcdc_overvoltage'), '--json'],
+    { cwd: repoRoot, env: cleanEnv, encoding: 'utf8' },
+  );
+  const parsed = JSON.parse(out);
+  assert.equal(parsed.configured, false);
+  assert.deepEqual(parsed.requiredEnvVars, ['JLC_OPEN_APP_ID', 'JLC_OPEN_ACCESS_KEY', 'JLC_OPEN_SECRET_KEY']);
+});
