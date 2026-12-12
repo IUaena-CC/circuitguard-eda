@@ -295,8 +295,11 @@ async function runAuditWorkflow(
     }
     if (supplyChain) {
       lines.push(
-        `[JLC Open API] PCB(${supplyChain.pcbTechnical.stencilLength}x${supplyChain.pcbTechnical.stencilWidth}cm, ${supplyChain.pcbTechnical.stencilLayer}L, ${supplyChain.boardQty}pcs)=¥${supplyChain.pcbQuote?.internetPayTotalMoney ?? 'N/A'} | BOM≈¥${supplyChain.bomSummary.estimatedBomTotalPriceCny ?? 'N/A'} | OutOfStock=${supplyChain.bomSummary.outOfStock.length}`,
+        `[JLC Open API] PCB(${supplyChain.pcbTechnical.stencilLength}x${supplyChain.pcbTechnical.stencilWidth}cm, ${supplyChain.pcbTechnical.stencilLayer}L, ${supplyChain.boardQty}pcs)=¥${supplyChain.pcbQuote?.internetPayTotalMoney ?? 'N/A'} | BOM(${supplyChain.boardQty}pcs)≈¥${supplyChain.bomSummary.estimatedBomTotalPriceCny ?? 'N/A'} | OutOfStock=${supplyChain.bomSummary.outOfStock.length}`,
       );
+      for (const w of supplyChain.warnings) {
+        lines.push(`  ! ${w}`);
+      }
     } else if (quoteWarning) {
       lines.push(`[Notice] ${quoteWarning}`);
     }

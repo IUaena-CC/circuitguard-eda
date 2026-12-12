@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-export const DEFAULT_JLC_OPEN_ENDPOINT = 'https://open.jlc.com';
+export const DEFAULT_JLC_OPEN_ENDPOINT = 'https://open-api.jlc.com';
 
 export interface JlcOpenConfig {
   appId: string;
@@ -217,50 +217,63 @@ export class JlcOpenClient {
   async post<T>(apiPath: string, payload: unknown): Promise<T> {
     const normalizedPath = apiPath.startsWith('/') ? apiPath : `/${apiPath}`;
     const rawBody = JSON.stringify(payload ?? {});
-    const auth = buildJopAuthorizationHeader({
-      appId: this.config.appId,
-      accessKey: this.config.accessKey,
-      secretKey: this.config.secretKey,
-      method: 'POST',
-      pathAndQuery: normalizedPath,
-      rawBody,
-    });
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.config.timeoutMs);
-    try {
-      const res = await fetch(`${this.config.endpoint}${normalizedPath}`, {
+    let lastErr: Error | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) {
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      const auth = buildJopAuthorizationHeader({
+        appId: this.config.appId,
+        accessKey: this.config.accessKey,
+        secretKey: this.config.secretKey,
         method: 'POST',
-        headers: {
-          Authorization: auth.header,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: rawBody,
-        signal: controller.signal,
+        pathAndQuery: normalizedPath,
+        rawBody,
       });
 
-      const text = await res.text();
-      let parsed: JlcEnvelope<T>;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.config.timeoutMs);
       try {
-        parsed = JSON.parse(text) as JlcEnvelope<T>;
-      } catch {
-        throw new Error(`JLC Open API ${normalizedPath} returned non-JSON (${res.status}): ${text.slice(0, 200)}`);
-      }
+        const res = await fetch(`${this.config.endpoint}${normalizedPath}`, {
+          method: 'POST',
+          headers: {
+            Authorization: auth.header,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: rawBody,
+          signal: controller.signal,
+        });
 
-      const traceId = res.headers.get('j-trace-id') ?? res.headers.get('J-Trace-ID');
-      const okFlag = parsed.code === 200 || parsed.success === true || parsed.successful === true;
-      if (!res.ok || !okFlag) {
+        const text = await res.text();
+        let parsed: JlcEnvelope<T>;
+        try {
+          parsed = JSON.parse(text) as JlcEnvelope<T>;
+        } catch {
+          throw new Error(`JLC Open API ${normalizedPath} returned non-JSON (${res.status}): ${text.slice(0, 200)}`);
+        }
+
+        const traceId = res.headers.get('j-trace-id') ?? res.headers.get('J-Trace-ID');
+        const okFlag = parsed.code === 200 || parsed.success === true || parsed.successful === true;
+        if (res.ok && okFlag) {
+          return parsed.data as T;
+        }
+
         const msg = parsed.message || `HTTP ${res.status} / code=${parsed.code ?? 'unknown'}`;
-        throw new Error(
+        lastErr = new Error(
           `JLC Open API ${normalizedPath} failed: ${msg}${traceId ? ` (J-Trace-ID: ${traceId})` : ''}`,
         );
+        // Retry once on rate-limit / transient 5xx responses
+        if (attempt === 0 && (res.status === 429 || res.status >= 500 || /频繁|limit|qps/i.test(msg))) {
+          continue;
+        }
+        throw lastErr;
+      } finally {
+        clearTimeout(timer);
       }
-
-      return parsed.data as T;
-    } finally {
-      clearTimeout(timer);
     }
+    throw lastErr ?? new Error(`JLC Open API ${normalizedPath} failed`);
   }
 
   /**
@@ -311,11 +324,15 @@ export class JlcOpenClient {
       '/smtOpenApi/order/selectComponentInfo',
       { queryString, pageNum, pageSize },
     );
-    // JLC envelope puts nested { data: [...], pageNum, totalPages, totalRows } inside outer data
-    const rows = Array.isArray(raw?.data) ? (raw.data as SmtSearchResultItem[]) : [];
+    // Live gateway returns PageInfo `{ list, total, pages }`; docs/mocks also use `{ data, totalRows, totalPages }`.
+    const rows = Array.isArray(raw?.list)
+      ? (raw.list as SmtSearchResultItem[])
+      : Array.isArray(raw?.data)
+        ? (raw.data as SmtSearchResultItem[])
+        : [];
     return {
-      totalPages: Number(raw?.totalPages ?? 0),
-      totalRows: Number(raw?.totalRows ?? rows.length),
+      totalPages: Number(raw?.pages ?? raw?.totalPages ?? 0),
+      totalRows: Number(raw?.total ?? raw?.totalRows ?? rows.length),
       pageNum: Number(raw?.pageNum ?? pageNum),
       pageSize: Number(raw?.pageSize ?? pageSize),
       data: rows,

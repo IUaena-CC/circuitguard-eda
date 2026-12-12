@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { auditProject } from '../src/auditor/auditor.ts';
@@ -122,18 +124,28 @@ test('JlcOpenClient + runSupplyChainCheck integrate PCB quote, BOM stock classif
       }
 
       if (req.url === '/smtOpenApi/order/selectComponentInfo') {
+        const parsed = JSON.parse(rawBody);
+        const isPageInfo = parsed.queryString === 'pageinfo';
         res.end(
           JSON.stringify({
             success: true,
             code: 200,
             message: null,
-            data: {
-              totalPages: 1,
-              totalRows: 1,
-              pageNum: 1,
-              pageSize: 20,
-              data: [{ componentCode: 'C17414', componentSpecification: '0805', componentModel: '0805W8F1002T5E' }],
-            },
+            data: isPageInfo
+              ? {
+                  pages: 3,
+                  total: 42,
+                  pageNum: 1,
+                  pageSize: 20,
+                  list: [{ componentCode: 'C25804', componentSpecification: '0603', componentModel: '0603WAF1002T5E' }],
+                }
+              : {
+                  totalPages: 1,
+                  totalRows: 1,
+                  pageNum: 1,
+                  pageSize: 20,
+                  data: [{ componentCode: 'C17414', componentSpecification: '0805', componentModel: '0805W8F1002T5E' }],
+                },
           }),
         );
         return;
@@ -162,6 +174,11 @@ test('JlcOpenClient + runSupplyChainCheck integrate PCB quote, BOM stock classif
   const searchRes = await client.searchSmtComponents('10k', 1, 20);
   assert.equal(searchRes.totalRows, 1);
   assert.equal(searchRes.data[0].componentCode, 'C17414');
+
+  const pageInfoRes = await client.searchSmtComponents('pageinfo', 1, 20);
+  assert.equal(pageInfoRes.totalPages, 3);
+  assert.equal(pageInfoRes.totalRows, 42);
+  assert.equal(pageInfoRes.data[0].componentCode, 'C25804');
 
   const hsg01 = buildHardwareSemanticGraph(path.join(examplesDir, '01_ldo_dcdc_overvoltage'));
   const inferred = inferBoardQuoteParamsFromHsg(hsg01);
@@ -197,7 +214,10 @@ test('JlcOpenClient + runSupplyChainCheck integrate PCB quote, BOM stock classif
   assert.ok(!/https?:\/\/[^\s"'<>]*(?:cdn|unpkg|jsdelivr|googleapis)/i.test(html));
 });
 
-test('CLI quote degrades gracefully when JLC_OPEN_* env vars are absent', () => {
+test('CLI quote degrades gracefully when JLC_OPEN_* env vars are absent', (t) => {
+  const emptyCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-no-env-'));
+  t.after(() => fs.rmSync(emptyCwd, { recursive: true, force: true }));
+
   const cleanEnv = { ...process.env };
   delete cleanEnv.JLC_OPEN_APP_ID;
   delete cleanEnv.JLC_OPEN_ACCESS_KEY;
@@ -206,7 +226,7 @@ test('CLI quote degrades gracefully when JLC_OPEN_* env vars are absent', () => 
   const out = execFileSync(
     process.execPath,
     [cliBin, 'quote', path.join(examplesDir, '01_ldo_dcdc_overvoltage'), '--json'],
-    { cwd: repoRoot, env: cleanEnv, encoding: 'utf8' },
+    { cwd: emptyCwd, env: cleanEnv, encoding: 'utf8' },
   );
   const parsed = JSON.parse(out);
   assert.equal(parsed.configured, false);
