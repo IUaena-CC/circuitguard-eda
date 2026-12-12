@@ -198,9 +198,15 @@ export function parseSmtParamTextAll(paramTextAll?: string | null): ParsedSmtPar
     rawMap['额定电压'] ??
     rawMap['耐压'] ??
     rawMap['最高工作电压'] ??
+    rawMap['反向耐压'] ??
+    rawMap['反向击穿电压'] ??
+    rawMap['漏源电压'] ??
+    rawMap['漏源电压(Vdss)'] ??
+    rawMap['耐压值'] ??
     rawMap['Voltage Rating'] ??
+    rawMap['Rated Voltage'] ??
     null;
-  const maxVoltageV = parseVoltageVolts(voltageCand, raw);
+  const maxVoltageV = voltageCand ? parseVoltageVolts(voltageCand) : null;
   const resistanceOhms = rawMap['阻值'] ? parseResistanceOhms(rawMap['阻值']) : null;
   const capacitanceF = rawMap['容值'] ? parseCapacitanceFarads(rawMap['容值']) : null;
 

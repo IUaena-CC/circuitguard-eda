@@ -255,7 +255,10 @@ export class JlcOpenClient {
         }
 
         const traceId = res.headers.get('j-trace-id') ?? res.headers.get('J-Trace-ID');
-        const okFlag = parsed.code === 200 || parsed.success === true || parsed.successful === true;
+        const explicitFailure = parsed.success === false || parsed.successful === false;
+        const okFlag =
+          !explicitFailure &&
+          (parsed.code === 200 || parsed.success === true || parsed.successful === true);
         if (res.ok && okFlag) {
           return parsed.data as T;
         }

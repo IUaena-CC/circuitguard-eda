@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -157,7 +157,10 @@ test('JlcOpenClient + runSupplyChainCheck integrate PCB quote, BOM stock classif
   });
 
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => server.close());
+  t.after(() => {
+    server.closeAllConnections?.();
+    server.close();
+  });
   const addr = server.address();
   const baseUrl = `http://127.0.0.1:${addr.port}`;
 
@@ -231,4 +234,131 @@ test('CLI quote degrades gracefully when JLC_OPEN_* env vars are absent', (t) =>
   const parsed = JSON.parse(out);
   assert.equal(parsed.configured, false);
   assert.deepEqual(parsed.requiredEnvVars, ['JLC_OPEN_APP_ID', 'JLC_OPEN_ACCESS_KEY', 'JLC_OPEN_SECRET_KEY']);
+});
+
+test('JlcOpenClient rejects explicit success=false even when code=200 & parseSmtParamTextAll avoids Vf/Vgs false positives', async (t) => {
+  // 1. Strict envelope failure handling
+  const srv = http.createServer((_req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ code: 200, success: false, message: '参数校验失败', data: null }));
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  t.after(() => {
+    srv.closeAllConnections?.();
+    srv.close();
+  });
+  const port = srv.address().port;
+  const client = new JlcOpenClient({
+    appId: 'a',
+    accessKey: 'b',
+    secretKey: 'c',
+    endpoint: `http://127.0.0.1:${port}`,
+  });
+  await assert.rejects(
+    () => client.post('/pcb/onlinePrice/get', {}),
+    /参数校验失败/,
+  );
+
+  // 2. Strict voltage parameter extraction (zero Vf / Vth hallucination)
+  const diodeParams = parseSmtParamTextAll('正向压降(Vf):1.2V,栅极阈值电压:1.5V,工作温度范围:-40℃~+125℃');
+  assert.equal(diodeParams.maxVoltageV, null);
+
+  const mosParams = parseSmtParamTextAll('漏源电压(Vdss):30V,栅极阈值电压:1.5V');
+  assert.equal(mosParams.maxVoltageV, 30);
+});
+
+test('standalone circuitguard-mcp loads .env from cwd without corrupting stdio framing', async () => {
+  const mcpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-mcp-dotenv-'));
+
+  const mockSrv = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/smtOpenApi/smtComponent/selectComponentInfoByCodes') {
+        res.end(JSON.stringify({ code: 200, successful: true, data: [] }));
+      } else {
+        res.end(JSON.stringify({ code: 200, success: true, data: { internetPayTotalMoney: 15 } }));
+      }
+    });
+  });
+  await new Promise((r) => mockSrv.listen(0, '127.0.0.1', r));
+
+  const port = mockSrv.address().port;
+  fs.writeFileSync(
+    path.join(mcpDir, '.env'),
+    `JLC_OPEN_APP_ID=mcpApp\nJLC_OPEN_ACCESS_KEY=mcpAk\nJLC_OPEN_SECRET_KEY=mcpSk\nJLC_OPEN_ENDPOINT=http://127.0.0.1:${port}\n`,
+    'utf8',
+  );
+
+  const mcpBin = path.join(repoRoot, 'bin', 'circuitguard-mcp.mjs');
+  const cleanEnv = { ...process.env };
+  delete cleanEnv.JLC_OPEN_APP_ID;
+  delete cleanEnv.JLC_OPEN_ACCESS_KEY;
+  delete cleanEnv.JLC_OPEN_SECRET_KEY;
+  delete cleanEnv.JLC_OPEN_ENDPOINT;
+
+  const child = spawn(process.execPath, [mcpBin], {
+    cwd: mcpDir,
+    env: cleanEnv,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const stderrLog = [];
+  child.stderr.on('data', (d) => stderrLog.push(d.toString('utf8')));
+
+  const pending = new Map();
+  let buf = '';
+  child.stdout.on('data', (chunk) => {
+    buf += chunk.toString('utf8');
+    let nl;
+    while ((nl = buf.indexOf('\n')) !== -1) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line) continue;
+      const msg = JSON.parse(line);
+      const resFn = pending.get(msg.id);
+      if (resFn) {
+        pending.delete(msg.id);
+        resFn(msg);
+      }
+    }
+  });
+
+  const rpc = (id, method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`MCP timeout: ${method}`)), 10_000);
+      pending.set(id, (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      });
+      child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+    });
+
+  try {
+    const init = await rpc(1, 'initialize', { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 't', version: '1' } });
+    assert.equal(init.result.serverInfo.name, 'circuitguard-mcp');
+
+    const call = await rpc(2, 'tools/call', {
+      name: 'query_lcsc_specs',
+      arguments: {
+        projectPath: path.join(examplesDir, '01_ldo_dcdc_overvoltage'),
+        useJlcOpenApi: true,
+        includePcbQuote: true,
+      },
+    });
+    assert.equal(call.result.isError, false, `MCP tool failed: ${JSON.stringify(call)} stderr=${stderrLog.join('')}`);
+    const body = JSON.parse(call.result.content[0].text);
+    assert.equal(body.jlcOpenSupplyChain.pcbQuote.internetPayTotalMoney, 15);
+  } finally {
+    const exited = new Promise((resolve) => {
+      if (child.exitCode !== null) return resolve();
+      child.once('exit', resolve);
+      setTimeout(resolve, 2000);
+    });
+    try { child.stdin.end(); } catch {}
+    try { child.kill(); } catch {}
+    await exited;
+    mockSrv.closeAllConnections?.();
+    mockSrv.close();
+    try { fs.rmSync(mcpDir, { recursive: true, force: true }); } catch {}
+  }
 });
