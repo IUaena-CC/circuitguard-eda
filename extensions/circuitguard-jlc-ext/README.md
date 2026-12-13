@@ -13,7 +13,7 @@
    - 大模型 API Key 与嘉立创开放平台 `JLC_OPEN_SECRET_KEY` 仅留在本地 `.env` 中，绝不会打包进 `.eext` 前端插件。
 
 2. **导入扩展包**：
-   - 构建 `.eext`：在仓库根目录运行 `npm run build:ext`（产物位于 `extensions/circuitguard-jlc-ext/build/circuitguard-eda-assistant-0.2.0.eext`）。
+   - 构建 `.eext`：在仓库根目录运行 `npm run build:ext`（产物位于 `extensions/circuitguard-jlc-ext/build/circuitguard-eda-assistant-0.2.1.eext`）。
    - 打开 **嘉立创 EDA 专业版 → 设置 → 扩展 → 扩展管理器 → 导入扩展**，选择上述 `.eext` 文件。
 
 3. **开启「外部交互权限」（必须勾选）**：

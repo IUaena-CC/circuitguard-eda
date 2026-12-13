@@ -421,11 +421,19 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
     assert.ok(entries.has(name), `.eext missing ${name}`);
   }
 
+  const manifestJson = JSON.parse(entries.get('extension.json').toString('utf8'));
+  assert.equal(manifestJson.version, '0.2.1');
+  assert.ok(manifestJson.headerMenus?.schematic);
+  assert.equal(manifestJson.headerMenus?.sch, undefined, 'Must not define duplicate sch menu alongside schematic');
+
   // Load compiled dist/index.js in an isolated VM context with mocked JLCEDA `eda` namespace
   const distCode = entries.get('dist/index.js').toString('utf8');
   const rpcHandlers = new Map();
+  let rpcRegisterCount = 0;
   const published = [];
   const iframeCalls = [];
+  const showIFrameCalls = [];
+  const openedIframes = new Set();
   const editorCalls = [];
   const crossProbeCalls = [];
   let clientUrlBehavior = 'permission_error';
@@ -433,7 +441,10 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
   const mockEda = {
     sys_MessageBus: {
       createPrivateMessageBus: () => {},
-      rpcService: (topic, fn) => rpcHandlers.set(topic, fn),
+      rpcService: (topic, fn) => {
+        rpcRegisterCount++;
+        rpcHandlers.set(topic, fn);
+      },
       publish: (topic, payload) => published.push({ topic, payload }),
     },
     sys_Storage: {
@@ -459,12 +470,17 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
       close: () => {},
     },
     sys_IFrame: {
-      isIFrameAlreadyExist: () => false,
+      // Real JLCEDA Pro 4.1.123 returns Promise<false> (an async truthy Promise object if unawaited!)
+      isIFrameAlreadyExist: async () => false,
       openIFrame: async (...args) => {
         iframeCalls.push(args);
+        if (args[3]) openedIframes.add(args[3]);
         return true;
       },
-      showIFrame: async () => true,
+      showIFrame: async (id) => {
+        showIFrameCalls.push(id);
+        return openedIframes.has(id);
+      },
     },
     dmt_Project: {
       getCurrentProjectInfo: async () => ({ uuid: 'proj-1', friendlyName: 'Case02' }),
@@ -539,12 +555,29 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
   const pReady = await rpcHandlers.get('cg:probeSidecar')();
   assert.equal(pReady.state, 'READY');
 
-  // Panel opening with non-blocking grayscaleMask=false
-  await ext.openAssistantPanel();
+  // Panel opening with non-blocking grayscaleMask=false + idempotent showIFrame & repeated menu re-eval guard
+  const firstOpen = await ext.openAssistantPanel();
+  assert.equal(firstOpen, true);
   assert.equal(iframeCalls.length, 1);
+  assert.equal(showIFrameCalls.length, 1);
   assert.equal(iframeCalls[0][0], '/iframe/index.html');
   assert.equal(iframeCalls[0][4].grayscaleMask, false);
   assert.equal(iframeCalls[0][4].minimizeButton, true);
+  assert.equal(iframeCalls[0][4].maximizeButton, true);
+
+  // Second click shows existing panel without spawning duplicate openIFrame
+  const secondOpen = await ext.openAssistantPanel();
+  assert.equal(secondOpen, true);
+  assert.equal(iframeCalls.length, 1);
+  assert.equal(showIFrameCalls.length, 2);
+
+  // Simulate JLCEDA Pro na() re-evaluating dist/index.js on a subsequent menu click
+  const regsAfterFirstInit = rpcRegisterCount;
+  vm.runInContext(distCode, sandbox);
+  const thirdOpen = await sandbox.edaEsbuildExportName.openAssistantPanel();
+  assert.equal(thirdOpen, true);
+  assert.equal(iframeCalls.length, 1);
+  assert.equal(rpcRegisterCount, regsAfterFirstInit, 'Repeated menu re-evaluation must not duplicate rpcService registrations');
 
   // Canvas focus fly-to + highlight markers
   const focusRes = await rpcHandlers.get('cg:focusFinding')({

@@ -348,7 +348,12 @@
 
   <script>
     (function () {
-      const hasEda = typeof eda !== 'undefined' && eda && eda.sys_MessageBus;
+      const edaApi =
+        (typeof eda !== 'undefined' && eda) ||
+        (typeof window !== 'undefined' && window.eda) ||
+        (typeof window !== 'undefined' && window.parent && window.parent.eda) ||
+        null;
+      const hasEda = Boolean(edaApi && edaApi.sys_MessageBus);
       const LOCAL_CFG_KEY = 'circuitguard_ext_cfg_v1';
 
       const state = {
@@ -384,7 +389,7 @@
       const Bridge = {
         async getConfig() {
           if (hasEda) {
-            return await eda.sys_MessageBus.rpcCall('cg:getConfig');
+            return await edaApi.sys_MessageBus.rpcCall('cg:getConfig');
           }
           try {
             const raw = localStorage.getItem(LOCAL_CFG_KEY);
@@ -395,7 +400,7 @@
         },
         async setConfig(patch) {
           if (hasEda) {
-            return await eda.sys_MessageBus.rpcCall('cg:setConfig', patch);
+            return await edaApi.sys_MessageBus.rpcCall('cg:setConfig', patch);
           }
           const next = { ...state.config, ...patch };
           try {
@@ -405,7 +410,7 @@
         },
         async probeSidecar() {
           if (hasEda) {
-            return await eda.sys_MessageBus.rpcCall('cg:probeSidecar');
+            return await edaApi.sys_MessageBus.rpcCall('cg:probeSidecar');
           }
           try {
             const base = state.config.sidecarUrl.replace(/\/+$/, '');
@@ -422,7 +427,7 @@
         },
         async api(path, method = 'GET', body = undefined) {
           if (hasEda) {
-            const res = await eda.sys_MessageBus.rpcCall('cg:sidecarFetch', { path, method, body });
+            const res = await edaApi.sys_MessageBus.rpcCall('cg:sidecarFetch', { path, method, body });
             if (!res) throw new Error('Sidecar RPC empty response');
             if (res.error && res.status === 0) throw new Error(res.error.message || 'Sidecar offline');
             return res.data;
@@ -440,7 +445,7 @@
         },
         async getEditorContext() {
           if (hasEda) {
-            return await eda.sys_MessageBus.rpcCall('cg:getEditorContext');
+            return await edaApi.sys_MessageBus.rpcCall('cg:getEditorContext');
           }
           const res = await Bridge.api('/api/sessions', 'GET');
           return {
@@ -452,26 +457,26 @@
         },
         async saveActiveDocs() {
           if (!hasEda) return { schSaved: false, pcbSaved: false };
-          return await eda.sys_MessageBus.rpcCall('cg:saveActiveDocuments');
+          return await edaApi.sys_MessageBus.rpcCall('cg:saveActiveDocuments');
         },
         async focusFinding(payload) {
           if (!hasEda) {
             appendTimeline(`预览模式模拟飞镜定位: ${payload.domain.toUpperCase()} -> ${(payload.designators || []).join(', ')}`);
             return { ok: true, previewOnly: true };
           }
-          return await eda.sys_MessageBus.rpcCall('cg:focusFinding', payload);
+          return await edaApi.sys_MessageBus.rpcCall('cg:focusFinding', payload);
         },
         async highlightFindings(findings) {
           if (!hasEda) return { ok: true, previewOnly: true };
-          return await eda.sys_MessageBus.rpcCall('cg:highlightFindings', { findings });
+          return await edaApi.sys_MessageBus.rpcCall('cg:highlightFindings', { findings });
         },
         async clearHighlights() {
           if (!hasEda) return { ok: true, previewOnly: true };
-          return await eda.sys_MessageBus.rpcCall('cg:clearHighlights');
+          return await edaApi.sys_MessageBus.rpcCall('cg:clearHighlights');
         },
         connectWs() {
           if (hasEda) {
-            eda.sys_MessageBus.rpcCall('cg:connectWs').catch(() => {});
+            edaApi.sys_MessageBus.rpcCall('cg:connectWs').catch(() => {});
             return;
           }
           try {
@@ -508,15 +513,15 @@
       }
 
       if (hasEda) {
-        eda.sys_MessageBus.subscribe('cg:ws_event', (payload) => handleWsMessage(payload));
-        eda.sys_MessageBus.subscribe('cg:canvas_selected', (sel) => {
+        edaApi.sys_MessageBus.subscribe('cg:ws_event', (payload) => handleWsMessage(payload));
+        edaApi.sys_MessageBus.subscribe('cg:canvas_selected', (sel) => {
           if (!state.config.autoSyncSelection) return;
           const des = Array.isArray(sel?.designators) && sel.designators[0];
           if (des && state.projectPath) {
             inspectComponent(des);
           }
         });
-        eda.sys_MessageBus.subscribe('cg:ui_command', (cmd) => {
+        edaApi.sys_MessageBus.subscribe('cg:ui_command', (cmd) => {
           if (cmd?.command === 'quick_audit_highlight') {
             switchTab('audit');
             runAudit(true);

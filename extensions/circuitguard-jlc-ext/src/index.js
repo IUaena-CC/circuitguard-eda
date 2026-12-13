@@ -482,8 +482,10 @@ function registerCanvasSelectionListener(api) {
 }
 
 export function ensureInitialized() {
-  if (initialized) return;
+  const g = typeof globalThis !== 'undefined' ? globalThis : null;
+  if (initialized || (g && g.__CG_EXT_RPC_READY__)) return;
   initialized = true;
+  if (g) g.__CG_EXT_RPC_READY__ = true;
   const api = getEda();
 
   try {
@@ -548,51 +550,73 @@ export function deactivate() {
     // ignore
   }
   initialized = false;
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__CG_EXT_RPC_READY__ = false;
+  }
 }
 
 export async function openAssistantPanel() {
-  ensureInitialized();
   const api = getEda();
   try {
-    if (
-      typeof api.sys_IFrame.isIFrameAlreadyExist === 'function' &&
-      api.sys_IFrame.isIFrameAlreadyExist(IFRAME_ID)
-    ) {
-      if (typeof api.sys_IFrame.showIFrame === 'function') {
-        await api.sys_IFrame.showIFrame(IFRAME_ID);
-        return true;
+    ensureInitialized();
+    if (api.sys_IFrame && typeof api.sys_IFrame.showIFrame === 'function') {
+      try {
+        const shown = await api.sys_IFrame.showIFrame(IFRAME_ID);
+        if (shown === true) return true;
+      } catch {
+        // proceed to openIFrame
       }
     }
-  } catch {
-    // fallback to openIFrame
-  }
 
-  return await api.sys_IFrame.openIFrame(IFRAME_PATH, 460, 720, IFRAME_ID, {
-    title: 'CircuitGuard AI 防烧板助手',
-    minimizeButton: true,
-    maximizeButton: true,
-    minimizeStyle: 'collapsed',
-    grayscaleMask: false,
-  });
+    const opened = await api.sys_IFrame.openIFrame(IFRAME_PATH, 460, 720, IFRAME_ID, {
+      title: 'CircuitGuard AI 防烧板助手',
+      minimizeButton: true,
+      maximizeButton: true,
+      minimizeStyle: 'collapsed',
+      grayscaleMask: false,
+    });
+    if (!opened) {
+      showNotice(api, 'CircuitGuard：openIFrame 返回 false，请在扩展管理器重新导入 v0.2.1 扩展。');
+    }
+    return opened;
+  } catch (err) {
+    showNotice(api, `CircuitGuard 打开小窗失败：${(err && err.message) || String(err)}`);
+    throw err;
+  }
 }
 
 export async function quickAuditHighlight() {
-  ensureInitialized();
   const api = getEda();
-  await openAssistantPanel();
-  api.sys_MessageBus.publish('cg:ui_command', { command: 'quick_audit_highlight' });
+  try {
+    ensureInitialized();
+    await openAssistantPanel();
+    api.sys_MessageBus.publish('cg:ui_command', { command: 'quick_audit_highlight' });
+  } catch (err) {
+    showNotice(api, `CircuitGuard 一键体检失败：${(err && err.message) || String(err)}`);
+    throw err;
+  }
 }
 
 export async function clearCanvasHighlights() {
-  ensureInitialized();
   const api = getEda();
-  await clearAllHighlights(api);
-  showNotice(api, 'CircuitGuard：已清除原理图与 PCB 画布红框标记');
+  try {
+    ensureInitialized();
+    await clearAllHighlights(api);
+    showNotice(api, 'CircuitGuard：已清除原理图与 PCB 画布红框标记');
+  } catch (err) {
+    showNotice(api, `CircuitGuard 清除红框失败：${(err && err.message) || String(err)}`);
+    throw err;
+  }
 }
 
 export async function showAbout() {
-  ensureInitialized();
   const api = getEda();
-  await openAssistantPanel();
-  api.sys_MessageBus.publish('cg:ui_command', { command: 'open_diagnostics' });
+  try {
+    ensureInitialized();
+    await openAssistantPanel();
+    api.sys_MessageBus.publish('cg:ui_command', { command: 'open_diagnostics' });
+  } catch (err) {
+    showNotice(api, `CircuitGuard 打开诊断失败：${(err && err.message) || String(err)}`);
+    throw err;
+  }
 }
