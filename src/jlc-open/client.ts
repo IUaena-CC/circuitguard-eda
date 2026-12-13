@@ -272,6 +272,20 @@ export class JlcOpenClient {
           continue;
         }
         throw lastErr;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const causeCode =
+          err && typeof err === 'object' && 'cause' in err && err.cause && typeof err.cause === 'object' && 'code' in err.cause
+            ? String((err.cause as { code?: unknown }).code ?? '')
+            : '';
+        const isTransientNet =
+          /fetch failed|econnreset|etimedout|epipe|und_err_socket/i.test(msg) ||
+          /^(?:ECONNRESET|ETIMEDOUT|EPIPE|UND_ERR_SOCKET)$/i.test(causeCode);
+        if (attempt === 0 && isTransientNet) {
+          lastErr = err instanceof Error ? err : new Error(msg);
+          continue;
+        }
+        throw err;
       } finally {
         clearTimeout(timer);
       }

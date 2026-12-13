@@ -8,16 +8,27 @@ import { CIRCUITGUARD_TOOLS, type ToolDefinition } from '../tools/registry.ts';
 import { invokeLlmTurn, type LlmTokenUsage, type NormalizedTurnMessage } from './llm-client.ts';
 import type { ResolvedProviderConfig } from './providers.ts';
 
+export type AgentStreamEvent =
+  | { type: 'turn_start'; turn: number; maxTurns: number; timestamp: string }
+  | { type: 'assistant_message'; turn: number; text: string; toolCallCount: number; timestamp: string }
+  | { type: 'tool_start'; turn: number; toolName: string; args: Record<string, unknown>; timestamp: string }
+  | { type: 'tool_end'; turn: number; toolName: string; durationMs: number; isError: boolean; output: unknown; timestamp: string }
+  | { type: 'done'; result: AgentRunResult; timestamp: string }
+  | { type: 'error'; error: string; timestamp: string };
+
 export interface RunAgentOptions {
   projectPath: string;
   provider: ResolvedProviderConfig;
   mode?: 'audit' | 'fix';
   prompt?: string;
   workingCopyDir?: string;
+  reuseSessionId?: string;
+  autoReuseGuiSession?: boolean;
   minPowerTrackWidthMil?: number;
   maxDecouplingDistanceMm?: number;
   maxTurns?: number;
   timeoutMs?: number;
+  onEvent?: (event: AgentStreamEvent) => void;
 }
 
 export interface AgentToolCallTrace {
@@ -106,8 +117,18 @@ function sanitizeToolArgs(
     toolName === 'export_visual_audit_report'
   ) {
     args.projectPath = resolveInsideTarget(args.projectPath);
-    if (toolName === 'apply_atomic_autofix' && 'workingCopyDir' in args) {
-      delete args.workingCopyDir;
+    if (toolName === 'apply_atomic_autofix') {
+      if ('workingCopyDir' in args) {
+        delete args.workingCopyDir;
+      }
+      if (!options.workingCopyDir) {
+        if (options.reuseSessionId) {
+          args.reuseSessionId = options.reuseSessionId;
+        }
+        if (options.autoReuseGuiSession !== undefined) {
+          args.autoReuseGuiSession = options.autoReuseGuiSession;
+        }
+      }
     }
   }
   if (toolName === 'export_visual_audit_report') {
@@ -328,9 +349,18 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
   let finalResponse = '';
   let turnsUsed = 0;
 
+  const emitEvent = (event: AgentStreamEvent): void => {
+    try {
+      options.onEvent?.(event);
+    } catch {
+      // ignore stream listener errors
+    }
+  };
+
   try {
     for (let turn = 1; turn <= maxTurns; turn++) {
       turnsUsed = turn;
+      emitEvent({ type: 'turn_start', turn, maxTurns, timestamp: new Date().toISOString() });
       const resp = await invokeLlmTurn(
         options.provider,
         systemPrompt,
@@ -351,6 +381,14 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
         rawGeminiParts: resp.rawGeminiParts,
       });
 
+      emitEvent({
+        type: 'assistant_message',
+        turn,
+        text: resp.assistantText,
+        toolCallCount: resp.toolCalls.length,
+        timestamp: new Date().toISOString(),
+      });
+
       if (resp.toolCalls.length === 0) {
         finalResponse = resp.assistantText;
         break;
@@ -358,6 +396,14 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
 
       for (const tc of resp.toolCalls) {
         const tool = sessionTools.find((t) => t.name === tc.name);
+        const sanitizedArgs = sanitizeToolArgs(tc.name, tc.arguments, targetDir, options);
+        emitEvent({
+          type: 'tool_start',
+          turn,
+          toolName: tc.name,
+          args: sanitizedArgs,
+          timestamp: new Date().toISOString(),
+        });
         const tcStart = performance.now();
         let output: unknown;
         let isError = false;
@@ -384,6 +430,16 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
           output,
         });
 
+        emitEvent({
+          type: 'tool_end',
+          turn,
+          toolName: tc.name,
+          durationMs,
+          isError,
+          output,
+          timestamp: new Date().toISOString(),
+        });
+
         messages.push({
           role: 'tool',
           toolCallId: tc.id,
@@ -403,7 +459,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
     const pinNetDiffFromInitialCount = computeHsgPinNetDiff(preHsg, postHsg).length;
     const byteIdenticalToInitial = digestAfter === digestBefore;
 
-    return {
+    const finalResult: AgentRunResult = {
       ok: true,
       mode,
       providerId: options.provider.providerId,
@@ -424,11 +480,15 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
       parsedVerdict: extractParsedVerdict(finalResponse, toolTraces, byteIdenticalToInitial),
       tokenUsage: totalUsage,
     };
+    emitEvent({ type: 'done', result: finalResult, timestamp: new Date().toISOString() });
+    return finalResult;
   } catch (err: unknown) {
     const digestAfter = computeProjectDigest(targetDir).rootSha256;
     const postHsg = buildHardwareSemanticGraph(targetDir);
     const pinNetDiffFromInitialCount = computeHsgPinNetDiff(preHsg, postHsg).length;
     const byteIdenticalToInitial = digestAfter === digestBefore;
+    const errMsg = err instanceof Error ? err.message : String(err);
+    emitEvent({ type: 'error', error: errMsg, timestamp: new Date().toISOString() });
     return {
       ok: false,
       mode,
@@ -449,7 +509,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
       finalResponse,
       parsedVerdict: extractParsedVerdict(finalResponse, toolTraces, byteIdenticalToInitial),
       tokenUsage: totalUsage,
-      error: err instanceof Error ? err.message : String(err),
+      error: errMsg,
     };
   }
 }

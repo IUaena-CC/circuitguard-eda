@@ -11,6 +11,7 @@ import { auditProject } from '../auditor/auditor.ts';
 import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
 import { JlcOpenClient, resolveJlcOpenConfig, runSupplyChainCheck, type SupplyChainReport } from '../jlc-open/index.ts';
 import { startStdioMcpServer } from '../mcp/server.ts';
+import { startSidecarServer } from '../server/sidecar.ts';
 import { buildHardwareSemanticGraph, resolveEprj3Project } from '../parser/hsg-builder.ts';
 import {
   applyCanvasMarkers,
@@ -56,6 +57,9 @@ const VALUE_FLAGS = new Set([
   'layers',
   'color',
   'search',
+  'port',
+  'host',
+  'token',
 ]);
 
 function looksLikeEprj3Target(token: string): boolean {
@@ -142,9 +146,11 @@ function getHelpText(): string {
   providers                          列出 16 家支持的模型厂商及当前环境 API Key 就绪状态
   agent   <project> [--fix|--audit]  使用大模型 Tool-Calling 自主完成全闭环硬件审查或事务修复
   mcp                                启动标准 stdio MCP Server (暴露 12 个确定性硬件工具)
+  serve                              启动本机 Sidecar 服务（供嘉立创 EDA 扩展小窗调用）
 
 常用选项:
   --json                             输出结构化 JSON（供脚本与 Agent 消费）
+  --port <n> / --token <str>         serve 时指定本机监听端口 (默认 18432) 与可选访问令牌
   --out <path>                       写出结果 JSON/Markdown/HTML 文件
   --html <file.html>                 离线导出零依赖单文件交互式 HTML 体检报告 (含矢量 PCB SVG)
   --quote                            audit 时顺带查询 open.jlc.com PCB 报价与 SMT 库存（需配置 JLC_OPEN_*）
@@ -681,6 +687,62 @@ export async function runCli(argv: string[]): Promise<number> {
 
       case 'mcp': {
         await startStdioMcpServer();
+        return 0;
+      }
+
+      case 'serve': {
+        const handle = await startSidecarServer({
+          port: numFlag(flags, 'port'),
+          host: typeof flags.host === 'string' ? flags.host : undefined,
+          token: typeof flags.token === 'string' ? flags.token : undefined,
+          quiet: asJson,
+        });
+        const readyProviders = listProviderStatuses()
+          .filter(
+            (p) =>
+              p.status === 'DIRECT_READY' ||
+              p.status === 'GATEWAY_OPENROUTER_READY' ||
+              p.status === 'GATEWAY_SILICONFLOW_READY',
+          )
+          .map((p) => p.id);
+        const jlcOpenReady = Boolean(resolveJlcOpenConfig());
+        if (asJson) {
+          process.stdout.write(
+            `${JSON.stringify({
+              ok: true,
+              service: 'circuitguard-sidecar',
+              url: handle.url,
+              wsUrl: handle.wsUrl,
+              previewUrl: handle.previewUrl,
+              tokenRequired: handle.tokenRequired,
+              readyProviders,
+              jlcOpenReady,
+            })}\n`,
+          );
+        } else {
+          process.stdout.write(
+            [
+              `[CircuitGuard Sidecar] Running for JLCEDA Pro Extension`,
+              `  HTTP API:       ${handle.url}`,
+              `  WebSocket:      ${handle.wsUrl}`,
+              `  Browser UI:     ${handle.previewUrl}`,
+              `  Token Guard:    ${handle.tokenRequired ? 'ENABLED' : 'OFF (127.0.0.1 Origin Guard ON)'}`,
+              `  Ready LLMs:     ${readyProviders.join(', ') || 'none'}`,
+              `  JLC Open API:   ${jlcOpenReady ? 'READY' : 'NOT_CONFIGURED'}`,
+              `Press Ctrl+C to stop.`,
+              '',
+            ].join('\n'),
+          );
+        }
+
+        await new Promise<void>((resolve) => {
+          const shutdown = async () => {
+            await handle.close();
+            resolve();
+          };
+          process.once('SIGINT', () => void shutdown());
+          process.once('SIGTERM', () => void shutdown());
+        });
         return 0;
       }
 

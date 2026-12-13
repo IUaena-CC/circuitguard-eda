@@ -1,0 +1,128 @@
+{
+  "name": "circuitguard-eda-assistant",
+  "uuid": "a7c3e91b4f204d8a9c6e1b2d3f4a5c6d",
+  "displayName": "CircuitGuard AI 防烧板助手",
+  "description": "CircuitGuard 嵌入式工程审图与原子修图助手：悬浮小窗联动原理图/PCB飞镜定位、防幻觉跨手册体检、AI 对话与五重门禁一键修图、嘉立创开放平台实时打样估价与 SMT 库存核验。",
+  "version": "0.2.0",
+  "publisher": "CircuitGuard",
+  "engines": {
+    "eda": ">=2.2.0"
+  },
+  "license": "Apache-2.0",
+  "categories": "Other",
+  "keywords": [
+    "CircuitGuard",
+    "AI",
+    "Agent",
+    "ERC",
+    "DRC",
+    "AutoFix"
+  ],
+  "images": {
+    "logo": "./images/logo.png"
+  },
+  "homepage": "https://github.com/IUaena-CC/circuitguard-eda",
+  "bugs": "https://github.com/IUaena-CC/circuitguard-eda/issues",
+  "activationEvents": {},
+  "entry": "./dist/index",
+  "dependentExtensions": {},
+  "headerMenus": {
+    "home": [
+      {
+        "id": "cg_menu_home",
+        "title": "CircuitGuard",
+        "menuItems": [
+          {
+            "id": "cg_open_panel_home",
+            "title": "打开 AI 防烧板助手小窗",
+            "registerFn": "openAssistantPanel"
+          },
+          {
+            "id": "cg_about_home",
+            "title": "关于与权限诊断",
+            "registerFn": "showAbout"
+          }
+        ]
+      }
+    ],
+    "schematic": [
+      {
+        "id": "cg_menu_schematic",
+        "title": "CircuitGuard",
+        "menuItems": [
+          {
+            "id": "cg_open_panel_sch",
+            "title": "打开 AI 防烧板助手小窗",
+            "registerFn": "openAssistantPanel"
+          },
+          {
+            "id": "cg_quick_audit_sch",
+            "title": "一键语义体检 + 红框高亮",
+            "registerFn": "quickAuditHighlight"
+          },
+          {
+            "id": "cg_clear_hl_sch",
+            "title": "清除画布红框",
+            "registerFn": "clearCanvasHighlights"
+          },
+          {
+            "id": "cg_about_sch",
+            "title": "关于与连接诊断",
+            "registerFn": "showAbout"
+          }
+        ]
+      }
+    ],
+    "sch": [
+      {
+        "id": "cg_menu_sch_legacy",
+        "title": "CircuitGuard",
+        "menuItems": [
+          {
+            "id": "cg_open_panel_sch_l",
+            "title": "打开 AI 防烧板助手小窗",
+            "registerFn": "openAssistantPanel"
+          },
+          {
+            "id": "cg_quick_audit_sch_l",
+            "title": "一键语义体检 + 红框高亮",
+            "registerFn": "quickAuditHighlight"
+          },
+          {
+            "id": "cg_clear_hl_sch_l",
+            "title": "清除画布红框",
+            "registerFn": "clearCanvasHighlights"
+          }
+        ]
+      }
+    ],
+    "pcb": [
+      {
+        "id": "cg_menu_pcb",
+        "title": "CircuitGuard",
+        "menuItems": [
+          {
+            "id": "cg_open_panel_pcb",
+            "title": "打开 AI 防烧板助手小窗",
+            "registerFn": "openAssistantPanel"
+          },
+          {
+            "id": "cg_quick_audit_pcb",
+            "title": "一键语义体检 + 红框高亮",
+            "registerFn": "quickAuditHighlight"
+          },
+          {
+            "id": "cg_clear_hl_pcb",
+            "title": "清除画布红框",
+            "registerFn": "clearCanvasHighlights"
+          },
+          {
+            "id": "cg_about_pcb",
+            "title": "关于与连接诊断",
+            "registerFn": "showAbout"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,11 +1,12 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { auditProject } from '../auditor/auditor.ts';
 import type { AuditFinding } from '../auditor/types.ts';
 import { LcedaRunner } from '../bridge/lceda-runner.ts';
 import { resolveEprj3Project } from '../parser/hsg-builder.ts';
 import type { HardwareSemanticGraph, HsgBoardOutline } from '../parser/types.ts';
 import { computeProjectDigest, createProjectSnapshot, restoreProjectSnapshot } from './snapshot.ts';
-import type { AppliedFixRecord, AutoFixOptions, AutoFixResult } from './types.ts';
+import type { AppliedFixRecord, AutoFixOptions, AutoFixResult, FixProgressEvent } from './types.ts';
 import { computeHsgPinNetDiff, runFiveGateVerification } from './verifier.ts';
 
 interface BasicResistorSpec {
@@ -291,6 +292,77 @@ function sleepSync(ms: number): void {
 }
 
 /**
+ * Normalize filesystem paths across Windows/POSIX for comparing open GUI session paths.
+ */
+export function normalizeFsPath(p: string): string {
+  const resolved = path.resolve(p).replace(/\\/g, '/').replace(/\/+$/, '');
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+/**
+ * Find an active JLCEDA Pro session whose project path matches `projectDir` or its `.eprj3`.
+ */
+export function findMatchingOpenSession(
+  runner: LcedaRunner,
+  projectDir: string,
+  eprj3Path?: string,
+): string | null {
+  const listRes = runner.sessionList();
+  if (!listRes.ok || !Array.isArray(listRes.value)) return null;
+  const targetDirNorm = normalizeFsPath(projectDir);
+  const targetEprj3Norm = eprj3Path ? normalizeFsPath(eprj3Path) : null;
+
+  for (const s of listRes.value) {
+    if (!s || s.status === 'closed' || !s.path) continue;
+    const spNorm = normalizeFsPath(s.path);
+    const parentNorm = normalizeFsPath(path.dirname(s.path));
+    if (
+      spNorm === targetDirNorm ||
+      (targetEprj3Norm && spNorm === targetEprj3Norm) ||
+      parentNorm === targetDirNorm
+    ) {
+      return s.sessionId;
+    }
+  }
+  return null;
+}
+
+function flushSessionDocumentsToDisk(runner: LcedaRunner, sessionId: string): void {
+  runner.invoke(
+    sessionId,
+    `
+try { await eda.sch_Document.save(); } catch {}
+try { await eda.pcb_Document.save(); } catch {}
+try {
+  const cur = await eda.dmt_Project.getCurrentProjectInfo();
+  if (cur && cur.uuid) {
+    await eda.sch_SourceDocument.waitForPersistReady({ projectId: cur.uuid, timeoutMs: 20000 });
+  }
+} catch {}
+try { await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 20000 }); } catch {}
+return true;
+`,
+    30_000,
+  );
+}
+
+function refreshReusedSessionAfterRestore(runner: LcedaRunner, sessionId: string): void {
+  runner.invoke(
+    sessionId,
+    `
+try {
+  const cur = await eda.dmt_Project.getCurrentProjectInfo();
+  if (cur && cur.uuid) {
+    await eda.dmt_Project.waitForReady(cur.uuid, 15000);
+  }
+} catch {}
+return true;
+`,
+    20_000,
+  );
+}
+
+/**
  * Execute CircuitGuard's Atomic Transactional Auto-Fix Engine with 5-Gate Verification
  * and Byte-Exact Rollback Guardrail on an `.eprj3` project folder.
  */
@@ -301,9 +373,43 @@ export async function autoFixProject(
   const startedAt = performance.now();
   const manifest = resolveEprj3Project(projectPathOrDir);
   const projectDir = manifest.projectDir;
+  const runner = options.runner ?? new LcedaRunner({ timeoutMs: options.timeoutMs ?? 180_000 });
+  const emitProgress = (
+    stage: FixProgressEvent['stage'],
+    message: string,
+    details?: Record<string, unknown>,
+  ): void => {
+    try {
+      options.onProgress?.({
+        stage,
+        message,
+        timestamp: new Date().toISOString(),
+        ...(details ? { details } : {}),
+      });
+    } catch {
+      // ignore listener failures
+    }
+  };
+
+  let reusedSid: string | null = options.reuseSessionId?.trim() || null;
+  if (!reusedSid && options.autoReuseGuiSession) {
+    reusedSid = findMatchingOpenSession(runner, projectDir, manifest.eprj3Path);
+  }
+  if (reusedSid) {
+    emitProgress('flushing_gui', '正在同步当前 JLCEDA GUI 窗口中的未保存修改至磁盘...', {
+      sessionId: reusedSid,
+    });
+    flushSessionDocumentsToDisk(runner, reusedSid);
+    sleepSync(200);
+  }
+
   const preAudit = auditProject(projectDir, options.auditOptions);
   const snapshot = createProjectSnapshot(projectDir);
   const digestBefore = snapshot.digest.rootSha256;
+  emitProgress('snapshot_created', `已建立修复前 SHA-256 原子快照 (${digestBefore.slice(0, 12)}...)`, {
+    digestBefore,
+    sessionReused: Boolean(reusedSid),
+  });
 
   const fixableFindings = preAudit.findings.filter(
     (f) => f.autoFixable && f.severity === 'critical' && f.remediation.suggestedAction,
@@ -311,6 +417,9 @@ export async function autoFixProject(
 
   // Fast-path guardrail: clean boards & non-fixable / unknown specs touch zero files
   if (fixableFindings.length === 0) {
+    emitProgress('completed', '未检测到可自动修复的致命缺陷，保持原工程零修改。', {
+      status: 'NO_CHANGES_NEEDED',
+    });
     return {
       status: 'NO_CHANGES_NEEDED',
       projectDir,
@@ -321,12 +430,12 @@ export async function autoFixProject(
       pinNetDiffFromInitialCount: 0,
       appliedFixes: [],
       gates: null,
+      sessionReused: Boolean(reusedSid),
+      reusedSessionId: reusedSid,
       preAudit,
       postAudit: preAudit,
     };
   }
-
-  const runner = options.runner ?? new LcedaRunner({ timeoutMs: options.timeoutMs ?? 180_000 });
   const hsg = preAudit.hsg;
   let nextRIdx = allocateNextResistorIndex(hsg);
   const minSchY = Math.min(
@@ -540,19 +649,29 @@ export async function autoFixProject(
   const newPcbSlots = computeCandidatePcbSlots(hsg, addedPcbComponentsCount);
   const existingPcbDesignators = hsg.components.filter((c) => c.pcb !== null).map((c) => c.designator);
 
-  const openRes = runner.open(projectDir, true);
-  if (!openRes.ok || !openRes.value?.sessionId) {
-    throw new Error(`Failed to open headless JLCEDA session: ${JSON.stringify(openRes.error)}`);
+  const ownsSession = !reusedSid;
+  let sid = reusedSid ?? '';
+  if (ownsSession) {
+    const openRes = runner.open(projectDir, true);
+    if (!openRes.ok || !openRes.value?.sessionId) {
+      throw new Error(`Failed to open headless JLCEDA session: ${JSON.stringify(openRes.error)}`);
+    }
+    sid = openRes.value.sessionId;
   }
-  const sid = openRes.value.sessionId;
   let sessionClosed = false;
 
   const closeOnce = () => {
-    if (!sessionClosed) {
+    if (ownsSession && !sessionClosed) {
       sessionClosed = true;
       runner.closeSession(sid, true);
     }
   };
+
+  emitProgress(
+    'mutating_eda',
+    `正在通过 JLCEDA Pro (${ownsSession ? '无头验证会话' : '已打开的 GUI 窗口'}) 执行 ${plannedFixes.length} 项原位原理图/PCB 修改...`,
+    { sessionId: sid, sessionReused: !ownsSession, actionCount: plannedFixes.length },
+  );
 
   try {
     const mutateCode = `
@@ -957,8 +1076,16 @@ return { groupId, routeStatus };
       closeOnce();
       sleepSync(300);
       restoreProjectSnapshot(snapshot, projectDir);
+      if (!ownsSession) {
+        refreshReusedSessionAfterRestore(runner, sid);
+      }
       const digestAfter = computeProjectDigest(projectDir).rootSha256;
       const postAudit = auditProject(projectDir, options.auditOptions);
+      emitProgress('rolled_back', `修改阶段异常，已字节级回滚至修复前快照 (${errMsg})`, {
+        digestBefore,
+        digestAfter,
+        byteIdenticalToInitial: digestAfter === digestBefore,
+      });
       return {
         status: 'ROLLBACK_SAFE',
         projectDir,
@@ -970,14 +1097,16 @@ return { groupId, routeStatus };
         appliedFixes: plannedFixes,
         gates: null,
         rollbackReason: errMsg,
+        sessionReused: !ownsSession,
+        reusedSessionId: ownsSession ? null : sid,
         preAudit,
         postAudit,
       };
     }
 
-    const { groupId } = mutRes.value;
     // Allow brief filesystem flush before Gate 1 formatValidate reads disk files
     sleepSync(400);
+    emitProgress('running_five_gates', '正在执行五重门禁验证 (formatValidate / SCH ERC / PCB DRC / Ratlines / HSG 网表)...');
 
     const { gates, postAudit } = runFiveGateVerification(
       runner,
@@ -990,6 +1119,11 @@ return { groupId, routeStatus };
       sleepSync(300);
       closeOnce();
       const digestAfter = computeProjectDigest(projectDir).rootSha256;
+      emitProgress('completed', '五重门禁全部通过，已原子提交修图结果 (FIXED_VERIFIED)。', {
+        digestBefore,
+        digestAfter,
+        gates,
+      });
       return {
         status: 'FIXED_VERIFIED',
         projectDir,
@@ -1000,16 +1134,18 @@ return { groupId, routeStatus };
         pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, postAudit.hsg).length,
         appliedFixes: plannedFixes,
         gates,
+        sessionReused: !ownsSession,
+        reusedSessionId: ownsSession ? null : sid,
         preAudit,
         postAudit,
       };
     }
 
-    // One or more verification gates failed: undo last committed group + close session + byte-exact restore
+    // One or more verification gates failed: undo last committed group + close owned session + byte-exact restore
     try {
       runner.invoke(
         sid,
-        `try { await eda.pcb_Document.undoLastCommandGroup(); } catch {} return true;`,
+        `try { await eda.pcb_Document.undoLastCommandGroup(); } catch {} try { await eda.pcb_Document.save(); } catch {} return true;`,
         30_000,
       );
     } catch {
@@ -1018,6 +1154,9 @@ return { groupId, routeStatus };
     closeOnce();
     sleepSync(300);
     restoreProjectSnapshot(snapshot, projectDir);
+    if (!ownsSession) {
+      refreshReusedSessionAfterRestore(runner, sid);
+    }
     const digestAfter = computeProjectDigest(projectDir).rootSha256;
     const restoredAudit = auditProject(projectDir, options.auditOptions);
 
@@ -1029,6 +1168,13 @@ return { groupId, routeStatus };
     if (!gates.netlistAndSemantic.passed) {
       failedGates.push(`Gate5:semantic(critical=${gates.netlistAndSemantic.remainingCriticalCount}, selfDiff=${gates.netlistAndSemantic.netlistSelfDiffCount})`);
     }
+    const rollbackReason = `Verification failed at [${failedGates.join(', ')}]; project restored byte-for-byte to pre-fix snapshot.`;
+    emitProgress('rolled_back', rollbackReason, {
+      failedGates,
+      digestBefore,
+      digestAfter,
+      byteIdenticalToInitial: digestAfter === digestBefore,
+    });
 
     return {
       status: 'ROLLBACK_SAFE',
@@ -1040,7 +1186,9 @@ return { groupId, routeStatus };
       pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, restoredAudit.hsg).length,
       appliedFixes: plannedFixes,
       gates,
-      rollbackReason: `Verification failed at [${failedGates.join(', ')}]; project restored byte-for-byte to pre-fix snapshot.`,
+      rollbackReason,
+      sessionReused: !ownsSession,
+      reusedSessionId: ownsSession ? null : sid,
       preAudit,
       postAudit: restoredAudit,
     };
@@ -1049,9 +1197,14 @@ return { groupId, routeStatus };
     sleepSync(300);
     if (fs.existsSync(projectDir)) {
       restoreProjectSnapshot(snapshot, projectDir);
+      if (!ownsSession) {
+        refreshReusedSessionAfterRestore(runner, sid);
+      }
     }
     const digestAfter = computeProjectDigest(projectDir).rootSha256;
     const restoredAudit = auditProject(projectDir, options.auditOptions);
+    const errMsg = err instanceof Error ? err.message : String(err);
+    emitProgress('rolled_back', `事务异常回滚: ${errMsg}`, { digestBefore, digestAfter });
     return {
       status: 'ROLLBACK_SAFE',
       projectDir,
@@ -1062,7 +1215,9 @@ return { groupId, routeStatus };
       pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, restoredAudit.hsg).length,
       appliedFixes: plannedFixes,
       gates: null,
-      rollbackReason: err instanceof Error ? err.message : String(err),
+      rollbackReason: errMsg,
+      sessionReused: !ownsSession,
+      reusedSessionId: ownsSession ? null : sid,
       preAudit,
       postAudit: restoredAudit,
     };

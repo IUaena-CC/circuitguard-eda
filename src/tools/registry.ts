@@ -491,6 +491,14 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
           type: 'string',
           description: 'Optional directory to copy the project into before applying fixes, keeping source intact.',
         },
+        reuseSessionId: {
+          type: 'string',
+          description: 'Optional existing JLCEDA Pro GUI sessionId to execute mutations and rollback checks in-place without spawning a duplicate headless session.',
+        },
+        autoReuseGuiSession: {
+          type: 'boolean',
+          description: 'When true, automatically detect and reuse an open JLCEDA Pro session matching projectPath after flushing its unsaved edits.',
+        },
         minPowerTrackWidthMil: { type: 'number', description: 'Optional minimum safe power trace width in mil.' },
         maxDecouplingDistanceMm: { type: 'number', description: 'Optional maximum decoupling distance threshold in mm.' },
       },
@@ -500,6 +508,8 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
     execute: async (args) => {
       const projectPath = requireStringArg(args, 'projectPath');
       const workingCopyDir = optionalStringArg(args, 'workingCopyDir');
+      const reuseSessionId = optionalStringArg(args, 'reuseSessionId');
+      const autoReuseGuiSession = optionalBooleanArg(args, 'autoReuseGuiSession');
       const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
       const maxDecouplingDistanceMm = optionalNumberArg(args, 'maxDecouplingDistanceMm');
 
@@ -511,6 +521,8 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       }
 
       const res = await autoFixProject(targetDir, {
+        reuseSessionId: workingCopyDir ? undefined : reuseSessionId,
+        autoReuseGuiSession: workingCopyDir ? false : autoReuseGuiSession,
         auditOptions: { minPowerTrackWidthMil, maxDecouplingDistanceMm },
       });
 
@@ -522,6 +534,8 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         digestAfter: res.digestAfter,
         byteIdenticalToInitial: res.byteIdenticalToInitial,
         pinNetDiffFromInitialCount: res.pinNetDiffFromInitialCount,
+        sessionReused: res.sessionReused ?? false,
+        reusedSessionId: res.reusedSessionId ?? null,
         appliedFixes: res.appliedFixes,
         gates: res.gates,
         rollbackReason: res.rollbackReason ?? null,

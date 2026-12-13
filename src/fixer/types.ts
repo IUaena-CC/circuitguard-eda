@@ -41,10 +41,26 @@ export interface FiveGateReport {
   allPassed: boolean;
 }
 
+export interface FixProgressEvent {
+  stage:
+    | 'flushing_gui'
+    | 'snapshot_created'
+    | 'mutating_eda'
+    | 'running_five_gates'
+    | 'completed'
+    | 'rolled_back';
+  message: string;
+  timestamp: string;
+  details?: Record<string, unknown>;
+}
+
 export interface AutoFixOptions {
   runner?: LcedaRunner;
   auditOptions?: AuditOptions;
   timeoutMs?: number;
+  reuseSessionId?: string;
+  autoReuseGuiSession?: boolean;
+  onProgress?: (event: FixProgressEvent) => void;
 }
 
 export interface AutoFixResult {
@@ -58,6 +74,8 @@ export interface AutoFixResult {
   appliedFixes: AppliedFixRecord[];
   gates: FiveGateReport | null;
   rollbackReason?: string;
+  sessionReused?: boolean;
+  reusedSessionId?: string | null;
   preAudit: AuditResult;
   postAudit: AuditResult;
 }

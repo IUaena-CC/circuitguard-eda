@@ -8,3 +8,4 @@ tmp/
 .env.*
 !.env.example
 cli-practice-logs/
+extensions/*/build/

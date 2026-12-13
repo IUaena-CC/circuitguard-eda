@@ -7,4 +7,5 @@ export * from './fixer/index.ts';
 export * from './tools/index.ts';
 export * from './mcp/index.ts';
 export * from './agent/index.ts';
+export * from './server/index.ts';
 export * from './cli/index.ts';

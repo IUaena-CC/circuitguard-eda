@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CircuitGuard AI 防烧板助手</title>
+  <style>
+    :root {
+      --bg: #070d18;
+      --bg-2: #0c1526;
+      --card: #101b30;
+      --card-2: #0a1222;
+      --border: #1e2d48;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ff3b5c;
+      --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; line-height: 1.48; }
+    .app { display: flex; flex-direction: column; width: 100%; max-width: 100%; height: 100vh; overflow: hidden; }
+    .topbar { width: 100%; min-width: 0; overflow: hidden; background: var(--bg-2); border-bottom: 1px solid var(--border); padding: 9px 10px 8px; flex-shrink: 0; }
+    .brand-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 140px; overflow: hidden; }
+    .brand svg { flex-shrink: 0; }
+    .brand-title { font-weight: 700; font-size: 13.5px; color: #f8fafc; white-space: nowrap; }
+    .brand-sub { font-size: 10.5px; color: var(--muted); font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; font-family: var(--mono); border: 1px solid var(--border); background: var(--card-2); color: var(--muted); white-space: nowrap; }
+    .pill.ready { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.12); }
+    .pill.warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
+    .pill.crit { color: #fda4af; border-color: rgba(255, 59, 92, 0.45); background: rgba(255, 59, 92, 0.14); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .icon-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 7px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+    .icon-btn:hover { border-color: var(--accent); color: #fff; }
+    .proj-bar { display: flex; gap: 6px; margin-top: 8px; align-items: center; width: 100%; min-width: 0; }
+    .proj-bar select, .proj-bar input, .field input, .field select, textarea {
+      width: 100%; max-width: 100%; background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; font-family: inherit;
+    }
+    .proj-bar select { flex: 1 1 0%; width: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .proj-bar input { flex: 1 1 0%; width: 0; min-width: 0; }
+    .proj-bar .btn { flex-shrink: 0; }
+    .diag-banner { margin: 8px 12px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); font-size: 12px; flex-shrink: 0; }
+    .diag-banner.crit { border-color: rgba(255, 59, 92, 0.5); background: rgba(255, 59, 92, 0.12); }
+    .diag-banner h4 { margin: 0 0 4px; font-size: 12.5px; color: #fef08a; }
+    .diag-banner.crit h4 { color: #fda4af; }
+    .diag-banner ol, .diag-banner ul { margin: 4px 0 8px 18px; padding: 0; }
+    .settings-drawer { background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px; font-size: 12px; flex-shrink: 0; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+    .toggle-row { display: flex; align-items: center; gap: 7px; margin-top: 8px; font-size: 12px; color: #cbd5e1; }
+    .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; background: var(--bg-2); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .tab-btn { min-width: 0; background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 2px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56, 189, 248, 0.06); }
+    .main { flex: 1; width: 100%; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 10px 10px 18px; }
+    .tab-pane { display: none; min-width: 0; }
+    .tab-pane.active { display: block; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .btn { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
+    .btn.danger { background: rgba(255, 59, 92, 0.16); border-color: rgba(255, 59, 92, 0.55); color: #fecdd3; }
+    .btn.success { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; }
+    .btn.sm { padding: 3px 7px; font-size: 11px; border-radius: 5px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 6px; margin-bottom: 10px; width: 100%; }
+    .kpi { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 7px; overflow: hidden; }
+    .kpi strong { display: block; font-size: 16px; font-family: var(--mono); color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; margin-bottom: 9px; }
+    .finding { border-left: 3px solid var(--accent); }
+    .finding.critical { border-left-color: var(--crit); }
+    .finding.warning { border-left-color: var(--warn); }
+    .finding-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .badge { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; }
+    .badge.critical { background: rgba(255, 59, 92, 0.18); color: #fda4af; border: 1px solid rgba(255, 59, 92, 0.45); }
+    .badge.warning { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .badge.info { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .finding-title { font-weight: 700; font-size: 13px; color: #f8fafc; margin: 2px 0 4px; }
+    .finding-msg { font-size: 12px; color: #cbd5e1; margin: 0 0 6px; }
+    .math-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 11px; color: #fef08a; margin-bottom: 6px; word-break: break-all; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+    .chip { font-family: var(--mono); font-size: 10.5px; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--card-2); color: #86efac; cursor: pointer; }
+    .chip.net { color: #ddd6fe; cursor: default; }
+    .chip:hover { border-color: var(--accent); }
+    .rem { font-size: 11.5px; color: #cbd5e1; border-top: 1px dashed var(--border); padding-top: 6px; margin-top: 6px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .filter-chip { background: var(--card-2); border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 3px 9px; font-size: 11px; cursor: pointer; }
+    .filter-chip.active { color: #fff; border-color: var(--accent); background: rgba(56, 189, 248, 0.16); }
+    .chat-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; max-height: 390px; overflow-y: auto; padding-right: 2px; }
+    .msg { border-radius: 9px; padding: 8px 10px; font-size: 12px; border: 1px solid var(--border); }
+    .msg.user { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); align-self: flex-end; max-width: 92%; }
+    .msg.ai { background: var(--card); max-width: 100%; white-space: pre-wrap; word-break: break-word; }
+    .msg.tool { background: var(--card-2); font-family: var(--mono); font-size: 11px; border-left: 3px solid var(--accent); }
+    .msg.tool.err { border-left-color: var(--crit); }
+    .msg.verdict { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.45); }
+    .msg.verdict.rollback { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); }
+    .prompt-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+    .composer { display: flex; flex-direction: column; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 8px; }
+    .composer-row { display: flex; gap: 6px; align-items: center; }
+    .composer-row select { flex: 1; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { text-align: left; padding: 6px 5px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
+    .gate-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 9px; background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; margin-bottom: 6px; font-size: 12px; }
+    .sha { font-family: var(--mono); font-size: 11px; word-break: break-all; color: #cbd5e1; }
+    .muted { color: var(--muted); }
+    .empty { padding: 14px; text-align: center; color: var(--muted); background: var(--card); border: 1px dashed var(--border); border-radius: 9px; font-size: 12px; }
+    .hidden { display: none !important; }
+    code { font-family: var(--mono); background: rgba(148, 163, 184, 0.12); padding: 1px 4px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <rect width="24" height="24" rx="6" fill="#0d1b2a" stroke="#38bdf8" stroke-width="1.4"/>
+            <path d="M12 3.5L18.5 6.3V11.8C18.5 16.1 15.7 19.6 12 20.8C8.3 19.6 5.5 16.1 5.5 11.8V6.3L12 3.5Z" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+            <path d="M9.2 12L11.2 14L15 9.8" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <div class="brand-title">CircuitGuard AI</div>
+            <div class="brand-sub" id="mode-subtitle">探测运行环境中...</div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span class="pill" id="conn-pill"><span class="dot"></span><span id="conn-text">检测中</span></span>
+          <button class="icon-btn" id="btn-refresh-ctx" title="刷新工程与连接状态">刷新</button>
+          <button class="icon-btn" id="btn-toggle-settings">设置</button>
+        </div>
+      </div>
+
+      <div class="proj-bar">
+        <select id="project-select" title="选择打开中的 JLCEDA 工程或内置示例">
+          <option value="">正在识别当前工程...</option>
+        </select>
+        <button class="btn sm primary" id="btn-use-custom">路径</button>
+      </div>
+      <div class="proj-bar hidden" id="custom-path-row">
+        <input id="custom-path-input" type="text" placeholder="输入本地 .eprj3 / 工程目录路径..." />
+        <button class="btn sm primary" id="btn-apply-custom">应用</button>
+      </div>
+    </header>
+
+    <div id="diag-banner" class="diag-banner hidden"></div>
+
+    <section id="settings-drawer" class="settings-drawer hidden">
+      <div class="settings-grid">
+        <div class="field">
+          <label>本机 Sidecar URL</label>
+          <input id="cfg-url" type="text" value="http://127.0.0.1:18432" />
+        </div>
+        <div class="field">
+          <label>访问令牌 Token（可选）</label>
+          <input id="cfg-token" type="password" placeholder="若未设置可留空" />
+        </div>
+      </div>
+      <div class="settings-grid" style="margin-top:8px;">
+        <div class="field">
+          <label>默认大模型厂商</label>
+          <select id="cfg-provider"></select>
+        </div>
+        <div class="field">
+          <label>最小电源线宽阈值 (mil，留空按 IPC-2221)</label>
+          <input id="cfg-min-pwr" type="number" placeholder="例如 45 (演练冲突)" />
+        </div>
+      </div>
+      <label class="toggle-row">
+        <input id="cfg-safe-copy" type="checkbox" />
+        <span>试修隔离模式（开启后先复制到临时副本修改，不改动原工程；关闭则复用当前 GUI 窗口并受快照回滚保护）</span>
+      </label>
+      <label class="toggle-row">
+        <input id="cfg-auto-sync" type="checkbox" checked />
+        <span>画布点击器件联动快查（在 PCB 交叉选择时自动查询芯片手册规格与立创实时库存）</span>
+      </label>
+      <div class="btn-row" style="margin-top:8px; margin-bottom:0;">
+        <button class="btn sm primary" id="btn-save-cfg">保存并重新检测</button>
+        <button class="btn sm" id="btn-close-cfg">收起</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="audit">缺陷体检</button>
+      <button class="tab-btn" data-tab="agent">AI 对话修图</button>
+      <button class="tab-btn" data-tab="quote">实时报价/库存</button>
+      <button class="tab-btn" data-tab="gates">门禁与快照</button>
+    </nav>
+
+    <main class="main">
+      <!-- Tab 1: Audit -->
+      <section class="tab-pane active" id="tab-audit">
+        <div class="btn-row">
+          <button class="btn primary" id="btn-run-audit">立即语义体检</button>
+          <button class="btn" id="btn-hl-all" disabled>画布红框高亮</button>
+          <button class="btn" id="btn-hl-clear">清除红框</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><strong id="kpi-crit" style="color:var(--crit)">—</strong><span>Critical 致命</span></div>
+          <div class="kpi"><strong id="kpi-warn" style="color:var(--warn)">—</strong><span>Warning 警告</span></div>
+          <div class="kpi"><strong id="kpi-info" style="color:var(--accent)">—</strong><span>Info 未知降级</span></div>
+          <div class="kpi"><strong id="kpi-ms">—</strong><span>审计耗时 ms</span></div>
+        </div>
+
+        <div id="comp-inspector" class="card hidden"></div>
+
+        <div class="filter-row">
+          <button class="filter-chip active" data-sev="all">全部</button>
+          <button class="filter-chip" data-sev="critical">Critical</button>
+          <button class="filter-chip" data-sev="warning">Warning</button>
+          <button class="filter-chip" data-sev="info">Info</button>
+        </div>
+
+        <div id="findings-list">
+          <div class="empty">点击「立即语义体检」对当前工程执行 15 条防烧板规则与跨手册核验。</div>
+        </div>
+
+        <div id="rails-card" class="card hidden">
+          <div class="finding-title">推导电源轨与串接透传链路</div>
+          <table>
+            <thead><tr><th>网络</th><th>电压</th><th>电流</th><th>推导来源</th></tr></thead>
+            <tbody id="rails-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="unknown-card" class="card hidden">
+          <div class="finding-title">防幻觉降级器件边界 (UNKNOWN)</div>
+          <table>
+            <thead><tr><th>位号</th><th>型号</th><th>LCSC</th><th>状态</th></tr></thead>
+            <tbody id="unknown-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 2: AI Agent Chat + Fix -->
+      <section class="tab-pane" id="tab-agent">
+        <div class="btn-row">
+          <button class="btn" id="btn-plan-fix">预览修复方案 (Dry-Run)</button>
+          <button class="btn danger" id="btn-apply-fix">一键事务修图 + 五门禁</button>
+        </div>
+
+        <div id="plan-preview-card" class="card hidden"></div>
+
+        <div class="chat-box" id="chat-feed">
+          <div class="msg ai">你好，我是 <b>CircuitGuard AI 硬件审图助手</b>。你可以让我只读诊断当前工程的过压/载流/去耦/接口漏洞，也可以直接触发带 SHA-256 快照回滚保护的事务级自动修图。</div>
+        </div>
+
+        <div class="prompt-pills">
+          <button class="filter-chip quick-prompt" data-mode="audit" data-prompt="请全面体检当前工程的防烧板风险，逐条给出数学证据与整改建议（仅只读审计）。">全面诊断烧板风险</button>
+          <button class="filter-chip quick-prompt" data-mode="audit" data-prompt="核查当前工程所有电容耐压降额与未知芯片规格 (PART_SPEC_UNKNOWN)。">核查耐压与未知器件</button>
+          <button class="filter-chip quick-prompt" data-mode="fix" data-prompt="请审计当前工程，对全部可自动修复的致命缺陷执行原子事务修图并跑完五重门禁验证。">AI 自主修图并五门禁验收</button>
+        </div>
+
+        <div class="composer">
+          <div class="composer-row">
+            <select id="agent-mode" title="Agent 执行模式">
+              <option value="audit">只读审计对话 (安全零改图)</option>
+              <option value="fix">自主事务修图 (含快照回滚)</option>
+            </select>
+            <select id="agent-provider" title="选择在线大模型"></select>
+          </div>
+          <textarea id="agent-prompt" rows="2" placeholder="输入指令，例如：帮我检查 Type-C CC 与 VBUS 载流宽度并自动修复..."></textarea>
+          <div class="composer-row" style="justify-content:flex-end;">
+            <button class="btn primary" id="btn-send-agent">发送给 AI Agent</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Live Quote & SMT Stock -->
+      <section class="tab-pane" id="tab-quote">
+        <div class="card">
+          <div class="settings-grid">
+            <div class="field">
+              <label>打样片数 (pcs)</label>
+              <select id="quote-qty">
+                <option value="5" selected>5 片</option>
+                <option value="10">10 片</option>
+                <option value="20">20 片</option>
+                <option value="50">50 片</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>阻焊颜色</label>
+              <select id="quote-color">
+                <option value="绿色" selected>绿色</option>
+                <option value="黑色">黑色</option>
+                <option value="蓝色">蓝色</option>
+                <option value="红色">红色</option>
+                <option value="白色">白色</option>
+              </select>
+            </div>
+          </div>
+          <div class="composer-row" style="margin-top:8px;">
+            <select id="quote-layers" style="width:120px;background:var(--card-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px;">
+              <option value="" selected>层数：自动推断</option>
+              <option value="2">2 层板</option>
+              <option value="4">4 层板</option>
+              <option value="6">6 层板</option>
+            </select>
+            <button class="btn primary" id="btn-run-quote" style="flex:1;justify-content:center;">实时查价 & SMT 库存核验</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><strong id="q-pcb" style="color:var(--accent)">—</strong><span>PCB 实付预估</span></div>
+          <div class="kpi"><strong id="q-bom-unit" style="color:var(--ok)">—</strong><span>单板 BOM</span></div>
+          <div class="kpi"><strong id="q-bom-total">—</strong><span>批量 BOM</span></div>
+          <div class="kpi"><strong id="q-oos" style="color:var(--crit)">—</strong><span>缺货料号</span></div>
+        </div>
+
+        <div id="quote-meta" class="muted" style="font-size:11.5px;margin-bottom:8px;"></div>
+        <div id="quote-warnings"></div>
+        <div id="quote-bom-wrap">
+          <div class="empty">点击「实时查价 & SMT 库存核验」，通过 open-api.jlc.com 实时获取 PCB 打样费用与立创贴片库存（严格只读，不会自动下单）。</div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 5-Gate & Snapshot -->
+      <section class="tab-pane" id="tab-gates">
+        <div class="card">
+          <div class="finding-title">实时五重门禁状态 (5-Gate Guardrail)</div>
+          <div id="gates-board">
+            <div class="empty">尚未运行事务修图或五重门禁验证。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="finding-title">SHA-256 原子快照与回滚证明</div>
+          <div id="snapshot-proof">
+            <div class="muted" style="font-size:12px;">每次执行「一键事务修图」或 Agent fix 前都会自动记录完整目录 SHA-256，任意门禁失败即自动字节级复原。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="finding-title">执行过程事件时间线</div>
+          <div id="gate-timeline" style="font-family:var(--mono);font-size:11px;color:var(--muted);">暂无事件</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const hasEda = typeof eda !== 'undefined' && eda && eda.sys_MessageBus;
+      const LOCAL_CFG_KEY = 'circuitguard_ext_cfg_v1';
+
+      const state = {
+        config: {
+          sidecarUrl: hasEda ? 'http://127.0.0.1:18432' : window.location.origin,
+          token: '',
+          provider: '',
+          safeCopyMode: false,
+          autoSyncSelection: true,
+        },
+        health: null,
+        probeState: 'CHECKING',
+        editorContext: null,
+        projectPath: '',
+        matchedSessionId: null,
+        auditData: null,
+        sevFilter: 'all',
+        quoteData: null,
+        wsClient: null,
+        wsConnected: false,
+        timeline: [],
+        lastFixOrAgent: null,
+      };
+
+      const el = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      const Bridge = {
+        async getConfig() {
+          if (hasEda) {
+            return await eda.sys_MessageBus.rpcCall('cg:getConfig');
+          }
+          try {
+            const raw = localStorage.getItem(LOCAL_CFG_KEY);
+            return raw ? { ...state.config, ...JSON.parse(raw) } : state.config;
+          } catch {
+            return state.config;
+          }
+        },
+        async setConfig(patch) {
+          if (hasEda) {
+            return await eda.sys_MessageBus.rpcCall('cg:setConfig', patch);
+          }
+          const next = { ...state.config, ...patch };
+          try {
+            localStorage.setItem(LOCAL_CFG_KEY, JSON.stringify(next));
+          } catch {}
+          return next;
+        },
+        async probeSidecar() {
+          if (hasEda) {
+            return await eda.sys_MessageBus.rpcCall('cg:probeSidecar');
+          }
+          try {
+            const base = state.config.sidecarUrl.replace(/\/+$/, '');
+            const headers = state.config.token ? { 'X-CircuitGuard-Token': state.config.token } : {};
+            const r = await fetch(`${base}/api/health`, { headers });
+            const d = await r.json();
+            if (d.authRequired && !d.authenticated) {
+              return { state: 'AUTH_MISMATCH', message: 'Token 不匹配' };
+            }
+            return { state: 'READY', health: d };
+          } catch (e) {
+            return { state: 'SIDECAR_OFFLINE', message: String(e) };
+          }
+        },
+        async api(path, method = 'GET', body = undefined) {
+          if (hasEda) {
+            const res = await eda.sys_MessageBus.rpcCall('cg:sidecarFetch', { path, method, body });
+            if (!res) throw new Error('Sidecar RPC empty response');
+            if (res.error && res.status === 0) throw new Error(res.error.message || 'Sidecar offline');
+            return res.data;
+          }
+          const base = state.config.sidecarUrl.replace(/\/+$/, '');
+          const headers = {};
+          if (body !== undefined) headers['Content-Type'] = 'application/json';
+          if (state.config.token) headers['X-CircuitGuard-Token'] = state.config.token;
+          const resp = await fetch(`${base}${path}`, {
+            method,
+            headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+          });
+          return await resp.json();
+        },
+        async getEditorContext() {
+          if (hasEda) {
+            return await eda.sys_MessageBus.rpcCall('cg:getEditorContext');
+          }
+          const res = await Bridge.api('/api/sessions', 'GET');
+          return {
+            currentProject: null,
+            sessions: res.sessions || [],
+            demoProjects: res.demoProjects || [],
+            matchedSession: (res.sessions || []).find((s) => s.projectDir) || null,
+          };
+        },
+        async saveActiveDocs() {
+          if (!hasEda) return { schSaved: false, pcbSaved: false };
+          return await eda.sys_MessageBus.rpcCall('cg:saveActiveDocuments');
+        },
+        async focusFinding(payload) {
+          if (!hasEda) {
+            appendTimeline(`预览模式模拟飞镜定位: ${payload.domain.toUpperCase()} -> ${(payload.designators || []).join(', ')}`);
+            return { ok: true, previewOnly: true };
+          }
+          return await eda.sys_MessageBus.rpcCall('cg:focusFinding', payload);
+        },
+        async highlightFindings(findings) {
+          if (!hasEda) return { ok: true, previewOnly: true };
+          return await eda.sys_MessageBus.rpcCall('cg:highlightFindings', { findings });
+        },
+        async clearHighlights() {
+          if (!hasEda) return { ok: true, previewOnly: true };
+          return await eda.sys_MessageBus.rpcCall('cg:clearHighlights');
+        },
+        connectWs() {
+          if (hasEda) {
+            eda.sys_MessageBus.rpcCall('cg:connectWs').catch(() => {});
+            return;
+          }
+          try {
+            if (state.wsClient) state.wsClient.close();
+          } catch {}
+          const base = state.config.sidecarUrl.replace(/\/+$/, '').replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:');
+          const qs = state.config.token ? `?token=${encodeURIComponent(state.config.token)}` : '';
+          try {
+            const ws = new WebSocket(`${base}/ws${qs}`);
+            state.wsClient = ws;
+            ws.onopen = () => {
+              state.wsConnected = true;
+            };
+            ws.onmessage = (ev) => {
+              try {
+                handleWsMessage(JSON.parse(ev.data));
+              } catch {}
+            };
+            ws.onclose = () => {
+              state.wsConnected = false;
+            };
+          } catch {}
+        },
+      };
+
+      const activeJobListeners = new Map();
+
+      function handleWsMessage(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'job_event' && msg.jobId) {
+          const cb = activeJobListeners.get(msg.jobId);
+          if (cb) cb(msg.event);
+        }
+      }
+
+      if (hasEda) {
+        eda.sys_MessageBus.subscribe('cg:ws_event', (payload) => handleWsMessage(payload));
+        eda.sys_MessageBus.subscribe('cg:canvas_selected', (sel) => {
+          if (!state.config.autoSyncSelection) return;
+          const des = Array.isArray(sel?.designators) && sel.designators[0];
+          if (des && state.projectPath) {
+            inspectComponent(des);
+          }
+        });
+        eda.sys_MessageBus.subscribe('cg:ui_command', (cmd) => {
+          if (cmd?.command === 'quick_audit_highlight') {
+            switchTab('audit');
+            runAudit(true);
+          } else if (cmd?.command === 'open_diagnostics') {
+            el('settings-drawer').classList.remove('hidden');
+            refreshStatusAndContext();
+          }
+        });
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
+        });
+        document.querySelectorAll('.tab-pane').forEach((p) => {
+          p.classList.toggle('active', p.id === `tab-${tabName}`);
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      function appendTimeline(text) {
+        const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        state.timeline.unshift(`[${ts}] ${text}`);
+        if (state.timeline.length > 40) state.timeline.length = 40;
+        el('gate-timeline').innerHTML = state.timeline.map((l) => `<div>${esc(l)}</div>`).join('');
+      }
+
+      function renderConnBanner(probe) {
+        const pill = el('conn-pill');
+        const pillTxt = el('conn-text');
+        const banner = el('diag-banner');
+        pill.className = 'pill';
+        banner.className = 'diag-banner hidden';
+        banner.innerHTML = '';
+
+        state.probeState = probe.state;
+        if (probe.state === 'READY') {
+          state.health = probe.health;
+          pill.classList.add('ready');
+          const lcedaOk = probe.health?.lceda?.connected;
+          pillTxt.textContent = lcedaOk ? '引擎+EDA就绪' : '引擎就绪';
+          el('mode-subtitle').textContent = hasEda
+            ? `JLCEDA 插件模式 · ${probe.health?.lceda?.mode || 'HALF_OFFLINE'}`
+            : `本地预览模式 · ${probe.health?.lceda?.mode || 'HALF_OFFLINE'}`;
+          populateProviderDropdowns(probe.health);
+          return;
+        }
+
+        if (probe.state === 'PERMISSION_DENIED') {
+          pill.classList.add('crit');
+          pillTxt.textContent = '需授权外部交互';
+          banner.className = 'diag-banner crit';
+          banner.innerHTML = `
+            <h4>请先开启嘉立创 EDA 扩展「外部交互权限」</h4>
+            <ol>
+              <li>打开 <b>设置 → 扩展 → 扩展管理器</b></li>
+              <li>找到 <b>CircuitGuard AI 防烧板助手</b></li>
+              <li>勾选 <b>允许外部交互权限</b> 后点击下方重新检测</li>
+            </ol>
+            <button class="btn sm primary" id="btn-retry-probe">重新检测权限与连接</button>
+          `;
+        } else if (probe.state === 'AUTH_MISMATCH') {
+          pill.classList.add('warn');
+          pillTxt.textContent = 'Token 不匹配';
+          banner.className = 'diag-banner';
+          banner.innerHTML = `
+            <h4>本机 Sidecar 令牌校验未通过</h4>
+            <p style="margin:4px 0 8px;">请在右上角「设置」填入与启动参数 <code>--token</code> 一致的密钥后重新检测。</p>
+            <button class="btn sm primary" id="btn-retry-probe">重新检测</button>
+          `;
+        } else {
+          pill.classList.add('warn');
+          pillTxt.textContent = 'Sidecar 未启动';
+          banner.className = 'diag-banner';
+          banner.innerHTML = `
+            <h4>未检测到本机 CircuitGuard Sidecar 服务</h4>
+            <p style="margin:4px 0 6px;">请在仓库目录运行 <code>npm run serve</code> 或双击 <code>start-circuitguard-sidecar.cmd</code>（仅监听 <code>127.0.0.1</code>）。</p>
+            <button class="btn sm primary" id="btn-retry-probe">重新连接</button>
+          `;
+        }
+        const retryBtn = document.getElementById('btn-retry-probe');
+        if (retryBtn) retryBtn.addEventListener('click', () => refreshStatusAndContext());
+      }
+
+      function populateProviderDropdowns(health) {
+        const list = Array.isArray(health?.providers) ? health.providers : [];
+        const ready = list.filter(
+          (p) =>
+            p.status === 'DIRECT_READY' ||
+            p.status === 'GATEWAY_OPENROUTER_READY' ||
+            p.status === 'GATEWAY_SILICONFLOW_READY',
+        );
+        const optionsSource = ready.length > 0 ? ready : list;
+        const rec = state.config.provider || health?.recommendedProvider || (optionsSource[0]?.id || 'qwen');
+
+        for (const selectId of ['cfg-provider', 'agent-provider']) {
+          const sel = el(selectId);
+          const prev = sel.value || rec;
+          sel.innerHTML = optionsSource
+            .map((p) => `<option value="${esc(p.id)}">${esc(p.vendorName)} (${esc(p.id)})</option>`)
+            .join('');
+          if (optionsSource.some((p) => p.id === prev)) {
+            sel.value = prev;
+          } else if (optionsSource.some((p) => p.id === rec)) {
+            sel.value = rec;
+          }
+        }
+      }
+
+      function populateProjectSelector(ctx) {
+        state.editorContext = ctx;
+        const sel = el('project-select');
+        const opts = [];
+        const sessions = Array.isArray(ctx?.sessions) ? ctx.sessions : [];
+        const demos = Array.isArray(ctx?.demoProjects) ? ctx.demoProjects : [];
+
+        for (const s of sessions) {
+          if (!s.projectDir) continue;
+          const label = `[打开中${s.origin === 'user' ? ' GUI' : ''}] ${s.title || s.projectDir}`;
+          opts.push({ value: s.projectDir, label, sessionId: s.sessionId });
+        }
+        for (const d of demos) {
+          opts.push({ value: d.projectDir, label: `[内置示例] ${d.id} (${d.name})`, sessionId: '' });
+        }
+
+        const prevVal = state.projectPath;
+        if (opts.length === 0) {
+          sel.innerHTML = `<option value="">未检测到工程（请点击右侧「路径」手动指定）</option>`;
+          return;
+        }
+        sel.innerHTML = opts
+          .map((o) => `<option value="${esc(o.value)}" data-sid="${esc(o.sessionId)}">${esc(o.label)}</option>`)
+          .join('');
+
+        const preferred =
+          (prevVal && opts.some((o) => o.value === prevVal) ? prevVal : '') ||
+          ctx?.matchedSession?.projectDir ||
+          opts[0].value;
+        sel.value = preferred;
+        syncSelectedProject();
+      }
+
+      function syncSelectedProject() {
+        const sel = el('project-select');
+        state.projectPath = sel.value || '';
+        const selectedOpt = sel.selectedOptions && sel.selectedOptions[0];
+        state.matchedSessionId = selectedOpt ? selectedOpt.getAttribute('data-sid') || null : null;
+      }
+
+      el('project-select').addEventListener('change', syncSelectedProject);
+
+      async function refreshStatusAndContext() {
+        const probe = await Bridge.probeSidecar();
+        renderConnBanner(probe);
+        if (probe.state === 'READY') {
+          Bridge.connectWs();
+          try {
+            const ctx = await Bridge.getEditorContext();
+            populateProjectSelector(ctx);
+          } catch (e) {
+            appendTimeline(`获取工程列表失败: ${e.message || e}`);
+          }
+        }
+      }
+
+      function renderAudit() {
+        const data = state.auditData;
+        if (!data) return;
+        el('kpi-crit').textContent = String(data.counts.critical);
+        el('kpi-warn').textContent = String(data.counts.warning);
+        el('kpi-info').textContent = String(data.counts.info);
+        el('kpi-ms').textContent = Number(data.auditDurationMs || 0).toFixed(1);
+        el('btn-hl-all').disabled = (data.findings || []).length === 0;
+
+        const filtered = (data.findings || []).filter(
+          (f) => state.sevFilter === 'all' || f.severity === state.sevFilter,
+        );
+        const listEl = el('findings-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="empty">当前筛选下无缺陷项 (${esc(state.sevFilter)})。</div>`;
+        } else {
+          listEl.innerHTML = filtered
+            .map((f, idx) => {
+              const schM = f.schematicMarkers?.[0];
+              const pcbM = f.pcbMarkers?.[0];
+              const compsHtml = (f.components || [])
+                .map((c) => `<span class="chip comp-chip" data-des="${esc(c)}" title="点击快查规格/库存">${esc(c)}</span>`)
+                .join('');
+              const netsHtml = (f.nets || [])
+                .map((n) => `<span class="chip net">${esc(n)}</span>`)
+                .join('');
+              return `
+                <article class="card finding ${esc(f.severity)}">
+                  <div class="finding-head">
+                    <div>
+                      <span class="badge ${esc(f.severity)}">${esc(f.severity)}</span>
+                      <code style="margin-left:4px;">${esc(f.id)} · ${esc(f.code)}</code>
+                    </div>
+                    <span class="muted" style="font-size:10.5px;font-family:var(--mono);">${f.autoFixable ? '可自动修' : '人工核对'}</span>
+                  </div>
+                  <div class="finding-title">${esc(f.title)}</div>
+                  <p class="finding-msg">${esc(f.message)}</p>
+                  ${f.mathEvidence ? `<div class="math-box">${esc(f.mathEvidence)}</div>` : ''}
+                  <div class="chips">${compsHtml}${netsHtml}</div>
+                  <div class="btn-row" style="margin-bottom:0;">
+                    <button class="btn sm primary fly-btn" data-domain="sch" data-fidx="${idx}">飞镜 SCH</button>
+                    <button class="btn sm primary fly-btn" data-domain="pcb" data-fidx="${idx}">飞镜 PCB</button>
+                  </div>
+                  <div class="rem"><b>建议：</b>${esc(f.remediation?.summary || '')}</div>
+                </article>
+              `;
+            })
+            .join('');
+
+          listEl.querySelectorAll('.fly-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const f = filtered[Number(btn.getAttribute('data-fidx'))];
+              const domain = btn.getAttribute('data-domain');
+              await Bridge.focusFinding({
+                domain,
+                designators: f.components || [],
+                nets: f.nets || [],
+                schMarker: f.schematicMarkers?.[0] || null,
+                pcbMarker: f.pcbMarkers?.[0] || null,
+              });
+            });
+          });
+
+          listEl.querySelectorAll('.comp-chip').forEach((chip) => {
+            chip.addEventListener('click', () => inspectComponent(chip.getAttribute('data-des')));
+          });
+        }
+
+        const supplyRails = Object.values(data.rails || {}).filter((r) => r && r.isSupplyRail);
+        if (supplyRails.length > 0) {
+          el('rails-card').classList.remove('hidden');
+          el('rails-tbody').innerHTML = supplyRails
+            .map(
+              (r) =>
+                `<tr><td><code>${esc(r.net)}</code></td><td>${r.voltageV !== null ? `${r.voltageV}V` : 'UNKNOWN'}</td><td>${r.estimatedCurrentA ?? '—'}</td><td>${esc(r.sourceDescription)}</td></tr>`,
+            )
+            .join('');
+        } else {
+          el('rails-card').classList.add('hidden');
+        }
+
+        const unknowns = (data.enrichedComponents || []).filter((c) => c.specStatus === 'UNKNOWN');
+        if (unknowns.length > 0) {
+          el('unknown-card').classList.remove('hidden');
+          el('unknown-tbody').innerHTML = unknowns
+            .map(
+              (u) =>
+                `<tr><td><code>${esc(u.designator)}</code></td><td>${esc(u.mpn || '—')}</td><td>${esc(u.lcscPart || '—')}</td><td><span class="badge info">${esc(u.confidence)}</span></td></tr>`,
+            )
+            .join('');
+        } else {
+          el('unknown-card').classList.add('hidden');
+        }
+      }
+
+      async function inspectComponent(designator) {
+        if (!state.projectPath || !designator) return;
+        const box = el('comp-inspector');
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="muted">正在查询器件 <code>${esc(designator)}</code> 规格与立创实时库存...</div>`;
+        try {
+          const d = await Bridge.api('/api/component-lookup', 'POST', {
+            projectPath: state.projectPath,
+            designator,
+            includeLiveSmt: true,
+          });
+          if (!d.ok) {
+            box.innerHTML = `<div class="muted">未查到器件 ${esc(designator)}: ${esc(d.error)}</div>`;
+            return;
+          }
+          const c = d.component;
+          const sp = d.spec;
+          const smt = d.liveSmt;
+          box.innerHTML = `
+            <div class="finding-head">
+              <div><b>画布联动快查：<code>${esc(c.designator)}</code></b> ${esc(c.mpn || c.value || '')}</div>
+              <button class="btn sm" id="btn-close-comp">关闭</button>
+            </div>
+            <div class="muted" style="font-size:11.5px;margin-bottom:5px;">
+              封装: ${esc(c.packageName || '—')} · LCSC: <code>${esc(c.lcscPart || '未标')}</code> · 规格状态: <b>${esc(sp?.specStatus || 'UNKNOWN')}</b>
+              ${sp?.ratedVoltageV ? ` · 耐压: <b>${sp.ratedVoltageV}V</b>` : ''}
+              ${sp?.supplyRange ? ` · 供电: ${esc(sp.supplyRange)}` : ''}
+            </div>
+            ${
+              smt
+                ? `<div class="math-box" style="color:#86efac;">SMT 实时库存: <b>${smt.stockNum}</b> · ${esc(smt.componentModel || '')} · ${esc(smt.paramTextAll || '')}</div>`
+                : ''
+            }
+            <div class="btn-row" style="margin-bottom:0;">
+              <button class="btn sm primary" id="btn-comp-fly-pcb">在 PCB 定位</button>
+              <button class="btn sm primary" id="btn-comp-fly-sch">在原理图定位</button>
+            </div>
+          `;
+          document.getElementById('btn-close-comp').addEventListener('click', () => box.classList.add('hidden'));
+          document.getElementById('btn-comp-fly-pcb').addEventListener('click', () =>
+            Bridge.focusFinding({
+              domain: 'pcb',
+              designators: [c.designator],
+              nets: d.connectedNets || [],
+              pcbMarker: c.pcb ? { xMil: c.pcb.xMil, yMil: c.pcb.yMil } : null,
+            }),
+          );
+          document.getElementById('btn-comp-fly-sch').addEventListener('click', () =>
+            Bridge.focusFinding({
+              domain: 'sch',
+              designators: [c.designator],
+              nets: d.connectedNets || [],
+              schMarker: c.schematic ? { x: c.schematic.x, y: c.schematic.y } : null,
+            }),
+          );
+        } catch (e) {
+          box.innerHTML = `<div class="muted">查询失败: ${esc(e.message || e)}</div>`;
+        }
+      }
+
+      async function runAudit(alsoHighlight = false) {
+        if (!state.projectPath) {
+          alert('请先在顶部选择或输入工程路径');
+          return;
+        }
+        const btn = el('btn-run-audit');
+        btn.disabled = true;
+        btn.textContent = '体检中...';
+        try {
+          if (state.matchedSessionId && !state.config.safeCopyMode) {
+            await Bridge.saveActiveDocs();
+          }
+          const minPwr = Number(el('cfg-min-pwr').value);
+          const data = await Bridge.api('/api/audit', 'POST', {
+            projectPath: state.projectPath,
+            ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
+          });
+          if (!data.ok) throw new Error(data.error || 'Audit failed');
+          state.auditData = data;
+          renderAudit();
+          appendTimeline(`完成语义体检：Critical=${data.counts.critical}, Warning=${data.counts.warning}, Info=${data.counts.info}`);
+          if (alsoHighlight && hasEda) {
+            await Bridge.highlightFindings(data.findings || []);
+          }
+        } catch (e) {
+          appendTimeline(`体检失败: ${e.message || e}`);
+          alert(`体检失败：${e.message || e}`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '立即语义体检';
+        }
+      }
+
+      function renderGatesAndProof(res) {
+        if (!res) return;
+        state.lastFixOrAgent = res;
+        const gates = res.gates;
+        const board = el('gates-board');
+        if (!gates) {
+          board.innerHTML = `<div class="empty">${res.status === 'NO_CHANGES_NEEDED' ? '零致命缺陷，无需修改（保持零改动）。' : `未执行到五重门禁：${esc(res.rollbackReason || '中断')}`}</div>`;
+        } else {
+          const rows = [
+            ['Gate 1 · formatValidate (--lenient)', gates.formatValidate?.passed, `${(gates.formatValidate?.details || []).length} 个源文件`],
+            ['Gate 2 · SCH 原理图 ERC', gates.schErc?.passed, `Errors=${gates.schErc?.errorCount ?? 0}`],
+            ['Gate 3 · PCB 版图 DRC', gates.pcbDrc?.passed, `Violations=${(gates.pcbDrc?.violations || []).length}`],
+            ['Gate 4 · PCB 未连飞线 Ratlines', gates.ratlines?.passed, `Unrouted=${gates.ratlines?.unroutedCount ?? 0}`],
+            ['Gate 5 · HSG 网表与语义复审', gates.netlistAndSemantic?.passed, `Critical=${gates.netlistAndSemantic?.remainingCriticalCount ?? 0}, SelfDiff=${gates.netlistAndSemantic?.netlistSelfDiffCount ?? 0}`],
+          ];
+          board.innerHTML = rows
+            .map(
+              ([name, pass, detail]) => `
+                <div class="gate-row">
+                  <div><b>${esc(name)}</b><div class="muted" style="font-size:11px;">${esc(detail)}</div></div>
+                  <span class="badge ${pass ? 'ok' : 'critical'}">${pass ? 'PASS' : 'FAIL'}</span>
+                </div>
+              `,
+            )
+            .join('');
+        }
+
+        const isRollback = res.status === 'ROLLBACK_SAFE';
+        el('snapshot-proof').innerHTML = `
+          <div style="margin-bottom:6px;">
+            状态：<span class="badge ${res.status === 'FIXED_VERIFIED' ? 'ok' : isRollback ? 'warning' : 'info'}">${esc(res.status)}</span>
+            ${res.sessionReused ? ' <span class="badge ok">已复用 GUI 会话</span>' : ''}
+          </div>
+          <div class="sha"><b>修复前 SHA-256:</b> ${esc(res.digestBefore || '—')}</div>
+          <div class="sha"><b>完成后 SHA-256:</b> ${esc(res.digestAfter || '—')}</div>
+          <div style="margin-top:4px;font-size:12px;">
+            字节完全一致 (<code>byteIdenticalToInitial</code>): <b>${String(res.byteIdenticalToInitial)}</b> · Pin-Net 变更: <b>${res.pinNetDiffFromInitialCount ?? 0}</b>
+          </div>
+          ${res.rollbackReason ? `<div class="rem" style="color:#fcd34d;">回滚原因：${esc(res.rollbackReason)}</div>` : ''}
+        `;
+      }
+
+      async function monitorJob(jobId, onEvent) {
+        return await new Promise((resolve, reject) => {
+          let finished = false;
+          const finish = (job) => {
+            if (finished) return;
+            finished = true;
+            activeJobListeners.delete(jobId);
+            clearInterval(timer);
+            resolve(job);
+          };
+
+          activeJobListeners.set(jobId, (ev) => {
+            try {
+              onEvent(ev);
+            } catch {}
+            if (ev && (ev.type === 'done' || ev.type === 'error')) {
+              Bridge.api(`/api/jobs/${jobId}`, 'GET')
+                .then((d) => finish(d.job))
+                .catch(() => finish({ status: 'completed', result: ev.result }));
+            }
+          });
+
+          const timer = setInterval(async () => {
+            try {
+              const d = await Bridge.api(`/api/jobs/${jobId}`, 'GET');
+              if (d?.job && d.job.status !== 'running') {
+                finish(d.job);
+              }
+            } catch (e) {
+              clearInterval(timer);
+              activeJobListeners.delete(jobId);
+              reject(e);
+            }
+          }, 1200);
+        });
+      }
+
+      function appendChatMsg(cls, htmlOrText, isRawHtml = false) {
+        const feed = el('chat-feed');
+        const div = document.createElement('div');
+        div.className = `msg ${cls}`;
+        if (isRawHtml) div.innerHTML = htmlOrText;
+        else div.textContent = htmlOrText;
+        feed.appendChild(div);
+        feed.scrollTop = feed.scrollHeight;
+        return div;
+      }
+
+      async function sendAgentPrompt(overridePrompt, overrideMode) {
+        if (!state.projectPath) {
+          alert('请先在顶部选择工程路径');
+          return;
+        }
+        const prompt = (overridePrompt || el('agent-prompt').value || '').trim();
+        if (!prompt) return;
+        const mode = overrideMode || el('agent-mode').value || 'audit';
+        const provider = el('agent-provider').value || undefined;
+        if (!overridePrompt) el('agent-prompt').value = '';
+
+        appendChatMsg('user', prompt);
+        const statusMsg = appendChatMsg('tool', `正在调度 ${provider || '默认'} Agent (${mode} 模式)...`);
+        const minPwr = Number(el('cfg-min-pwr').value);
+
+        const btn = el('btn-send-agent');
+        btn.disabled = true;
+        try {
+          if (mode === 'fix' && state.matchedSessionId && !state.config.safeCopyMode) {
+            await Bridge.saveActiveDocs();
+          }
+          const start = await Bridge.api('/api/agent/chat', 'POST', {
+            projectPath: state.projectPath,
+            prompt,
+            mode,
+            provider,
+            safeCopyMode: Boolean(state.config.safeCopyMode),
+            reuseSessionId: state.config.safeCopyMode ? undefined : state.matchedSessionId || undefined,
+            autoReuseGuiSession: !state.config.safeCopyMode,
+            ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
+          });
+          if (!start.ok) throw new Error(start.error || 'Agent launch failed');
+          statusMsg.textContent = `[启动] ${start.provider} / ${start.model} · job=${start.jobId.slice(0, 8)}`;
+
+          const seenEvents = new Set();
+          const handleEv = (ev) => {
+            if (!ev || !ev.type) return;
+            const key = `${ev.type}:${ev.turn || ''}:${ev.toolName || ''}:${ev.timestamp || ''}`;
+            if (seenEvents.has(key)) return;
+            seenEvents.add(key);
+
+            if (ev.type === 'tool_start') {
+              appendChatMsg('tool', `▶ [Turn ${ev.turn}] 调用 ${ev.toolName}...`);
+              appendTimeline(`Agent Turn ${ev.turn}: 调用 ${ev.toolName}`);
+            } else if (ev.type === 'tool_end') {
+              appendChatMsg(
+                ev.isError ? 'tool err' : 'tool',
+                `${ev.isError ? '✖' : '✔'} [Turn ${ev.turn}] ${ev.toolName} (${ev.durationMs} ms)`,
+              );
+              if (ev.toolName === 'apply_atomic_autofix' && ev.output) {
+                renderGatesAndProof(ev.output);
+              }
+            }
+          };
+
+          const job = await monitorJob(start.jobId, handleEv);
+          for (const ev of job.events || []) handleEv(ev);
+
+          const res = job.result;
+          if (!res || !res.ok) {
+            appendChatMsg('tool err', `Agent 执行失败：${res?.error || job.error || '未知错误'}`);
+          } else {
+            appendChatMsg('ai', res.finalResponse || '(已完成工具调用)');
+            const vStatus = res.parsedVerdict?.finalStatus || 'AUDIT_COMPLETE';
+            appendChatMsg(
+              vStatus === 'ROLLBACK_SAFE' ? 'verdict rollback' : 'verdict',
+              `结论：<b>${esc(vStatus)}</b> · Turns=${res.turnsUsed} · Tokens=${res.tokenUsage?.totalTokens ?? 0} · ByteIdentical=${res.byteIdenticalToInitial}`,
+              true,
+            );
+            if (mode === 'fix') {
+              await runAudit(true);
+            }
+          }
+        } catch (e) {
+          appendChatMsg('tool err', `请求异常：${e.message || e}`);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function runOneClickFix() {
+        if (!state.projectPath) {
+          alert('请先在顶部选择工程路径');
+          return;
+        }
+        const btn = el('btn-apply-fix');
+        btn.disabled = true;
+        btn.textContent = '事务修图 + 五门禁中...';
+        switchTab('gates');
+        appendTimeline('发起一键事务修图...');
+        const minPwr = Number(el('cfg-min-pwr').value);
+        try {
+          if (state.matchedSessionId && !state.config.safeCopyMode) {
+            await Bridge.saveActiveDocs();
+          }
+          const start = await Bridge.api('/api/fix', 'POST', {
+            projectPath: state.projectPath,
+            safeCopyMode: Boolean(state.config.safeCopyMode),
+            reuseSessionId: state.config.safeCopyMode ? undefined : state.matchedSessionId || undefined,
+            autoReuseGuiSession: !state.config.safeCopyMode,
+            ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
+          });
+          if (!start.ok) throw new Error(start.error || 'Fix launch failed');
+          const seen = new Set();
+          const onEv = (ev) => {
+            if (!ev) return;
+            const key = `${ev.type}:${ev.stage || ''}:${ev.timestamp || ''}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            if (ev.message) appendTimeline(ev.message);
+          };
+          const job = await monitorJob(start.jobId, onEv);
+          for (const ev of job.events || []) onEv(ev);
+          if (job.result) {
+            renderGatesAndProof(job.result);
+            await runAudit(true);
+          } else if (job.error) {
+            appendTimeline(`事务修图失败: ${job.error}`);
+          }
+        } catch (e) {
+          appendTimeline(`事务修图失败: ${e.message || e}`);
+          alert(`事务修图失败：${e.message || e}`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '一键事务修图 + 五门禁';
+        }
+      }
+
+      async function runQuote() {
+        if (!state.projectPath) {
+          alert('请先选择工程路径');
+          return;
+        }
+        const btn = el('btn-run-quote');
+        btn.disabled = true;
+        btn.textContent = '查价中...';
+        try {
+          const layersRaw = el('quote-layers').value;
+          const res = await Bridge.api('/api/quote', 'POST', {
+            projectPath: state.projectPath,
+            boardQty: Number(el('quote-qty').value || 5),
+            color: el('quote-color').value || '绿色',
+            ...(layersRaw ? { layers: Number(layersRaw) } : {}),
+          });
+          if (!res.configured) {
+            el('quote-bom-wrap').innerHTML = `<div class="diag-banner"><h4>尚未配置嘉立创开放平台密钥</h4><p>${esc(res.hint)}</p></div>`;
+            return;
+          }
+          const sc = res.supplyChain;
+          state.quoteData = sc;
+          const pcbPrice = sc.pcbQuote?.internetPayTotalMoney;
+          el('q-pcb').textContent = pcbPrice !== undefined && pcbPrice !== null ? `¥${Number(pcbPrice).toFixed(2)}` : '—';
+          el('q-bom-unit').textContent = sc.bomSummary.estimatedBomUnitPriceCny !== null ? `¥${sc.bomSummary.estimatedBomUnitPriceCny.toFixed(2)}` : '—';
+          el('q-bom-total').textContent = sc.bomSummary.estimatedBomTotalPriceCny !== null ? `¥${sc.bomSummary.estimatedBomTotalPriceCny.toFixed(2)}` : '—';
+          el('q-oos').textContent = String(sc.bomSummary.outOfStock.length);
+          el('quote-meta').textContent = `${sc.pcbTechnical.stencilLength}×${sc.pcbTechnical.stencilWidth} cm · ${sc.pcbTechnical.stencilLayer} 层 · ${sc.boardQty} 片 · ${sc.pcbTechnical.adornColor} · 唯一料号 ${sc.bomSummary.uniqueLcscCodes} 个`;
+          el('quote-warnings').innerHTML = (sc.warnings || [])
+            .map((w) => `<div class="diag-banner" style="margin:0 0 8px;">${esc(w)}</div>`)
+            .join('');
+
+          const rows = (sc.bomSummary.items || [])
+            .map((item) => {
+              const color = item.stockStatus === 'in_stock' ? '#86efac' : item.stockStatus === 'low_stock' ? '#fcd34d' : '#fda4af';
+              const shortDes =
+                item.designators.length > 6
+                  ? `${item.designators.slice(0, 6).join(', ')} 等 ${item.designators.length} 颗`
+                  : item.designators.join(', ');
+              return `<tr>
+                <td><code>${esc(item.lcscPart)}</code><div class="muted" style="font-size:10.5px;">${esc(item.componentModel || '')}</div></td>
+                <td>${esc(shortDes)}</td>
+                <td>${item.totalRequiredQty}</td>
+                <td style="color:${color};font-weight:700;">${item.stockNum ?? 'N/A'}</td>
+                <td>${item.unitPriceCny !== null ? `¥${item.unitPriceCny.toFixed(4)}` : '—'}</td>
+              </tr>`;
+            })
+            .join('');
+          el('quote-bom-wrap').innerHTML = rows
+            ? `<div class="card" style="overflow-x:auto;"><table><thead><tr><th>LCSC / 型号</th><th>位号</th><th>总量</th><th>库存</th><th>单价</th></tr></thead><tbody>${rows}</tbody></table></div>`
+            : `<div class="empty">当前 BOM 未包含带立创编号的贴片器件。</div>`;
+        } catch (e) {
+          el('quote-bom-wrap').innerHTML = `<div class="empty">查价失败：${esc(e.message || e)}</div>`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '实时查价 & SMT 库存核验';
+        }
+      }
+
+      // Wire events
+      el('btn-refresh-ctx').addEventListener('click', () => refreshStatusAndContext());
+      el('btn-toggle-settings').addEventListener('click', () => el('settings-drawer').classList.toggle('hidden'));
+      el('btn-close-cfg').addEventListener('click', () => el('settings-drawer').classList.add('hidden'));
+      el('btn-use-custom').addEventListener('click', () => el('custom-path-row').classList.toggle('hidden'));
+      el('btn-apply-custom').addEventListener('click', () => {
+        const val = el('custom-path-input').value.trim();
+        if (!val) return;
+        const sel = el('project-select');
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = `[自定义] ${val}`;
+        sel.prepend(opt);
+        sel.value = val;
+        syncSelectedProject();
+        el('custom-path-row').classList.add('hidden');
+      });
+
+      el('btn-save-cfg').addEventListener('click', async () => {
+        state.config = await Bridge.setConfig({
+          sidecarUrl: el('cfg-url').value.trim(),
+          token: el('cfg-token').value.trim(),
+          provider: el('cfg-provider').value.trim(),
+          safeCopyMode: el('cfg-safe-copy').checked,
+          autoSyncSelection: el('cfg-auto-sync').checked,
+        });
+        await refreshStatusAndContext();
+        el('settings-drawer').classList.add('hidden');
+      });
+
+      document.querySelectorAll('.filter-chip[data-sev]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          state.sevFilter = chip.getAttribute('data-sev');
+          document.querySelectorAll('.filter-chip[data-sev]').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          renderAudit();
+        });
+      });
+
+      el('btn-run-audit').addEventListener('click', () => runAudit(false));
+      el('btn-hl-all').addEventListener('click', () => state.auditData && Bridge.highlightFindings(state.auditData.findings || []));
+      el('btn-hl-clear').addEventListener('click', () => Bridge.clearHighlights());
+
+      el('btn-plan-fix').addEventListener('click', async () => {
+        if (!state.projectPath) return alert('请先选择工程路径');
+        const minPwr = Number(el('cfg-min-pwr').value);
+        const res = await Bridge.api('/api/plan-fix', 'POST', {
+          projectPath: state.projectPath,
+          ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
+        });
+        const card = el('plan-preview-card');
+        card.classList.remove('hidden');
+        const p = res.plan;
+        card.innerHTML = `
+          <div class="finding-title">预演方案：<code>${esc(p.statusPreview)}</code> (Critical=${p.counts.critical})</div>
+          ${(p.plannedActions || []).map((a) => `<div style="font-size:11.5px;margin-top:4px;">• <b>${esc(a.code)}</b>: ${esc(a.summary)}</div>`).join('') || '<div class="muted">无需自动修改。</div>'}
+        `;
+      });
+
+      el('btn-apply-fix').addEventListener('click', () => runOneClickFix());
+      el('btn-send-agent').addEventListener('click', () => sendAgentPrompt());
+      document.querySelectorAll('.quick-prompt').forEach((b) => {
+        b.addEventListener('click', () => {
+          el('agent-mode').value = b.getAttribute('data-mode') || 'audit';
+          sendAgentPrompt(b.getAttribute('data-prompt'), b.getAttribute('data-mode'));
+        });
+      });
+      el('btn-run-quote').addEventListener('click', () => runQuote());
+
+      (async () => {
+        const cfg = await Bridge.getConfig();
+        if (cfg) state.config = { ...state.config, ...cfg };
+        el('cfg-url').value = state.config.sidecarUrl;
+        el('cfg-token').value = state.config.token || '';
+        el('cfg-safe-copy').checked = Boolean(state.config.safeCopyMode);
+        el('cfg-auto-sync').checked = state.config.autoSyncSelection !== false;
+        await refreshStatusAndContext();
+      })();
+    })();
+  </script>
+</body>
+</html>
