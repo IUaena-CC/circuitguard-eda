@@ -1,13 +1,14 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **演示视频**：[B站实战演示 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **JLCEDA 悬浮小窗**：[v0.2.1 下载 (Release)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.1) · [插件使用手册](extensions/circuitguard-jlc-ext/README.md) ｜ **演示视频**：[B站实战演示 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
+[![JLCEDA Extension](https://img.shields.io/badge/JLCEDA%20Pro%20Extension-v0.2.1%20.eext-0ea5e9)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.1)
 [![Bilibili Demo](https://img.shields.io/badge/Bilibili-%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
 ![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
-![Tests](https://img.shields.io/badge/Tests-39%2F39%20PASS-success)
+![Tests](https://img.shields.io/badge/Tests-47%2F47%20PASS-success)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
 ![IC Specs](https://img.shields.io/badge/IC%20Library-68%20Verified%20Families-informational)
 ![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
@@ -52,7 +53,26 @@
 
 ---
 
-## 二、30 秒极速复现
+## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（`v0.2.1`）与实时打样报价
+
+> 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制红框，同步支持内置 AI 对话、一键五重门禁事务修图与嘉立创开放平台实时打样估价。  
+> **安装包下载**：[GitHub Release `v0.2.1` (`circuitguard-eda-assistant-0.2.1.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.1) ｜ 本地构建：`npm run build:ext` ｜ 详细说明：[extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)
+
+### 3 步接入嘉立创 EDA 专业版
+
+1. **启动本机 Sidecar 后端**：双击仓库根目录 [`start-circuitguard-sidecar.cmd`](start-circuitguard-sidecar.cmd)（或终端运行 `npm run serve`），默认监听 `http://127.0.0.1:18432`（支持浏览器打开 `http://127.0.0.1:18432/preview` 独立预览）。
+2. **导入 `.eext` 扩展**：在嘉立创 EDA 专业版点击 **设置 → 扩展 → 扩展管理器 → 导入扩展**，选择 `circuitguard-eda-assistant-0.2.1.eext`。
+3. **授权并呼出小窗**：在扩展管理器勾选 **「允许外部交互权限」**，打开工程后点击顶部菜单 **CircuitGuard → 打开 AI 防烧板助手小窗** 即可使用。
+
+### 小窗核心联动能力
+
+- **原理图 / PCB 双画布飞镜定位与选区同步**：点击审计条目自动调用 `openDocument` + `doCrossProbeSelect` + `generateIndicatorMarkers` + `zoomToRegion` 原位红框高亮并居中定位；在画布点选器件时通过 `pcb_Event` 实时同步当前选中元件规格与供电网络检查。
+- **AI 对话 + 一键事务修图**：通过非阻塞 Sidecar 子进程（`src/server/job-worker.ts`）与 WebSocket 实时推送五重门禁进度；若本机已打开对应工程 GUI 窗口，自动复用当前会话先保存磁盘再建快照，失败时执行门禁撤销 + SHA-256 字节级回滚且**绝不关闭用户窗口**。
+- **嘉立创开放平台（`open.jlc.com`）供应链实时核验（可选）**：在本地 `.env` 配置 `JLC_OPEN_APP_ID / JLC_OPEN_ACCESS_KEY / JLC_OPEN_SECRET_KEY` 后，可实时获取 **PCB 实时计价、BOM 单价明细、SMT 库存与缺料预警**；所有 API 密钥严格留在本地 `.env`，绝不打包进 `.eext`。
+
+---
+
+## 三、30 秒极速复现
 
 > **环境要求**：Node.js `>= 22.0.0`（零第三方运行时依赖）；如需跑画布高亮与自动修复真机闭环，需安装嘉立创 EDA 专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）。
 
@@ -70,7 +90,7 @@ npm run verify-cases
 
 ---
 
-## 三、多模型同版本横向实测战绩（`11` 家厂商 · `66/66 = 100% PASS`）
+## 四、多模型同版本横向实测战绩（`11` 家厂商 · `66/66 = 100% PASS`）
 
 严格遵守赛事同版本可比规则：全部 **11 家国内外主流大模型厂商** 均基于**同一核心源码版本（`8b3455d`）** 与**同一组 6 套标准测试工程（`examples/01..05b`）** 完成真机全流程闭环实测，实际覆盖 **`OpenAI-Compatible`**、**原生 `Anthropic Messages`**、**原生 `Google Gemini generateContent`（含 `thoughtSignature` 透传）** 三大协议，**全部 `66/66`（100%）通过**。
 
@@ -92,7 +112,7 @@ npm run verify-cases
 
 ---
 
-## 四、与嘉立创原生 ERC/DRC 及官方工具的清晰边界
+## 五、与嘉立创原生 ERC/DRC 及官方工具的清晰边界
 
 | 能力维度 | 嘉立创原生 ERC / DRC | 官方 `easyeda-cli-skill` | **CircuitGuard（本项目）** |
 | --- | --- | --- | --- |
@@ -104,7 +124,7 @@ npm run verify-cases
 
 ---
 
-## 五、系统架构与工作闭环
+## 六、系统架构与工作闭环
 
 ```mermaid
 flowchart TD
@@ -121,7 +141,7 @@ flowchart TD
 
 ---
 
-## 六、6 套标准可运行测试工程与定量验收
+## 七、6 套标准可运行测试工程与定量验收
 
 | 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
 | --- | --- | --- | --- | --- |
@@ -149,7 +169,7 @@ flowchart TD
 
 ---
 
-## 七、三位一体集成（CLI + 12-Tool MCP + `SKILL.md`）
+## 八、三位一体集成（CLI + 12-Tool MCP + `SKILL.md`）
 
 > 实机多宿主验证已归档至 [`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)：**Claude Code `v2.1.312` (`claude-sonnet-4-6`)** 通过 `--mcp-config` 实际串联调用 `run_electrical_audit` → `apply_atomic_autofix` → `run_electrical_audit` 将 `Case-01` 从 `critical: 2`（`R1=33kΩ`）自主修复至 **`critical: 0`**（`R1=100kΩ`）；**Google Antigravity** 完成 11 厂商 `66/66 PASS` 验证；`stdio` 双帧（`JSONL` & `LSP Content-Length`）自动化测试全通过。
 
@@ -192,7 +212,12 @@ node bin/circuitguard.mjs agent examples/01_ldo_dcdc_overvoltage --provider deep
 npm run bench:list
 npm run bench -- --providers all --cases all
 
-# 全量测试（39/39）与核心 API 实机验证
+# 嘉立创开放平台供应链报价 + 本地 Sidecar 与扩展打包
+node bin/circuitguard.mjs quote examples/02_typec_i2c_power_track --qty 5 --html tmp/quote02.html
+npm run serve
+npm run build:ext
+
+# 全量测试（47/47）与核心 API 实机验证
 npm run typecheck
 npm run verify:eprj3
 npm test
@@ -202,7 +227,7 @@ npm test
 
 ---
 
-## 八、已知限制、防幻觉边界与嘉立创 CLI 实机避坑总结（如实告知）
+## 九、已知限制、防幻觉边界与嘉立创 CLI 实机避坑总结（如实告知）
 
 1. **防幻觉与能力边界（不做什么）**：
    - 本项目定位为 **审查与局部事务修复 Copilot**，**不从零“许愿画整板”**，亦不替代 SPICE 瞬态波形仿真或高速 SI/PI 全波电磁场仿真；
@@ -220,8 +245,11 @@ npm test
 ```text
 circuitguard-eda/
 ├── .github/workflows/ci.yml        # GitHub Actions 离线全量单测 + Preflight CI
+├── start-circuitguard-sidecar.cmd  # Windows 一键启动本机 Sidecar HTTP + WS 服务
+├── extensions/circuitguard-jlc-ext/# 嘉立创 EDA 专业版悬浮小窗扩展 (.eext 源码与 iframe UI)
 ├── scripts/
 │   ├── audit-real-boards.mjs       # 6 块真实 GitHub .eprj3/.epro2 开源板离线审计与 SVG/HTML 渲染
+│   ├── build-eext.mjs              # 零依赖 .eext 扩展构建与清单/签名自检脚本
 │   └── demo-walkthrough.mjs        # 5 幕评审演示全流程跑通脚本（支持 --dry-run / --auto）
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
@@ -241,6 +269,8 @@ circuitguard-eda/
 │   ├── auditor/                    # 电源树(0Ω/FB/Fuse透传)/跨压域/SPI消歧/IPC-2221 求解器
 │   ├── report/                     # 双画布高亮标注 + 零依赖单文件交互式 HTML/SVG 报告导出
 │   ├── fixer/                      # 保 Unique ID 替料补线 + PCB_Drc 写回 + 五重门禁与 SHA-256 回滚
+│   ├── jlc-open/                   # 嘉立创开放平台 (open.jlc.com) HMAC-SHA256 实时 PCB 计价与 SMT 库存
+│   ├── server/                     # 非阻塞 Sidecar HTTP + RFC 6455 WebSocket 实时推流服务
 │   ├── tools/                      # CLI 与 MCP 共享的 12 个确定性硬件工具注册表
 │   ├── mcp/                        # circuitguard-mcp 标准 stdio JSON-RPC 2.0 服务
 │   ├── agent/                      # OpenAI / Anthropic / Gemini 三协议 Tool-Calling Agent 循环
@@ -254,7 +284,7 @@ circuitguard-eda/
 │   ├── generate-showcase-assets.mjs # 一键真机抓取 Before/After 高亮对比截图脚本
 │   ├── verify-cases.mjs            # 一键全量复现 Case-01~05B 验收脚本
 │   └── preflight-check.mjs         # 提交合规、密钥防泄露与日志一致性预检脚本
-├── tests/                          # parser / hsg / specs / auditor / fixer / cli-mcp / agent / upgrades (39 tests)
+├── tests/                          # parser/hsg/specs/auditor/fixer/cli-mcp/agent/jlc-open/extension-sidecar (47 tests)
 └── SKILL.md                        # 多平台 Agent Skill 规范
 ```
 
@@ -262,7 +292,7 @@ circuitguard-eda/
 
 ---
 
-## 九、研发路线图
+## 十、研发路线图
 
 - [x] **Milestone 0–1**：完成立项契约、`BREATH-555` 基线闭环、6 大核心嘉立创 EDA API 实机验证与 `.eprj3` 纯离线 100% 网表等价 HSG 底座
 - [x] **Milestone 2–3**：68 类芯片规格库、五大类 15 项跨手册与版图审查求解器、`M5` 双画布红框高亮 PNG 导出、`M6` 保 `Unique ID` 自动修复与 `M7` 五重门禁/SHA-256 字节级回滚
@@ -271,3 +301,4 @@ circuitguard-eda/
 - [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
 - [x] **真实开源板体检与多宿主实测（`A1` 达标）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、Claude Code `v2.1.312` + Antigravity + 双帧 MCP 实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)）及演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
 - [x] **最终参赛视频录制与投递**：已完成无废话纯配乐卡点版 1080p 演示视频（含正常闭环修复、`Case-05A` 冲突回滚、官方 4 层板直检、11 大模型 66/66 实测与工程边界说明）并正式发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
+- [x] **嘉立创开放平台供应链实时核验 & 嘉立创 EDA 专业版嵌入式悬浮小窗（`v0.2.1 .eext`）**：上线 `open.jlc.com` 实时 PCB 计价 / SMT 库存查询，并在嘉立创 EDA 专业版内置非模态悬浮小窗，打通画布双向飞镜定位、AI 对话与一键五重门禁修图闭环
