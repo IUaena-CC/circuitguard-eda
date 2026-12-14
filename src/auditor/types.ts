@@ -1,5 +1,6 @@
 import type { HardwareSemanticGraph } from '../parser/types.ts';
 import type { EnrichOptions, EnrichedComponent } from '../specs/enricher.ts';
+import type { PcbCraftsmanshipReport } from './pcb-craft.ts';
 
 export type AuditRuleCode =
   | 'PWR_FB_OVER_VOLTAGE'
@@ -17,6 +18,8 @@ export type AuditRuleCode =
   | 'LED_CIRCUIT_INVALID'
   | 'PCB_DECOUPLING_TOO_FAR'
   | 'PCB_TRACE_CURRENT_UNDERSIZE'
+  | 'PCB_CRAFT_GEOMETRY'
+  | 'PCB_CRAFT_DFM'
   | 'PART_SPEC_UNKNOWN';
 
 export type AuditSeverity = 'critical' | 'warning' | 'info';
@@ -71,6 +74,7 @@ export interface AuditOptions {
   netCurrentsA?: Record<string, number>;
   minPowerTrackWidthMil?: number;
   maxDecouplingDistanceMm?: number;
+  includePcbCraftFindings?: boolean;
   enrichOptions?: EnrichOptions;
 }
 
@@ -81,6 +85,7 @@ export interface AuditResult {
   hsg: HardwareSemanticGraph;
   enrichedComponents: EnrichedComponent[];
   rails: Record<string, InferredRail>;
+  pcbCraftsmanship?: PcbCraftsmanshipReport;
   findings: AuditFinding[];
   counts: {
     critical: number;

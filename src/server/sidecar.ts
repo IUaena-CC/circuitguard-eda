@@ -12,6 +12,7 @@ import {
   type AgentStreamEvent,
 } from '../agent/index.ts';
 import { auditProject } from '../auditor/auditor.ts';
+import { runGerberConsistencyGate } from '../auditor/gerber-gate.ts';
 import { LcedaRunner } from '../bridge/lceda-runner.ts';
 import { autoFixProject, normalizeFsPath } from '../fixer/auto-fixer.ts';
 import type { FixProgressEvent } from '../fixer/types.ts';
@@ -554,6 +555,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
         const audit = auditProject(projectPath, {
           minPowerTrackWidthMil: optionalNum(body.minPowerTrackWidthMil),
           maxDecouplingDistanceMm: optionalNum(body.maxDecouplingDistanceMm),
+          includePcbCraftFindings: Boolean(body.includePcbCraftFindings),
         });
         const svg = body.includeSvg ? renderPcbSvg(audit.hsg, audit) : undefined;
         sendJson(
@@ -568,12 +570,26 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             hsgSummary: audit.hsg.summary,
             discrepancies: audit.hsg.discrepancies,
             rails: audit.rails,
+            pcbCraftsmanship: audit.pcbCraftsmanship ?? null,
             findings: audit.findings,
             enrichedComponents: audit.enrichedComponents,
             ...(svg ? { svg } : {}),
           },
           originCheck.corsOrigin,
         );
+        return;
+      }
+
+      if (req.method === 'POST' && reqUrl.pathname === '/api/gerber-check') {
+        const body = await readJsonBody(req);
+        const projectPath = String(body.projectPath ?? '').trim();
+        const gerberPath = String(body.gerberPath ?? '').trim();
+        if (!projectPath || !gerberPath) {
+          sendJson(res, 400, { ok: false, error: 'projectPath and gerberPath are required' }, originCheck.corsOrigin);
+          return;
+        }
+        const gerberGate = runGerberConsistencyGate(projectPath, gerberPath);
+        sendJson(res, 200, { ok: true, gerberGate }, originCheck.corsOrigin);
         return;
       }
 

@@ -81,6 +81,12 @@ export function formatAuditReportMarkdown(result: AuditResult): string {
   lines.push(
     `- **问题统计**：Critical = **${result.counts.critical}** ｜ Warning = **${result.counts.warning}** ｜ Info = **${result.counts.info}**`,
   );
+  if (result.pcbCraftsmanship) {
+    const cm = result.pcbCraftsmanship.metrics;
+    lines.push(
+      `- **PCB 几何工艺评分**：Grade **${cm.grade}** (**${cm.craftScore}/100**, Cost=${cm.costScore}) ｜ 非45°=${cm.non45SegmentCount} · 90°直角=${cm.rightAngleCount} · 锐角=${cm.acuteAngleCount} · 长斜线=${cm.longDiagonalCount} · 碎线=${cm.shortStubCount} · 穿器件中心=${cm.traceThroughPassiveCount} · T型=${cm.tJunctionCount} · 死端=${cm.danglingStubCount} · 回流孔>1mm=${cm.returnViaExceedCount} · 贴片盘中孔=${cm.smdViaInPadCount}`,
+    );
+  }
   lines.push('');
 
   const supplyRails = Object.values(result.rails).filter((r) => r.isSupplyRail);

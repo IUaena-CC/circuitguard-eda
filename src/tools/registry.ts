@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { auditProject } from '../auditor/auditor.ts';
+import { runGerberConsistencyGate } from '../auditor/gerber-gate.ts';
 import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
 import { autoFixProject } from '../fixer/auto-fixer.ts';
 import { computeProjectDigest } from '../fixer/snapshot.ts';
@@ -14,6 +15,7 @@ import {
   exportVisualAuditReport,
 } from '../report/audit-report.ts';
 import { enrichHsgSpecs } from '../specs/enricher.ts';
+import { extractDatasheetConstraintsFromFile, extractLayoutGuidelinesFromPages } from '../specs/pdf-reader.ts';
 import {
   enrichProjectOnlineViaCli,
   extractSpecFromDatasheetText,
@@ -279,22 +281,39 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
   {
     name: 'extract_datasheet_constraints',
     description:
-      'Deterministically parse voltage/reference/IO/MOSFET limits from datasheet text snippets (zero hallucination: returns null when ambiguous) and optionally persist into `circuitguard.specs.json`.',
+      'Deterministically parse voltage/reference/IO/MOSFET limits and page-cited PCB layout guidelines from a `.pdf` datasheet file or raw datasheet text (zero hallucination: returns `blocked` when no layout section exists), and optionally persist into `circuitguard.specs.json`.',
     inputSchema: {
       type: 'object',
       properties: {
-        datasheetText: { type: 'string', description: 'Raw datasheet text or PDF text excerpt.' },
+        datasheetText: { type: 'string', description: 'Raw datasheet text or PDF text excerpt (required unless pdfPath is supplied).' },
+        pdfPath: { type: 'string', description: 'Optional path to a local `.pdf` or `.txt` datasheet file for zero-dependency extraction + layout guidelines citations.' },
         partKey: { type: 'string', description: 'Optional MPN or LCSC ID cache key (e.g., CUSTOM_ASIC_X1).' },
         projectPath: { type: 'string', description: 'Optional project dir/.eprj3 path to persist `circuitguard.specs.json`.' },
       },
-      required: ['datasheetText'],
       additionalProperties: false,
     },
     execute: async (args) => {
-      const datasheetText = requireStringArg(args, 'datasheetText');
+      const pdfPath = optionalStringArg(args, 'pdfPath');
+      const datasheetText = optionalStringArg(args, 'datasheetText');
+      if (!pdfPath && !datasheetText) {
+        throw new Error('Either datasheetText or pdfPath must be provided.');
+      }
       const partKey = optionalStringArg(args, 'partKey');
       const projectPath = optionalStringArg(args, 'projectPath');
-      const extracted = extractSpecFromDatasheetText(datasheetText, partKey);
+
+      let extracted = null;
+      let layoutGuidelines = null;
+      let pdfMeta = null;
+
+      if (pdfPath) {
+        const res = extractDatasheetConstraintsFromFile(pdfPath, partKey);
+        extracted = res.electricalSpec;
+        layoutGuidelines = res.layoutGuidelines;
+        pdfMeta = res.pdfMeta;
+      } else if (datasheetText) {
+        extracted = extractSpecFromDatasheetText(datasheetText, partKey);
+        layoutGuidelines = extractLayoutGuidelinesFromPages([{ pageNumber: 1, text: datasheetText }], partKey);
+      }
 
       let savedCachePath: string | null = null;
       if (extracted && projectPath) {
@@ -307,6 +326,8 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
 
       return {
         extracted,
+        layoutGuidelines,
+        ...(pdfMeta ? { pdfMeta } : {}),
         savedCachePath,
       };
     },
@@ -314,13 +335,14 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
   {
     name: 'run_electrical_audit',
     description:
-      'Run all 5 deterministic semantic & physical PCB audit categories (power tree, cross-voltage IO, Type-C/I2C/reset interfaces, cap derating & MOS polarity, decoupling distance & IPC-2221 trace width).',
+      'Run all 5 deterministic semantic & physical PCB audit categories plus PCB geometric craftsmanship & DFM scoring (short stubs, long diagonals, non-45/90/acute bends, traces through SMD passives, T-junctions, dangling stubs, return vias, via-in-pad).',
     inputSchema: {
       type: 'object',
       properties: {
         projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
         minPowerTrackWidthMil: { type: 'number', description: 'Override minimum safe power trace width in mil (e.g., 45).' },
         maxDecouplingDistanceMm: { type: 'number', description: 'Override maximum decoupling distance threshold in mm (default 10).' },
+        includePcbCraftFindings: { type: 'boolean', description: 'Include grouped PCB geometric craftsmanship & DFM warning/info findings in `findings` (default false).' },
       },
       required: ['projectPath'],
       additionalProperties: false,
@@ -329,9 +351,11 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       const projectPath = requireStringArg(args, 'projectPath');
       const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
       const maxDecouplingDistanceMm = optionalNumberArg(args, 'maxDecouplingDistanceMm');
+      const includePcbCraftFindings = optionalBooleanArg(args, 'includePcbCraftFindings');
       const res = auditProject(projectPath, {
         minPowerTrackWidthMil,
         maxDecouplingDistanceMm,
+        includePcbCraftFindings,
       });
       return {
         projectName: res.projectName,
@@ -339,6 +363,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         auditDurationMs: res.auditDurationMs,
         counts: res.counts,
         rails: res.rails,
+        ...(res.pcbCraftsmanship ? { pcbCraftsmanship: res.pcbCraftsmanship } : {}),
         findings: res.findings,
       };
     },
@@ -547,12 +572,14 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
   {
     name: 'verify_five_gates',
     description:
-      'Run all 5 CircuitGuard verification gates on an `.eprj3` project: formatValidate (--lenient), SCH ERC, PCB DRC, PCB ratlines==0, and HSG SCH<->PCB netlist equivalence.',
+      'Run all 5 CircuitGuard verification gates on an `.eprj3` project (formatValidate, SCH ERC, PCB repour+DRC, ratlines==0, HSG equivalence), plus optional offline Gerber consistency gate (`gerberPath`).',
     inputSchema: {
       type: 'object',
       properties: {
         projectPath: { type: 'string', description: 'Path to `.eprj3` file or project folder.' },
         minPowerTrackWidthMil: { type: 'number', description: 'Optional minimum safe power trace width in mil.' },
+        gerberPath: { type: 'string', description: 'Optional Gerber `.zip` or directory path for outline & PTH drill consistency check.' },
+        gerberOnly: { type: 'boolean', description: 'If true with gerberPath, run offline Gerber consistency gate without launching JLCEDA CLI.' },
       },
       required: ['projectPath'],
       additionalProperties: false,
@@ -560,7 +587,18 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
     execute: async (args) => {
       const projectPath = requireStringArg(args, 'projectPath');
       const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+      const gerberPath = optionalStringArg(args, 'gerberPath');
+      const gerberOnly = optionalBooleanArg(args, 'gerberOnly') ?? false;
       const manifest = resolveEprj3Project(projectPath);
+
+      const gerberGate = gerberPath ? runGerberConsistencyGate(manifest.projectDir, gerberPath) : null;
+      if (gerberOnly && gerberGate) {
+        return {
+          projectDir: manifest.projectDir,
+          gerberGate,
+        };
+      }
+
       const runner = new LcedaRunner({ timeoutMs: 180_000 });
       const opened = runner.open(manifest.eprj3Path, true);
       if (!opened.ok || !opened.value?.sessionId) {
@@ -574,6 +612,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         return {
           projectDir: manifest.projectDir,
           gates,
+          ...(gerberGate ? { gerberGate } : {}),
           postCounts: postAudit.counts,
           remainingFindings: postAudit.findings,
         };

@@ -8,6 +8,7 @@ import {
   type GatewayId,
 } from '../agent/index.ts';
 import { auditProject } from '../auditor/auditor.ts';
+import { runGerberConsistencyGate } from '../auditor/gerber-gate.ts';
 import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
 import { JlcOpenClient, resolveJlcOpenConfig, runSupplyChainCheck, type SupplyChainReport } from '../jlc-open/index.ts';
 import { startStdioMcpServer } from '../mcp/server.ts';
@@ -20,6 +21,7 @@ import {
 } from '../report/audit-report.ts';
 import { formatAuditReportHtml } from '../report/html-report.ts';
 import { enrichHsgSpecs } from '../specs/enricher.ts';
+import { extractDatasheetConstraintsFromFile } from '../specs/pdf-reader.ts';
 import {
   extractSpecFromDatasheetText,
   loadSpecCache,
@@ -137,9 +139,10 @@ function getHelpText(): string {
 核心命令:
   doctor                             检查 lceda-pro / easyeda-pro 环境、模式与活跃会话
   inspect <project>                  离线解析 .eprj3 / .epro2 构建硬件语义图 HSG (支持 --out hsg.json)
-  enrich  <project|hsg.json>         器件参数提取与本地缓存补全 (支持 --online / --datasheet <txt>)
-  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --html / --quote / --highlight / --export-report [dir])
+  enrich  <project|hsg.json>         器件参数提取与本地缓存补全 (支持 --online / --datasheet <pdf|txt>)
+  audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --pcb-craft / --html / --quote / --highlight / --export-report)
   quote   <project>                  通过嘉立创开放平台实时查询 PCB 打样价格、SMT 库存与 BOM 估价 (支持 --qty / --search)
+  gerber-check <project> <gerber>    离线核验 Gerber/Excellon 归档与原生工程板框尺寸、钻孔数及制造图层一致性
   fix     <project>                  审查并自动修复 (默认 dry-run；加 --apply 真实改图并运行五重门禁)
   run     <project> [--fix|--audit]  一键标准工作流 (对应 ACCEPTANCE.md 测试矩阵)
   verify  <project>                  单独执行五重门禁校验 (formatValidate / ERC / DRC / Ratlines / HSG网表)
@@ -150,6 +153,7 @@ function getHelpText(): string {
 
 常用选项:
   --json                             输出结构化 JSON（供脚本与 Agent 消费）
+  --pcb-craft                        在 audit 结果中包含 PCB 几何与工艺规则评分条目 (RT-11/26/33/34/L18/DFM-01)
   --port <n> / --token <str>         serve 时指定本机监听端口 (默认 18432) 与可选访问令牌
   --out <path>                       写出结果 JSON/Markdown/HTML 文件
   --html <file.html>                 离线导出零依赖单文件交互式 HTML 体检报告 (含矢量 PCB SVG)
@@ -164,7 +168,7 @@ function getHelpText(): string {
   --min-pwr-width <mil>              覆盖 IPC-2221 电源线宽最小要求 (mil)
   --max-decouple-mm <mm>             覆盖去耦电容最大间距阈值 (mm，默认 10)
   --online                           enrich 时通过无头 CLI 调用 LIB_Device.getByLcscIds 在线补全
-  --datasheet <file>                 从芯片手册文本文件抽取规格约束并缓存至 circuitguard.specs.json
+  --datasheet <file.pdf|file.txt>    从芯片手册 PDF 或文本文件抽取电气约束与带页码 Layout Guidelines 并缓存
   --executable <path>                显式指定 lceda-pro / easyeda-pro 可执行路径
   --provider <id>                    指定模型厂商 (openai/anthropic/gemini/deepseek/qwen/zhipu/ollama...)
   --model <name>                     覆盖具体模型名称或版本号
@@ -214,9 +218,11 @@ async function runAuditWorkflow(
   const maxDecouplingDistanceMm = numFlag(flags, 'max-decouple-mm');
   const exe = typeof flags.executable === 'string' ? flags.executable : undefined;
 
+  const includePcbCraftFindings = Boolean(flags['pcb-craft']);
   const audit = auditProject(target, {
     minPowerTrackWidthMil,
     maxDecouplingDistanceMm,
+    includePcbCraftFindings,
   });
 
   const runner =
@@ -283,6 +289,7 @@ async function runAuditWorkflow(
     auditDurationMs: audit.auditDurationMs,
     counts: audit.counts,
     rails: audit.rails,
+    ...(audit.pcbCraftsmanship ? { pcbCraftsmanship: audit.pcbCraftsmanship } : {}),
     findings: audit.findings,
     visualReport,
     highlightResult,
@@ -508,11 +515,16 @@ export async function runCli(argv: string[]): Promise<number> {
           fs.statSync(absTarget).isFile();
 
         let datasheetTexts: Record<string, string> | undefined;
+        let layoutGuidelinesOut: unknown = null;
         if (typeof flags.datasheet === 'string') {
-          const dsText = fs.readFileSync(path.resolve(flags.datasheet), 'utf8');
+          const dsPath = path.resolve(flags.datasheet);
           const partKey = typeof flags.part === 'string' ? flags.part : path.basename(flags.datasheet, path.extname(flags.datasheet));
-          datasheetTexts = { [partKey]: dsText };
-          const extracted = extractSpecFromDatasheetText(dsText, partKey);
+          const parsedDs = extractDatasheetConstraintsFromFile(dsPath, partKey);
+          layoutGuidelinesOut = parsedDs.layoutGuidelines;
+          if (parsedDs.format === 'text') {
+            datasheetTexts = { [partKey]: fs.readFileSync(dsPath, 'utf8') };
+          }
+          const extracted = parsedDs.electricalSpec;
           if (extracted && !isJsonFile) {
             const manifest = resolveEprj3Project(absTarget);
             const updated = upsertCustomSpecInCache(loadSpecCache(manifest.projectDir), partKey, extracted);
@@ -526,6 +538,10 @@ export async function runCli(argv: string[]): Promise<number> {
           online: Boolean(flags.online),
           saveCache: true,
         })) as Record<string, unknown>;
+
+        if (layoutGuidelinesOut) {
+          result = { ...result, layoutGuidelines: layoutGuidelinesOut };
+        }
 
         if (datasheetTexts && isJsonFile) {
           const parsedHsg = JSON.parse(fs.readFileSync(absTarget, 'utf8'));
@@ -744,6 +760,27 @@ export async function runCli(argv: string[]): Promise<number> {
           process.once('SIGTERM', () => void shutdown());
         });
         return 0;
+      }
+
+      case 'gerber-check': {
+        const target = requireTarget(positionals, 'gerber-check');
+        const gerberPath = positionals[1];
+        if (!gerberPath) {
+          throw new Error('Command "gerber-check" requires <project> and <gerber.zip|dir> arguments.');
+        }
+        const report = runGerberConsistencyGate(target, gerberPath);
+        if (typeof flags.out === 'string') {
+          const absOut = path.resolve(flags.out);
+          fs.mkdirSync(path.dirname(absOut), { recursive: true });
+          fs.writeFileSync(absOut, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+        }
+        writeOut(report, asJson, () =>
+          [
+            `[CircuitGuard Gerber Gate] ${report.projectName}: passed=${report.passed}`,
+            ...report.checks.map((c) => `  - ${c.name}: ${c.passed ? 'PASS' : 'FAIL'} (${c.detail})`),
+          ].join('\n'),
+        );
+        return report.passed ? 0 : 1;
       }
 
       case 'quote': {

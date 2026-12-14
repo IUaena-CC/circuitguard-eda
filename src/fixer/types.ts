@@ -25,6 +25,8 @@ export interface FiveGateReport {
   pcbDrc: {
     passed: boolean;
     violations: unknown[];
+    repourOk?: boolean;
+    repourError?: string | null;
   };
   ratlines: {
     passed: boolean;

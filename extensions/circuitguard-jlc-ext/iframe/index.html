@@ -202,12 +202,19 @@
           <button class="btn" id="btn-hl-clear">清除红框</button>
         </div>
 
+        <label class="toggle-row" style="margin-bottom:8px;">
+          <input id="chk-pcb-craft" type="checkbox" checked />
+          <span>同时计入 PCB 几何工艺规则（碎线/长斜线/直角/穿器件/T型/回流孔/盘中孔）</span>
+        </label>
+
         <div class="kpi-grid">
           <div class="kpi"><strong id="kpi-crit" style="color:var(--crit)">—</strong><span>Critical 致命</span></div>
           <div class="kpi"><strong id="kpi-warn" style="color:var(--warn)">—</strong><span>Warning 警告</span></div>
           <div class="kpi"><strong id="kpi-info" style="color:var(--accent)">—</strong><span>Info 未知降级</span></div>
           <div class="kpi"><strong id="kpi-ms">—</strong><span>审计耗时 ms</span></div>
         </div>
+
+        <div id="craft-card" class="card hidden"></div>
 
         <div id="comp-inspector" class="card hidden"></div>
 
@@ -699,6 +706,30 @@
         el('kpi-ms').textContent = Number(data.auditDurationMs || 0).toFixed(1);
         el('btn-hl-all').disabled = (data.findings || []).length === 0;
 
+        const craftBox = el('craft-card');
+        if (data.pcbCraftsmanship && data.pcbCraftsmanship.metrics) {
+          const cm = data.pcbCraftsmanship.metrics;
+          const badgeCls = cm.grade === 'A' ? 'ok' : cm.grade === 'B' ? 'info' : 'warning';
+          craftBox.classList.remove('hidden');
+          craftBox.innerHTML = `
+            <div class="finding-head">
+              <div><b>PCB 几何工艺评分</b> <span class="badge ${badgeCls}">Grade ${esc(cm.grade)} · ${cm.craftScore}/100</span></div>
+              <span class="muted" style="font-size:11px;font-family:var(--mono);">${cm.totalSegments} 段 / ${cm.totalVias} 孔 / ${cm.totalTrackLengthMm}mm</span>
+            </div>
+            <div class="chips" style="margin-bottom:4px;">
+              <span class="chip">碎线(&lt;0.5mm): ${cm.shortStubCount}</span>
+              <span class="chip">长斜线(&gt;3mm): ${cm.longDiagonalCount}</span>
+              <span class="chip">直角/锐角: ${cm.rightAngleCount}/${cm.acuteAngleCount}</span>
+              <span class="chip">穿阻容中心: ${cm.traceThroughPassiveCount}</span>
+              <span class="chip">T型/死端: ${cm.tJunctionCount}/${cm.danglingStubCount}</span>
+              <span class="chip">回流孔&gt;1mm: ${cm.returnViaExceedCount}</span>
+              <span class="chip">普通盘中孔: ${cm.smdViaInPadCount}</span>
+            </div>
+          `;
+        } else {
+          craftBox.classList.add('hidden');
+        }
+
         const filtered = (data.findings || []).filter(
           (f) => state.sevFilter === 'all' || f.severity === state.sevFilter,
         );
@@ -858,8 +889,10 @@
             await Bridge.saveActiveDocs();
           }
           const minPwr = Number(el('cfg-min-pwr').value);
+          const includePcbCraftFindings = Boolean(el('chk-pcb-craft') && el('chk-pcb-craft').checked);
           const data = await Bridge.api('/api/audit', 'POST', {
             projectPath: state.projectPath,
+            includePcbCraftFindings,
             ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
           });
           if (!data.ok) throw new Error(data.error || 'Audit failed');

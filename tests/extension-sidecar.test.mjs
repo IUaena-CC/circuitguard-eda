@@ -278,7 +278,15 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
     ).json();
     assert.equal(auditRes.ok, true);
     assert.equal(auditRes.counts.critical, 3);
+    assert.ok(auditRes.pcbCraftsmanship?.metrics?.grade);
     assert.ok(auditRes.findings[0].pcbMarkers.length > 0);
+
+    const gerberBadResp = await fetch(`${sidecar.url}/api/gerber-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CircuitGuard-Token': token },
+      body: JSON.stringify({ projectPath: case02 }),
+    });
+    assert.equal(gerberBadResp.status, 400);
 
     const planRes = await (
       await fetch(`${sidecar.url}/api/plan-fix`, {
@@ -422,7 +430,7 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
   }
 
   const manifestJson = JSON.parse(entries.get('extension.json').toString('utf8'));
-  assert.equal(manifestJson.version, '0.2.1');
+  assert.equal(manifestJson.version, '0.2.2');
   assert.ok(manifestJson.headerMenus?.schematic);
   assert.equal(manifestJson.headerMenus?.sch, undefined, 'Must not define duplicate sch menu alongside schematic');
 

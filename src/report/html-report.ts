@@ -429,6 +429,11 @@ export function formatAuditReportHtml(
         <div class="kpi"><strong style="color:var(--info)">${result.counts.info}</strong><span>Info / 防幻觉降级</span></div>
         <div class="kpi"><strong>${result.hsg.buildDurationMs.toFixed(1)} ms</strong><span>HSG 语义图构建</span></div>
         <div class="kpi"><strong>${result.auditDurationMs.toFixed(1)} ms</strong><span>15 条确定性规则审计</span></div>
+        ${
+          result.pcbCraftsmanship
+            ? `<div class="kpi"><strong style="color:${result.pcbCraftsmanship.metrics.grade === 'A' ? 'var(--ok)' : result.pcbCraftsmanship.metrics.grade === 'B' ? 'var(--info)' : 'var(--warn)'}">Grade ${result.pcbCraftsmanship.metrics.grade} (${result.pcbCraftsmanship.metrics.craftScore})</strong><span>PCB 几何工艺评分</span></div>`
+            : ''
+        }
       </div>
     </header>
 

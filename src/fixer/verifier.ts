@@ -141,6 +141,17 @@ if (!pcbTab || !(await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000)
 }
 await eda.dmt_EditorControl.activateDocument(pcbTab);
 
+let repourOk = true;
+let repourError = null;
+try {
+  if (eda.pcb_PrimitivePour && typeof eda.pcb_PrimitivePour.rebuildAllCopperRegions === 'function') {
+    await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+  }
+} catch (err) {
+  repourOk = false;
+  repourError = String((err && err.message) || err);
+}
+
 const pcbPassed = Boolean(await eda.pcb_Drc.check(true, false, false));
 const pcbViolations = pcbPassed ? [] : ((await eda.pcb_Drc.check(true, false, true)) || []);
 const ratlinesRes = await eda.pcb_Document.getRatlines({ limit: 200 });
@@ -151,6 +162,8 @@ const netlistSelfDiff = (await eda.sys_Tool.netlistComparison(pcbUuid, pcbUuid))
 
 return {
   schItems,
+  repourOk,
+  repourError,
   pcbPassed,
   pcbViolations,
   unroutedCount,
@@ -160,6 +173,8 @@ return {
 
   const invRes = runner.invoke<{
     schItems: unknown[];
+    repourOk?: boolean;
+    repourError?: string | null;
     pcbPassed: boolean;
     pcbViolations: unknown[];
     unroutedCount: number;
@@ -190,6 +205,8 @@ return {
     pcbDrc: {
       passed: invRes.value.pcbPassed,
       violations: invRes.value.pcbViolations,
+      repourOk: invRes.value.repourOk ?? true,
+      repourError: invRes.value.repourError ?? null,
     },
     ratlines: {
       passed: invRes.value.unroutedCount === 0,

@@ -3,6 +3,7 @@ import type { HardwareSemanticGraph, HsgSchematicPin } from '../parser/types.ts'
 import { enrichHsgSpecs } from '../specs/enricher.ts';
 import type { EnrichedComponent } from '../specs/enricher.ts';
 import { computeIpc2221OuterWidthMil } from './ipc2221.ts';
+import { analyzePcbCraftsmanship, buildPcbCraftFindings } from './pcb-craft.ts';
 import {
   findComponentPin,
   inferPowerRails,
@@ -1009,6 +1010,15 @@ export function auditHardwareGraph(
     }
   }
 
+  const pcbCraftsmanship = hasPcbData ? analyzePcbCraftsmanship(hsg, enriched) : undefined;
+  if (pcbCraftsmanship && (effectiveOpts.includePcbCraftFindings || options?.includePcbCraftFindings)) {
+    const craftFindings = buildPcbCraftFindings(pcbCraftsmanship, seq);
+    for (const cf of craftFindings) {
+      findings.push(cf);
+      seq++;
+    }
+  }
+
   const counts = {
     critical: findings.filter((f) => f.severity === 'critical').length,
     warning: findings.filter((f) => f.severity === 'warning').length,
@@ -1022,6 +1032,7 @@ export function auditHardwareGraph(
     hsg,
     enrichedComponents: enriched,
     rails,
+    ...(pcbCraftsmanship ? { pcbCraftsmanship } : {}),
     findings,
     counts,
   };
