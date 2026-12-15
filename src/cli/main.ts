@@ -7,7 +7,7 @@ import {
   runCircuitGuardAgent,
   type GatewayId,
 } from '../agent/index.ts';
-import { auditProject } from '../auditor/auditor.ts';
+import { auditHardwareGraph, auditProject } from '../auditor/auditor.ts';
 import { runGerberConsistencyGate } from '../auditor/gerber-gate.ts';
 import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
 import { JlcOpenClient, resolveJlcOpenConfig, runSupplyChainCheck, type SupplyChainReport } from '../jlc-open/index.ts';
@@ -23,6 +23,7 @@ import { formatAuditReportHtml } from '../report/html-report.ts';
 import { enrichHsgSpecs } from '../specs/enricher.ts';
 import { extractDatasheetConstraintsFromFile } from '../specs/pdf-reader.ts';
 import {
+  createEmptySpecCache,
   extractSpecFromDatasheetText,
   loadSpecCache,
   saveSpecCache,
@@ -30,7 +31,7 @@ import {
 } from '../specs/spec-cache.ts';
 import { getToolByName } from '../tools/registry.ts';
 
-export const CLI_VERSION = '0.1.0';
+export const CLI_VERSION = '0.2.3';
 
 interface ParsedCliArgs {
   command: string;
@@ -141,7 +142,7 @@ function getHelpText(): string {
   inspect <project>                  离线解析 .eprj3 / .epro2 构建硬件语义图 HSG (支持 --out hsg.json)
   enrich  <project|hsg.json>         器件参数提取与本地缓存补全 (支持 --online / --datasheet <pdf|txt>)
   audit   <project>                  执行五大类语义与 PCB 版图审查 (支持 --pcb-craft / --html / --quote / --highlight / --export-report)
-  quote   <project>                  通过嘉立创开放平台实时查询 PCB 打样价格、SMT 库存与 BOM 估价 (支持 --qty / --search)
+  quote   <project>                  通过嘉立创开放平台实时查询 PCB 打样价格、SMT 库存与 BOM 估价 (支持 --qty / --layers / --color / --html / --out / --search)
   gerber-check <project> <gerber>    离线核验 Gerber/Excellon 归档与原生工程板框尺寸、钻孔数及制造图层一致性
   fix     <project>                  审查并自动修复 (默认 dry-run；加 --apply 真实改图并运行五重门禁)
   run     <project> [--fix|--audit]  一键标准工作流 (对应 ACCEPTANCE.md 测试矩阵)
@@ -305,6 +306,12 @@ async function runAuditWorkflow(
     ];
     for (const f of audit.findings) {
       lines.push(`  - [${f.severity.toUpperCase()}] ${f.id} ${f.code}: ${f.title}`);
+    }
+    if (includePcbCraftFindings && audit.pcbCraftsmanship) {
+      const m = audit.pcbCraftsmanship.metrics;
+      lines.push(
+        `[PCB Craftsmanship] Grade ${m.grade} (${m.craftScore}/100) · segments=${m.totalSegments}, vias=${m.totalVias}, Cost=${m.costScore}`,
+      );
     }
     if (supplyChain) {
       lines.push(
@@ -515,7 +522,14 @@ export async function runCli(argv: string[]): Promise<number> {
           fs.statSync(absTarget).isFile();
 
         let datasheetTexts: Record<string, string> | undefined;
-        let layoutGuidelinesOut: unknown = null;
+        let extractedSpec: ReturnType<typeof extractSpecFromDatasheetText> = null;
+        let parsedPartKey: string | undefined;
+        let layoutGuidelinesOut: {
+          status: 'ok' | 'blocked';
+          reason: string | null;
+          sourcePages: number[];
+          guidelines: Array<{ pageNumber: number; sectionTitle: string; ruleText: string }>;
+        } | null = null;
         if (typeof flags.datasheet === 'string') {
           const dsPath = path.resolve(flags.datasheet);
           const partKey = typeof flags.part === 'string' ? flags.part : path.basename(flags.datasheet, path.extname(flags.datasheet));
@@ -524,10 +538,11 @@ export async function runCli(argv: string[]): Promise<number> {
           if (parsedDs.format === 'text') {
             datasheetTexts = { [partKey]: fs.readFileSync(dsPath, 'utf8') };
           }
-          const extracted = parsedDs.electricalSpec;
-          if (extracted && !isJsonFile) {
+          extractedSpec = parsedDs.electricalSpec;
+          parsedPartKey = partKey;
+          if (extractedSpec && !isJsonFile) {
             const manifest = resolveEprj3Project(absTarget);
-            const updated = upsertCustomSpecInCache(loadSpecCache(manifest.projectDir), partKey, extracted);
+            const updated = upsertCustomSpecInCache(loadSpecCache(manifest.projectDir), partKey, extractedSpec);
             saveSpecCache(manifest.projectDir, updated);
           }
         }
@@ -543,9 +558,20 @@ export async function runCli(argv: string[]): Promise<number> {
           result = { ...result, layoutGuidelines: layoutGuidelinesOut };
         }
 
-        if (datasheetTexts && isJsonFile) {
+        if (isJsonFile && (datasheetTexts || extractedSpec)) {
           const parsedHsg = JSON.parse(fs.readFileSync(absTarget, 'utf8'));
-          const enriched = enrichHsgSpecs(parsedHsg, { datasheetTexts });
+          let specCache = parsedHsg.projectDir ? loadSpecCache(parsedHsg.projectDir) : createEmptySpecCache();
+          if (extractedSpec) {
+            specCache = upsertCustomSpecInCache(
+              specCache,
+              parsedPartKey ?? extractedSpec.partFamily,
+              extractedSpec,
+            );
+          }
+          const enriched = enrichHsgSpecs(parsedHsg, {
+            specCache,
+            ...(datasheetTexts ? { datasheetTexts } : {}),
+          });
           const knownCount = enriched.filter((c) => c.specStatus === 'KNOWN').length;
           result = {
             ...result,
@@ -571,12 +597,21 @@ export async function runCli(argv: string[]): Promise<number> {
             components: Array<{ designator: string; specStatus: string; confidence: string; mpn: string | null; supplyRange: string }>;
           };
           const unknowns = r.components.filter((c) => c.specStatus === 'UNKNOWN');
-          return [
+          const lines = [
             `[CircuitGuard Enrich] ${r.projectName}: KNOWN=${r.knownCount}/${r.totalCount}, UNKNOWN=${r.unknownCount}`,
             ...unknowns.map(
               (u) => `  ! UNKNOWN (${u.confidence}): ${u.designator} [${u.mpn ?? 'N/A'}]`,
             ),
-          ].join('\n');
+          ];
+          if (layoutGuidelinesOut) {
+            lines.push(
+              `[Datasheet Layout] status=${layoutGuidelinesOut.status} pages=[${layoutGuidelinesOut.sourcePages.join(',')}] rules=${layoutGuidelinesOut.guidelines.length}${layoutGuidelinesOut.reason ? ` (${layoutGuidelinesOut.reason})` : ''}`,
+            );
+            for (const g of layoutGuidelinesOut.guidelines.slice(0, 3)) {
+              lines.push(`  - [p.${g.pageNumber}] ${g.ruleText}`);
+            }
+          }
+          return lines.join('\n');
         });
         return 0;
       }
@@ -818,7 +853,26 @@ export async function runCli(argv: string[]): Promise<number> {
             ...(typeof flags.color === 'string' ? { adornColor: flags.color } : {}),
           },
         });
-        writeOut(report, asJson, () => {
+        let htmlReportPath: string | null = null;
+        if (typeof flags.html === 'string') {
+          htmlReportPath = path.resolve(flags.html);
+          fs.mkdirSync(path.dirname(htmlReportPath), { recursive: true });
+          const audit = auditHardwareGraph(hsg);
+          fs.writeFileSync(htmlReportPath, formatAuditReportHtml(audit, { supplyChain: report }), 'utf8');
+        }
+        if (typeof flags.out === 'string') {
+          const absOut = path.resolve(flags.out);
+          fs.mkdirSync(path.dirname(absOut), { recursive: true });
+          if (absOut.toLowerCase().endsWith('.html') || absOut.toLowerCase().endsWith('.htm')) {
+            const audit = auditHardwareGraph(hsg);
+            fs.writeFileSync(absOut, formatAuditReportHtml(audit, { supplyChain: report }), 'utf8');
+            htmlReportPath = htmlReportPath ?? absOut;
+          } else {
+            fs.writeFileSync(absOut, `${JSON.stringify({ ...report, ...(htmlReportPath ? { htmlReportPath } : {}) }, null, 2)}\n`, 'utf8');
+          }
+        }
+        const payload = htmlReportPath ? { ...report, htmlReportPath } : report;
+        writeOut(payload, asJson, () => {
           const lines = [
             `[JLC Open Quote] ${hsg.projectName} (${report.pcbTechnical.stencilLength}x${report.pcbTechnical.stencilWidth}cm, ${report.pcbTechnical.stencilLayer}L, ${report.boardQty}pcs)`,
             `PCB Pay Total: ${report.pcbQuote?.internetPayTotalMoney !== undefined && report.pcbQuote?.internetPayTotalMoney !== null ? `¥${report.pcbQuote.internetPayTotalMoney}` : 'N/A'}`,
@@ -826,6 +880,9 @@ export async function runCli(argv: string[]): Promise<number> {
             `Out of stock: ${report.bomSummary.outOfStock.length} | Low stock: ${report.bomSummary.lowStock.length} | Missing LCSC: ${report.bomSummary.missingLcscDesignators.length}`,
             ...report.warnings.map((w) => `  ! ${w}`),
           ];
+          if (htmlReportPath) {
+            lines.push(`HTML report exported -> ${htmlReportPath}`);
+          }
           return lines.join('\n');
         });
         return 0;

@@ -3,7 +3,7 @@
   "uuid": "a7c3e91b4f204d8a9c6e1b2d3f4a5c6d",
   "displayName": "CircuitGuard AI 防烧板助手",
   "description": "CircuitGuard 嵌入式工程审图与原子修图助手：悬浮小窗联动原理图/PCB飞镜定位、防幻觉跨手册体检、AI 对话与五重门禁一键修图、嘉立创开放平台实时打样估价与 SMT 库存核验。",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "CircuitGuard",
   "engines": {
     "eda": ">=2.2.0"

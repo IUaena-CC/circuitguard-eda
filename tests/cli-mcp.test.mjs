@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import zlib from 'node:zlib';
 import { computeProjectDigest } from '../src/fixer/snapshot.ts';
 import { enrichProjectOnlineViaCli } from '../src/specs/spec-cache.ts';
 
@@ -36,6 +37,34 @@ test('CLI inspect -> enrich <hsg.json> executes M1+M2 pipeline accurately', (t) 
   assert.equal(enrichOut.totalCount, 25);
   assert.equal(enrichOut.knownCount, 25);
   assert.equal(enrichOut.unknownCount, 0);
+
+  // Also verify enrich <hsg.json> --datasheet <pdf> upgrades UNKNOWN IC and returns layoutGuidelines
+  const hsg05bPath = path.join(tmpDir, 'hsg05b.json');
+  runCli(['inspect', path.join(examplesDir, '05b_unknown_part_offline'), '--out', hsg05bPath, '--json']);
+  const cStream = zlib.deflateSync(
+    Buffer.from(
+      'BT\n/F1 10 Tf\n72 720 Td\n(CUSTOM_ASIC_X1 Operating Voltage: 3.0V to 3.6V) Tj T*\n(PCB Layout Guidelines: keep decoupling capacitor within 2 mm of VDD and GND pin.) Tj\nET\n',
+      'latin1',
+    ),
+  );
+  const pdfPath = path.join(tmpDir, 'custom_asic.pdf');
+  fs.writeFileSync(
+    pdfPath,
+    Buffer.concat([
+      Buffer.from(
+        `%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Filter /FlateDecode /Length ${cStream.length} >>\nstream\n`,
+        'latin1',
+      ),
+      cStream,
+      Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+    ]),
+  );
+  const enrichPdfJson = JSON.parse(
+    runCli(['enrich', hsg05bPath, '--datasheet', pdfPath, '--part', 'CUSTOM_ASIC_X1', '--json']),
+  );
+  const asic = enrichPdfJson.components.find((c) => c.mpn === 'CUSTOM_ASIC_X1' || c.designator === 'U1');
+  assert.equal(asic?.specStatus, 'KNOWN', 'enrich <hsg.json> --datasheet <pdf> must upgrade CUSTOM_ASIC_X1 to KNOWN');
+  assert.equal(enrichPdfJson.layoutGuidelines?.status, 'ok');
 });
 
 test('CLI doctor, audit, fix dry-run, run Case-04, and run Case-05B work without mutating examples/', () => {

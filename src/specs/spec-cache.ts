@@ -245,7 +245,7 @@ export function extractSpecFromDatasheetText(
 
   // 3. MOSFET: explicit channel + VDS max
   if (/\b(?:P-Channel|N-Channel)\b/i.test(text) && /\bMOSFET\b/i.test(text)) {
-    const vdsMaxV = parseMaxVoltageFromText(text, 'V[_\s]?DS(?:S)?|Drain-Source\\s+Voltage');
+    const vdsMaxV = parseMaxVoltageFromText(text, 'V[_\\s]?DS(?:S)?|Drain-Source\\s+Voltage');
     if (vdsMaxV !== null) {
       const channel: 'P' | 'N' = /P-Channel/i.test(text) ? 'P' : 'N';
       return {
@@ -264,12 +264,12 @@ export function extractSpecFromDatasheetText(
   // 4. Digital / MCU / Interface IC: requires explicit supply voltage range (VDD/VCC/Supply)
   const vddRange = parseVoltageRangeFromMatches(
     text,
-    'Supply\\s+Voltage|Operating\\s+Voltage|V[_\s]?DD|V[_\s]?CC',
+    'Supply\\s+Voltage|Operating\\s+Voltage|V[_\\s]?DD|V[_\\s]?CC',
   );
   if (vddRange) {
     const explicitIoMax = parseMaxVoltageFromText(
       text,
-      'V[_\s]?IO[_\s]?max|IO\\s+Max(?:imum)?\\s+Voltage|Max(?:imum)?\\s+I\\/O\\s+Voltage',
+      'V[_\\s]?IO[_\\s]?max|IO\\s+Max(?:imum)?\\s+Voltage|Max(?:imum)?\\s+I\\/O\\s+Voltage',
     );
     const tolPinsMatch = text.match(/5V[-\s]*tolerant\s+pins?\s*[:：]\s*([A-Z0-9_,\s/]+)/i);
     const fiveVoltTolerantPins = tolPinsMatch

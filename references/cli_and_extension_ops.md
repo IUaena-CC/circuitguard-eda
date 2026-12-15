@@ -22,7 +22,7 @@ node bin/circuitguard.mjs gerber-check <projectDir> <gerber.zip|dir> --json
 # 嘉立创开放平台（open.jlc.com）实时 PCB 计价 & SMT 库存缺料检查
 node bin/circuitguard.mjs quote <projectDir> --qty 5 --color 绿色
 
-# 启动本机 Sidecar 服务供嘉立创 EDA 专业版 v0.2.2 悬浮小窗接入
+# 启动本机 Sidecar 服务供嘉立创 EDA 专业版 v0.2.3 悬浮小窗接入
 node bin/circuitguard.mjs serve
 ```
 

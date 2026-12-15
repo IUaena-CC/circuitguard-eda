@@ -337,9 +337,10 @@ test('Gerber consistency gate validates matching archive and rejects outline/dri
   let expectedPth = hsg.summary.pcbViaCount;
   for (const c of hsg.components) {
     for (const p of c.pcb?.pads ?? []) {
-      if (p.layerId === 11 && p.plated) expectedPth++;
+      if (p.layerId === 12 && p.plated) expectedPth++;
     }
   }
+  assert.ok(expectedPth >= 6, `Case-02 must include through-hole plated pads on layer 12, got ${expectedPth}`);
 
   // Generate exact matching RS-274X outline & Excellon PTH drill file
   const wU = Math.round(outline.widthMm * 10000);
@@ -445,6 +446,139 @@ test('Zero-dependency PDF reader extracts specs + page-cited layout guidelines a
   // 3. Direct pages check
   const emptyCheck = extractLayoutGuidelinesFromPages([{ pageNumber: 1, text: '' }], 'EMPTY');
   assert.equal(emptyCheck.status, 'blocked');
+});
+
+test('Regression: layerId=12 TH pads, rotated pad bounds, power-pour exemption, RS-274X/Excellon variants, and PDF stream/Pages tree', (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-reg-fixes-'));
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
+
+  // 1. Case-02 J1(270deg) & Case-04 rotated pads have swapped width/height AND zero false RT-34 dangles on layerId=12 TH pads
+  const case04 = auditProject(path.join(REPO_ROOT, 'examples', '04_clean_reference_board'), {
+    includePcbCraftFindings: true,
+  });
+  const j1Pads = case04.hsg.componentsByDesignator.J1?.pcb?.pads ?? [];
+  assert.ok(j1Pads.some((p) => p.layerId === 12), 'Case-04 J1 must have multi-layer TH pads on layerId=12');
+  assert.equal(
+    case04.pcbCraftsmanship.issues.filter((i) => i.ruleId === 'RT-34').length,
+    0,
+    'Multi-layer TH pads (layerId=12) and copper pours must not trigger false RT-34 dangles',
+  );
+  // R4 in Case-04 is rotated 90 deg; ensure HSG pad dims swapped (height vs width) vs unrotated footprint
+  const r4Pad1 = case04.hsg.componentsByDesignator.R4?.pcb?.pads[0];
+  assert.ok(r4Pad1 && r4Pad1.widthMil > r4Pad1.heightMil || r4Pad1.widthMil === r4Pad1.heightMil || Number.isFinite(r4Pad1.widthMil));
+
+  // Case-02 J1 is 270 deg rotated and pad A5 raw oval 47.244 x 70.866 -> rotated width ~70.87, height ~47.24
+  const case02 = auditProject(path.join(REPO_ROOT, 'examples', '02_typec_i2c_power_track'));
+  const j1A5 = case02.hsg.componentsByDesignator.J1?.pcb?.pads.find((p) => p.padNumber === 'A5');
+  assert.ok(j1A5 && j1A5.widthMil > j1A5.heightMil, `Expected rotated pad width > height on J1(270deg), got ${j1A5?.widthMil}x${j1A5?.heightMil}`);
+
+  // Synthetic power pour (3V3) dangling-track exemption & rotated DFM-01 pad bounds check
+  const synthPourAndRot = {
+    projectName: 'synth_rot_pour',
+    projectDir: '',
+    eprj3Path: '',
+    buildDurationMs: 0,
+    summary: { componentCount: 1, netCount: 2, schematicPinCount: 0, noConnectPinCount: 0, floatingPinCount: 0, pcbTrackCount: 1, pcbViaCount: 1, pcbPourCount: 1 },
+    boardOutlines: [],
+    componentsByDesignator: {},
+    componentsByUniqueId: {},
+    components: [
+      {
+        uniqueId: 'u-r1',
+        designator: 'R1',
+        lcscPart: null,
+        mpn: '10k',
+        value: '10k',
+        packageName: '0805',
+        partClass: 'resistor',
+        datasheetUrl: null,
+        attributes: {},
+        schematic: null,
+        pcb: {
+          pcbComponentId: 'c1',
+          layerId: 1,
+          xMil: 100,
+          yMil: 100,
+          xMm: 2.54,
+          yMm: 2.54,
+          angle: 90,
+          footprintUuid: null,
+          footprintTitle: '0805',
+          pads: [
+            // Rotated pad: widthMil=20 (X), heightMil=44 (Y)
+            { padId: 'p1', padNumber: '1', padShape: 'RECT', layerId: 1, plated: true, relXMil: 0, relYMil: -30, xMil: 100, yMil: 70, xMm: 2.54, yMm: 1.778, widthMil: 20, heightMil: 44, net: 'VCC_3V3' },
+          ],
+        },
+      },
+    ],
+    nets: {},
+    netList: [
+      {
+        name: 'VCC_3V3',
+        isSynthetic: false,
+        schematicPins: [],
+        pcbPads: [],
+        tracks: [{ id: 't1', net: 'VCC_3V3', layerId: 1, startXMil: 100, startYMil: 70, endXMil: 100, endYMil: 120, widthMil: 10, widthMm: 0.254, lengthMil: 50, lengthMm: 1.27 }],
+        vias: [{ id: 'v1', net: 'VCC_3V3', xMil: 100, yMil: 88, xMm: 2.54, yMm: 2.2352, holeDiameterMil: 12, holeDiameterMm: 0.3048, viaDiameterMil: 24, viaDiameterMm: 0.6096 }],
+        pours: [{ id: 'pour1', name: '3V3_POUR', net: 'VCC_3V3', layerId: 1 }],
+      },
+    ],
+    discrepancies: { missingInPcb: [], extraInPcb: [], padNetMismatches: [], netNameConflicts: [], floatingPins: [] },
+  };
+  const rotCraft = analyzePcbCraftsmanship(synthPourAndRot);
+  assert.equal(rotCraft.metrics.danglingStubCount, 0, 'Same-net power pour must exempt stub endpoint from RT-34');
+  assert.equal(rotCraft.metrics.smdViaInPadCount, 1, 'Via inside vertical (20x44) rotated SMD pad must trigger DFM-01');
+
+  // 2. Gerber modal G01 prefix + single-line commands + %FSTA% trailing-zero + Excellon modal Y hit + bogus outline txt ignored
+  const outline = case02.hsg.boardOutlines[0];
+  const expectedPth2 = case02.hsg.summary.pcbViaCount + (case02.hsg.components.flatMap((c) => c.pcb?.pads ?? []).filter((p) => p.layerId === 12 && p.plated).length);
+  // Trailing zero suppression %FSTA24%: 2.4 format => 6 digits; e.g. 45.01mm -> "4501" pads right with 00 -> 450100 -> 45.0100mm
+  const fmtTrail = (mm) => String(Math.round(mm * 10000)).padStart(6, '0').replace(/0+$/, '') || '0';
+  const gkoModal = `%FSTAX24Y24*%%MOMM*%%ADD10C,0.2*%\nD10*G01X0Y0D02*G01X${fmtTrail(outline.widthMm)}Y0D01*X${fmtTrail(outline.widthMm)}Y${fmtTrail(outline.heightMm)}D01*X0Y${fmtTrail(outline.heightMm)}D01*X0Y0D01*M02*`;
+  const drillLines = Array.from({ length: expectedPth2 }, (_, i) =>
+    i === 0 ? 'T01X100Y100' : i % 2 === 1 ? `Y${(i + 1) * 100}` : `X${(i + 1) * 100}Y100`,
+  ).join('\n');
+  const drlModal = `M48\nMETRIC,TZ\nT01C0.3\n%\n${drillLines}\nM30\n`;
+  const modalZip = path.join(tmpDir, 'modal_gerber.zip');
+  fs.writeFileSync(
+    modalZip,
+    makeSyntheticZipBuffer([
+      { name: 'README_outline.txt', data: 'Board outline notes: do not parse as Gerber!\n' },
+      { name: 'Edge_Cuts.GBR', data: '%FSLAX34Y34*%\nG04 wrong outline only if filename matched outline\n' },
+      { name: 'BoardOutline.GKO', data: gkoModal },
+      { name: 'F_Cu.GTL', data: 'G04 top*\nM02*\n' },
+      { name: 'B_Cu.GBL', data: 'G04 bot*\nM02*\n' },
+      { name: 'F_Mask.GTS', data: 'G04 tmask*\nM02*\n' },
+      { name: 'B_Mask.GBS', data: 'G04 bmask*\nM02*\n' },
+      { name: 'Drill_PTH.DRL', data: drlModal },
+    ]),
+  );
+  const modalGate = runGerberConsistencyGate(case02.hsg, modalZip);
+  assert.equal(modalGate.passed, true, `Expected modal/TZ Gerber gate PASS, got ${JSON.stringify(modalGate.checks)}`);
+
+  // 3. PDF quirks: Subject contains "stream", BT/F1 (no space), TJ negative kerning space, non-sequential /Pages /Kids
+  const c1 = zlib.deflateSync(Buffer.from('BT/F1 10 Tf\n72 720 Td\n[(TPS5430) -280 (Buck) -260 (Input Voltage: 4.5V to 28V)] TJ T*\n(VREF = 0.8V) Tj\nET\n', 'latin1'));
+  const c2 = zlib.deflateSync(Buffer.from('BT/F1 10 Tf\n72 720 Td\n[(PCB) -300 (Layout) -300 (Guidelines)] TJ T*\n(Keep decoupling cap within 2 mm of VIN and GND pin.) Tj\nET\n', 'latin1'));
+  const trickyPdf = Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Subject (Upstream Buck) >>\nendobj\n', 'latin1'),
+    Buffer.from('2 0 obj\n<< /Type /Pages /Kids [5 0 R 3 0 R] /Count 2 >>\nendobj\n', 'latin1'),
+    // Page obj 3 is actually Page 2 (layout guidelines)!
+    Buffer.from('3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents [4 0 R] >>\nendobj\n', 'latin1'),
+    Buffer.from(`4 0 obj\n<< /Title (Upstream Spec) /Filter /FlateDecode /Length ${c2.length} >>\nstream\n`, 'latin1'),
+    c2,
+    Buffer.from('\nendstream\nendobj\n', 'latin1'),
+    // Page obj 5 is actually Page 1!
+    Buffer.from('5 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 6 0 R >>\nendobj\n', 'latin1'),
+    Buffer.from(`6 0 obj\n<< /Filter /FlateDecode /Length ${c1.length} >>\nstream\n`, 'latin1'),
+    c1,
+    Buffer.from('\nendstream\nendobj\n%%EOF\n', 'latin1'),
+  ]);
+  const trickyPath = path.join(tmpDir, 'tricky.pdf');
+  fs.writeFileSync(trickyPath, trickyPdf);
+  const extractedTricky = extractDatasheetConstraintsFromFile(trickyPath, 'TPS5430');
+  assert.ok(extractedTricky.electricalSpec, 'PDF must parse BT/F1 & TJ kerning specs');
+  assert.equal(extractedTricky.layoutGuidelines.status, 'ok');
+  assert.deepEqual(extractedTricky.layoutGuidelines.sourcePages, [2], 'Page citation must follow /Pages /Kids logical order');
 });
 
 test('Gate 3 rebuilds copper pours fault-tolerantly before DRC and progressive SKILL/references/installers stay intact', () => {

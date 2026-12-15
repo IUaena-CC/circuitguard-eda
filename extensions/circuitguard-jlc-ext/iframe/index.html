@@ -87,6 +87,7 @@
     .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
     .chip { font-family: var(--mono); font-size: 10.5px; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); background: var(--card-2); color: #86efac; cursor: pointer; }
     .chip.net { color: #ddd6fe; cursor: default; }
+    .chip.stat { color: #cbd5e1; cursor: default; }
     .chip:hover { border-color: var(--accent); }
     .rem { font-size: 11.5px; color: #cbd5e1; border-top: 1px dashed var(--border); padding-top: 6px; margin-top: 6px; }
     .filter-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
@@ -226,7 +227,7 @@
         </div>
 
         <div id="findings-list">
-          <div class="empty">点击「立即语义体检」对当前工程执行 15 条防烧板规则与跨手册核验。</div>
+          <div class="empty">点击「立即语义体检」对当前工程执行 15 条防烧板电气规则、跨手册核验与 8 项 PCB 几何工艺评分。</div>
         </div>
 
         <div id="rails-card" class="card hidden">
@@ -717,13 +718,14 @@
               <span class="muted" style="font-size:11px;font-family:var(--mono);">${cm.totalSegments} 段 / ${cm.totalVias} 孔 / ${cm.totalTrackLengthMm}mm</span>
             </div>
             <div class="chips" style="margin-bottom:4px;">
-              <span class="chip">碎线(&lt;0.5mm): ${cm.shortStubCount}</span>
-              <span class="chip">长斜线(&gt;3mm): ${cm.longDiagonalCount}</span>
-              <span class="chip">直角/锐角: ${cm.rightAngleCount}/${cm.acuteAngleCount}</span>
-              <span class="chip">穿阻容中心: ${cm.traceThroughPassiveCount}</span>
-              <span class="chip">T型/死端: ${cm.tJunctionCount}/${cm.danglingStubCount}</span>
-              <span class="chip">回流孔&gt;1mm: ${cm.returnViaExceedCount}</span>
-              <span class="chip">普通盘中孔: ${cm.smdViaInPadCount}</span>
+              <span class="chip stat">非45°斜段: ${cm.non45SegmentCount}</span>
+              <span class="chip stat">碎线(&lt;0.5mm): ${cm.shortStubCount}</span>
+              <span class="chip stat">长斜线(&gt;3mm): ${cm.longDiagonalCount}</span>
+              <span class="chip stat">直角/锐角: ${cm.rightAngleCount}/${cm.acuteAngleCount}</span>
+              <span class="chip stat">穿阻容中心: ${cm.traceThroughPassiveCount}</span>
+              <span class="chip stat">T型/死端: ${cm.tJunctionCount}/${cm.danglingStubCount}</span>
+              <span class="chip stat">回流孔&gt;1mm: ${cm.returnViaExceedCount}</span>
+              <span class="chip stat">普通盘中孔: ${cm.smdViaInPadCount}</span>
             </div>
           `;
         } else {
@@ -922,7 +924,7 @@
           const rows = [
             ['Gate 1 · formatValidate (--lenient)', gates.formatValidate?.passed, `${(gates.formatValidate?.details || []).length} 个源文件`],
             ['Gate 2 · SCH 原理图 ERC', gates.schErc?.passed, `Errors=${gates.schErc?.errorCount ?? 0}`],
-            ['Gate 3 · PCB 版图 DRC', gates.pcbDrc?.passed, `Violations=${(gates.pcbDrc?.violations || []).length}`],
+            ['Gate 3 · PCB 版图 DRC', gates.pcbDrc?.passed, `Violations=${(gates.pcbDrc?.violations || []).length}${gates.pcbDrc?.repourOk === false ? ' · 覆铜重建跳过' : ' · 覆铜重建✓'}`],
             ['Gate 4 · PCB 未连飞线 Ratlines', gates.ratlines?.passed, `Unrouted=${gates.ratlines?.unroutedCount ?? 0}`],
             ['Gate 5 · HSG 网表与语义复审', gates.netlistAndSemantic?.passed, `Critical=${gates.netlistAndSemantic?.remainingCriticalCount ?? 0}, SelfDiff=${gates.netlistAndSemantic?.netlistSelfDiffCount ?? 0}`],
           ];
@@ -1145,9 +1147,12 @@
             color: el('quote-color').value || '绿色',
             ...(layersRaw ? { layers: Number(layersRaw) } : {}),
           });
-          if (!res.configured) {
+          if (res.configured === false) {
             el('quote-bom-wrap').innerHTML = `<div class="diag-banner"><h4>尚未配置嘉立创开放平台密钥</h4><p>${esc(res.hint)}</p></div>`;
             return;
+          }
+          if (!res.ok || !res.supplyChain) {
+            throw new Error(res.error || '实时报价接口返回异常');
           }
           const sc = res.supplyChain;
           state.quoteData = sc;
@@ -1233,18 +1238,34 @@
 
       el('btn-plan-fix').addEventListener('click', async () => {
         if (!state.projectPath) return alert('请先选择工程路径');
-        const minPwr = Number(el('cfg-min-pwr').value);
-        const res = await Bridge.api('/api/plan-fix', 'POST', {
-          projectPath: state.projectPath,
-          ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
-        });
+        const btn = el('btn-plan-fix');
         const card = el('plan-preview-card');
-        card.classList.remove('hidden');
-        const p = res.plan;
-        card.innerHTML = `
-          <div class="finding-title">预演方案：<code>${esc(p.statusPreview)}</code> (Critical=${p.counts.critical})</div>
-          ${(p.plannedActions || []).map((a) => `<div style="font-size:11.5px;margin-top:4px;">• <b>${esc(a.code)}</b>: ${esc(a.summary)}</div>`).join('') || '<div class="muted">无需自动修改。</div>'}
-        `;
+        btn.disabled = true;
+        btn.textContent = '预演中...';
+        try {
+          const minPwr = Number(el('cfg-min-pwr').value);
+          const res = await Bridge.api('/api/plan-fix', 'POST', {
+            projectPath: state.projectPath,
+            ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
+          });
+          if (!res?.ok || !res.plan) {
+            throw new Error(res?.error || '预演方案失败');
+          }
+          card.classList.remove('hidden');
+          const p = res.plan;
+          card.innerHTML = `
+            <div class="finding-title">预演方案：<code>${esc(p.statusPreview)}</code> (Critical=${p.counts.critical})</div>
+            ${(p.plannedActions || []).map((a) => `<div style="font-size:11.5px;margin-top:4px;">• <b>${esc(a.code)}</b>: ${esc(a.summary)}</div>`).join('') || '<div class="muted">无需自动修改。</div>'}
+          `;
+        } catch (e) {
+          const msg = e.message || String(e);
+          card.classList.remove('hidden');
+          card.innerHTML = `<div class="finding-title" style="color:#fda4af;">预演方案失败</div><div class="muted" style="font-size:11.5px;">${esc(msg)}</div>`;
+          appendTimeline(`预览修复方案失败: ${msg}`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '预览修复方案 (Dry-Run)';
+        }
       });
 
       el('btn-apply-fix').addEventListener('click', () => runOneClickFix());

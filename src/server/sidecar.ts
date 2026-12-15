@@ -26,7 +26,7 @@ import { attachWebSocketServer, type WebSocketHub } from './ws.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
 const DEFAULT_SIDE_CAR_PORT = 18432;
-const SIDECAR_VERSION = '0.2.0';
+const SIDECAR_VERSION = '0.2.3';
 
 export interface SidecarOptions {
   port?: number;

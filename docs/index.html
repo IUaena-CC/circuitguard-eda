@@ -173,14 +173,15 @@
       <div class="tags">
         <span class="tag">#嘉立创EDA AI生态热身赛</span>
         <span class="tag">#嘉立创EDA CLI API AI硬件开发工具生态热身赛</span>
-        <span class="tag green">AI Agent 赛道 · 提交 8b3455d</span>
+        <span class="tag green">AI Agent 赛道 · v0.2.3 · 11 厂商基准 8b3455d</span>
       </div>
       <h1>CircuitGuard：嘉立创EDA 跨手册深度语义审查与事务级自动修复 Agent</h1>
       <p class="subtitle">
-        常规 <strong>ERC=0 / DRC=0 ≠ 上电不烧板</strong>。CircuitGuard 深度接入 <code>lceda-pro</code> CLI 与 <code>.eprj3</code> / <code>.epro2</code> 工程源码，在 15 条确定性电气/版图规则求解器（支持 <code>0Ω</code>/磁珠/保险丝透传、SPI/I2C 消歧、DRP 识别）与 68 类芯片规格库之上，完成原理图/PCB 双画布原位红框高亮、零外链单文件 HTML 报告、保 Unique ID 替料补线及五重门禁无损回滚。
+        常规 <strong>ERC=0 / DRC=0 ≠ 上电不烧板</strong>。CircuitGuard 深度接入 <code>lceda-pro</code> CLI 与 <code>.eprj3</code> / <code>.epro2</code> 工程源码，在 <strong>15 条电气/版图规则 + 8 项 PCB 几何工艺评分 + 68 类芯片规格库</strong>之上，实现 JLCEDA Pro 内嵌 AI 悬浮小窗、双画布飞镜红框高亮、<code>open.jlc.com</code> 实时计价、零依赖 PDF/Gerber 核验及五重门禁（含覆铜重建）SHA-256 无损回滚。
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub 开源仓库</a>
+        <a class="btn" style="border-color:#0ea5e9;color:#7dd3fc;" href="https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3" target="_blank" rel="noopener">⬇ JLCEDA 悬浮小窗 v0.2.3 (.eext)</a>
         <a class="btn" style="border-color:#fb7299;color:#fda4af;" href="https://www.bilibili.com/video/BV1NwCbz2EjN/" target="_blank" rel="noopener">▶ B站演示视频 (02:18)</a>
         <a class="btn" href="./reports/usbhub_audit.html" target="_blank" rel="noopener">单文件 HTML 体检报告示例</a>
         <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/multi_model_matrix.md" target="_blank" rel="noopener">11 厂商实测矩阵</a>
@@ -190,9 +191,9 @@
       <div class="kpi-grid">
         <div class="kpi"><div class="kpi-val">11 / 11</div><div class="kpi-lbl">大模型厂商同版实测 (66/66 PASS)</div></div>
         <div class="kpi"><div class="kpi-val">3 大协议</div><div class="kpi-lbl">OpenAI / Anthropic / Gemini 原生</div></div>
-        <div class="kpi"><div class="kpi-val">15 规则 / 68 芯片</div><div class="kpi-lbl">跨手册语义 + IPC-2221 版图审计</div></div>
-        <div class="kpi"><div class="kpi-val">12 Tools</div><div class="kpi-lbl">CLI + stdio MCP + SKILL.md</div></div>
-        <div class="kpi"><div class="kpi-val">39 / 39</div><div class="kpi-lbl">离线解析 + 真机闭环测试通过</div></div>
+        <div class="kpi"><div class="kpi-val">15 电气 + 8 工艺</div><div class="kpi-lbl">68 类芯片 + IPC-2221 + PCB 几何评分</div></div>
+        <div class="kpi"><div class="kpi-val">12 Tools</div><div class="kpi-lbl">CLI + stdio MCP + SKILL.md + 悬浮窗</div></div>
+        <div class="kpi"><div class="kpi-val">45 / 45</div><div class="kpi-lbl">离线全栈单元测试 · PASS</div></div>
         <div class="kpi"><div class="kpi-val">0 依赖</div><div class="kpi-lbl">纯 Node.js ≥ 22 零运行时依赖</div></div>
       </div>
     </header>
@@ -291,17 +292,45 @@
 
     <section>
       <div class="sec-head">
-        <h2>五、30 秒本地验证与 MCP 接入</h2>
+        <h2>五、嘉立创 EDA 内嵌 AI 悬浮小窗（<code>v0.2.3</code>）、工艺评分与打样闸门</h2>
+        <span class="sec-desc">点击即飞镜定位原理图/PCB · 8 项 PCB 工艺评分 · <code>open.jlc.com</code> 实时报价 · Gerber/PDF 零依赖校验（点击大图预览）</span>
+      </div>
+      <div class="img-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        <div class="shot">
+          <div class="shot-head"><span>1. 缺陷体检 + PCB 几何工艺评分</span><span class="pill green">8 项规则</span></div>
+          <img src="./assets/panel_audit_craft.png" alt="Floating Panel Audit & PCB Craftsmanship Score" onclick="openModal(this.src)" />
+        </div>
+        <div class="shot">
+          <div class="shot-head"><span>2. 开放平台实时计价 &amp; SMT 库存</span><span class="pill">open.jlc.com</span></div>
+          <img src="./assets/panel_quote_live.png" alt="Floating Panel Live Quote & SMT Stock" onclick="openModal(this.src)" />
+        </div>
+        <div class="shot">
+          <div class="shot-head"><span>3. 一键五门禁（含覆铜重建）验证</span><span class="pill green">FIXED_VERIFIED</span></div>
+          <img src="./assets/panel_gates_fixed.png" alt="Floating Panel 5-Gate Fixed Verified" onclick="openModal(this.src)" />
+        </div>
+      </div>
+      <div class="metrics-bar">
+        <div class="metric-box"><strong>8 项 PCB 工艺 + 覆铜重建</strong>识别非45°/90°/锐角、&lt;0.5mm 碎线、&gt;3mm 长斜线、穿阻容、T 型分叉、悬空死端、回流孔&gt;1mm 与盘中孔；Gate 3 自动容错重建覆铜后再运行严格 DRC。</div>
+        <div class="metric-box"><strong>Gerber 闸门 + PDF 手册直读</strong><code>gerber-check</code> 离线核验 RS-274X 图层、板框尺寸与 PTH 钻孔数；<code>--datasheet *.pdf</code> 抽取电气参数与带页码 Layout Guidelines（无布局章严格返回 <code>blocked</code>）。</div>
+        <div class="metric-box"><strong>渐进式 Skill 按需加载</strong><code>SKILL.md</code> + 5 个 <code>references/</code> 专项模块，支持 <code>npx skills add IUaena-CC/circuitguard-eda</code> 及 Windows/POSIX 一键安装。</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <h2>六、30 秒本地验证、Skill 安装与 MCP 接入</h2>
         <span class="sec-desc">Node.js ≥ 22 + 嘉立创 EDA 专业版 v4.1.118+</span>
       </div>
       <div class="guard-grid">
         <div class="card">
-          <strong style="display:block;margin-bottom:10px;">CLI 快速自检与全基准复现</strong>
+          <strong style="display:block;margin-bottom:10px;">CLI 快速自检 &amp; 一键安装 Skill</strong>
           <pre>git clone https://github.com/IUaena-CC/circuitguard-eda.git
-cd circuitguard-eda &amp;&amp; npm install
-npm run preflight
-node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/r01
-npm run verify-cases</pre>
+cd circuitguard-eda &amp;&amp; npm install &amp;&amp; npm run preflight
+node bin/circuitguard.mjs audit examples/02_typec_i2c_power_track --pcb-craft --html tmp/r02.html
+npm run serve   # 启动 v0.2.3 悬浮小窗 Sidecar (127.0.0.1:18432)
+
+# 一键安装渐进式 SKILL.md + references/
+npx skills add IUaena-CC/circuitguard-eda</pre>
         </div>
         <div class="card">
           <strong style="display:block;margin-bottom:10px;">stdio MCP Server（12 工具）</strong>
@@ -318,7 +347,7 @@ npm run verify-cases</pre>
     </section>
 
     <footer>
-      CircuitGuard-EDA · Apache-2.0 License · 代码提交锁定基准 <code>8b3455d</code> · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
+      CircuitGuard-EDA · Apache-2.0 License · Extension <code>v0.2.3</code> · 11 厂商同版基准 <code>8b3455d</code> · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
     </footer>
   </div>
 

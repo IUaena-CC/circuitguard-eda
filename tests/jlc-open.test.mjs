@@ -362,3 +362,73 @@ test('standalone circuitguard-mcp loads .env from cwd without corrupting stdio f
     try { fs.rmSync(mcpDir, { recursive: true, force: true }); } catch {}
   }
 });
+
+test('CLI quote --html exports self-contained HTML supply-chain & audit report', async (t) => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-cli-quote-html-'));
+  const mockSrv = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/pcb/onlinePrice/get') {
+        res.end(JSON.stringify({ code: 200, success: true, data: { internetPayTotalMoney: 26.5 } }));
+      } else {
+        res.end(
+          JSON.stringify({
+            code: 200,
+            successful: true,
+            data: [
+              {
+                componentCode: 'C25804',
+                componentModel: '10K-0603',
+                componentSpecification: '0603',
+                stockNum: 8800,
+                smtComponentPriceInfoVOList: [{ componentCode: 'C25804', startNumber: 1, endNumber: -1, productPrice: 0.01 }],
+              },
+            ],
+          }),
+        );
+      }
+    });
+  });
+  await new Promise((r) => mockSrv.listen(0, '127.0.0.1', r));
+  t.after(() => {
+    mockSrv.closeAllConnections?.();
+    mockSrv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  const htmlOut = path.join(tmpDir, 'quote_case02.html');
+  const out = await new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      [cliBin, 'quote', path.join(examplesDir, '02_typec_i2c_power_track'), '--qty', '5', '--html', htmlOut, '--json'],
+      {
+        cwd: tmpDir,
+        env: {
+          ...process.env,
+          JLC_OPEN_APP_ID: 'cliApp',
+          JLC_OPEN_ACCESS_KEY: 'cliAk',
+          JLC_OPEN_SECRET_KEY: 'cliSk',
+          JLC_OPEN_ENDPOINT: `http://127.0.0.1:${mockSrv.address().port}`,
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+    const stdout = [];
+    const stderr = [];
+    child.stdout.on('data', (d) => stdout.push(d.toString('utf8')));
+    child.stderr.on('data', (d) => stderr.push(d.toString('utf8')));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code !== 0) reject(new Error(`CLI quote exited ${code}: ${stderr.join('')}`));
+      else resolve(stdout.join(''));
+    });
+  });
+  const parsed = JSON.parse(out);
+  assert.equal(parsed.pcbQuote?.internetPayTotalMoney, 26.5);
+  assert.equal(parsed.htmlReportPath, htmlOut);
+  assert.ok(fs.existsSync(htmlOut));
+  const html = fs.readFileSync(htmlOut, 'utf8');
+  assert.ok(html.includes('¥26.50'));
+  assert.ok(html.includes('嘉立创开放平台供应链与打样实时估价'));
+});

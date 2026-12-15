@@ -117,20 +117,36 @@ function readBalancedLiteralString(src: string, openParenIdx: number): { value: 
   return { value: unescapePdfString(raw), endIdx: i };
 }
 
+function isPdfBoundary(ch: string | undefined): boolean {
+  return ch === undefined || /[\s()<>[\]{}/%]/.test(ch);
+}
+
 function extractTextFromPdfContentStream(content: string): string {
   const chunks: string[] = [];
   let inTextBlock = false;
+  let tjArrayDepth = 0;
   let i = 0;
 
   while (i < content.length) {
-    if (content[i] === 'B' && content[i + 1] === 'T' && /\s/.test(content[i + 2] ?? ' ')) {
+    if (
+      isPdfBoundary(content[i - 1]) &&
+      content[i] === 'B' &&
+      content[i + 1] === 'T' &&
+      isPdfBoundary(content[i + 2])
+    ) {
       inTextBlock = true;
       i += 2;
       continue;
     }
-    if (content[i] === 'E' && content[i + 1] === 'T' && (i + 2 >= content.length || /\s/.test(content[i + 2]))) {
+    if (
+      isPdfBoundary(content[i - 1]) &&
+      content[i] === 'E' &&
+      content[i + 1] === 'T' &&
+      isPdfBoundary(content[i + 2])
+    ) {
       if (inTextBlock) chunks.push('\n');
       inTextBlock = false;
+      tjArrayDepth = 0;
       i += 2;
       continue;
     }
@@ -140,6 +156,16 @@ function extractTextFromPdfContentStream(content: string): string {
     }
 
     const ch = content[i];
+    if (ch === '[') {
+      tjArrayDepth++;
+      i++;
+      continue;
+    }
+    if (ch === ']') {
+      if (tjArrayDepth > 0) tjArrayDepth--;
+      i++;
+      continue;
+    }
     if (ch === '(') {
       const { value, endIdx } = readBalancedLiteralString(content, i);
       chunks.push(value);
@@ -154,12 +180,32 @@ function extractTextFromPdfContentStream(content: string): string {
         continue;
       }
     }
-    if (ch === 'T' && (content[i + 1] === 'd' || content[i + 1] === 'D' || content[i + 1] === '*')) {
+    if (tjArrayDepth > 0 && ch === '-' && /\d/.test(content[i + 1] ?? '')) {
+      const numMatch = content.slice(i).match(/^-(\d+(?:\.\d+)?)/);
+      if (numMatch) {
+        if (Number(numMatch[1]) >= 150 && chunks.length > 0 && !chunks[chunks.length - 1].endsWith(' ')) {
+          chunks.push(' ');
+        }
+        i += numMatch[0].length;
+        continue;
+      }
+    }
+    if (
+      isPdfBoundary(content[i - 1]) &&
+      ch === 'T' &&
+      (content[i + 1] === 'd' || content[i + 1] === 'D' || content[i + 1] === '*') &&
+      isPdfBoundary(content[i + 2])
+    ) {
       chunks.push('\n');
       i += 2;
       continue;
     }
-    if (ch === 'T' && content[i + 1] === 'J') {
+    if (
+      isPdfBoundary(content[i - 1]) &&
+      ch === 'T' &&
+      content[i + 1] === 'J' &&
+      isPdfBoundary(content[i + 2])
+    ) {
       chunks.push(' ');
       i += 2;
       continue;
@@ -223,12 +269,13 @@ export function extractPdfPagesText(pdfPathOrBuffer: string | Buffer): PdfExtrac
     const sliceEnd = endObjIdx !== -1 && endObjIdx < nextStart ? endObjIdx : nextStart;
     const body = latin1.slice(cur.bodyStart, sliceEnd);
 
-    const streamKwIdx = body.indexOf('stream');
+    const streamMatch = body.match(/>>\s*stream(?=\r\n|\n|\r)/) ?? body.match(/(?:^|[\s>])stream(?=\r\n|\n|\r)/);
     let streamData: Buffer | null = null;
     let dict = body;
-    if (streamKwIdx !== -1) {
-      dict = body.slice(0, streamKwIdx);
-      let dataStart = cur.bodyStart + streamKwIdx + 'stream'.length;
+    if (streamMatch && streamMatch.index !== undefined) {
+      const kwOffset = streamMatch.index + streamMatch[0].length - 'stream'.length;
+      dict = body.slice(0, kwOffset);
+      let dataStart = cur.bodyStart + kwOffset + 'stream'.length;
       if (latin1[dataStart] === '\r' && latin1[dataStart + 1] === '\n') dataStart += 2;
       else if (latin1[dataStart] === '\n' || latin1[dataStart] === '\r') dataStart += 1;
       const endStreamIdx = latin1.indexOf('endstream', dataStart);
@@ -245,19 +292,72 @@ export function extractPdfPagesText(pdfPathOrBuffer: string | Buffer): PdfExtrac
     objs.set(cur.id, { id: cur.id, dict, streamData, body });
   }
 
-  // Resolve ordered /Type /Page objects and their /Contents streams
-  const pageContentsList: number[][] = [];
-  for (const obj of objs.values()) {
-    if (!/\/Type\s*\/Page\b/.test(obj.dict) || /\/Type\s*\/Pages\b/.test(obj.dict)) continue;
-    const arrMatch = obj.dict.match(/\/Contents\s*\[([^\]]+)\]/);
+  const resolvePageContentRefs = (dictText: string): number[] => {
+    const arrMatch = dictText.match(/\/Contents\s*\[([^\]]+)\]/);
     if (arrMatch) {
-      const refs = Array.from(arrMatch[1].matchAll(/(\d+)\s+\d+\s+R/g)).map((m) => Number(m[1]));
-      if (refs.length > 0) pageContentsList.push(refs);
-      continue;
+      return Array.from(arrMatch[1].matchAll(/(\d+)\s+\d+\s+R/g)).map((m) => Number(m[1]));
     }
-    const singleMatch = obj.dict.match(/\/Contents\s+(\d+)\s+\d+\s+R/);
+    const singleMatch = dictText.match(/\/Contents\s+(\d+)\s+\d+\s+R/);
     if (singleMatch) {
-      pageContentsList.push([Number(singleMatch[1])]);
+      const refId = Number(singleMatch[1]);
+      const target = objs.get(refId);
+      if (target && !target.streamData) {
+        const indArr = target.body.match(/\[([^\]]+)\]/);
+        if (indArr) {
+          const innerRefs = Array.from(indArr[1].matchAll(/(\d+)\s+\d+\s+R/g)).map((m) => Number(m[1]));
+          if (innerRefs.length > 0) return innerRefs;
+        }
+      }
+      return [refId];
+    }
+    return [];
+  };
+
+  // Resolve ordered /Type /Page objects via Catalog -> /Pages /Kids tree first, falling back to object scan
+  const pageContentsList: number[][] = [];
+  const visitedTree = new Set<number>();
+  const walkPagesTree = (objId: number) => {
+    if (visitedTree.has(objId)) return;
+    visitedTree.add(objId);
+    const obj = objs.get(objId);
+    if (!obj) return;
+    if (/\/Type\s*\/Pages\b/.test(obj.dict) || /\/Kids\s*\[/.test(obj.dict)) {
+      const kidsMatch = obj.dict.match(/\/Kids\s*\[([^\]]+)\]/);
+      if (kidsMatch) {
+        for (const m of kidsMatch[1].matchAll(/(\d+)\s+\d+\s+R/g)) {
+          walkPagesTree(Number(m[1]));
+        }
+        return;
+      }
+    }
+    if (/\/Type\s*\/Page\b/.test(obj.dict) && !/\/Type\s*\/Pages\b/.test(obj.dict)) {
+      const refs = resolvePageContentRefs(obj.dict);
+      if (refs.length > 0) pageContentsList.push(refs);
+    }
+  };
+
+  for (const obj of objs.values()) {
+    if (/\/Type\s*\/Catalog\b/.test(obj.dict)) {
+      const pagesRef = obj.dict.match(/\/Pages\s+(\d+)\s+\d+\s+R/);
+      if (pagesRef) {
+        walkPagesTree(Number(pagesRef[1]));
+        break;
+      }
+    }
+  }
+  if (pageContentsList.length === 0) {
+    for (const obj of objs.values()) {
+      if (/\/Type\s*\/Pages\b/.test(obj.dict) && !obj.dict.includes('/Parent')) {
+        walkPagesTree(obj.id);
+        if (pageContentsList.length > 0) break;
+      }
+    }
+  }
+  if (pageContentsList.length === 0) {
+    for (const obj of objs.values()) {
+      if (!/\/Type\s*\/Page\b/.test(obj.dict) || /\/Type\s*\/Pages\b/.test(obj.dict)) continue;
+      const refs = resolvePageContentRefs(obj.dict);
+      if (refs.length > 0) pageContentsList.push(refs);
     }
   }
 

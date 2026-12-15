@@ -44,7 +44,7 @@ description: >-
 
 - **P0 必改致命烧板项 (`critical`)**：`PWR_FB_OVER_VOLTAGE`、`CAP_DERATING_VIOLATION`、`IO_LEVEL_EXCEED_MAX`、`MOS_BODY_DIODE_REVERSE`、`TYPEC_MISSING_CC_PD`、`I2C_MISSING_PULLUP`、`PCB_TRACE_CURRENT_UNDERSIZE`、`PCB_DECOUPLING_TOO_FAR` 等。
 - **P1 制造与工艺隐患 (`PCB_CRAFT_DFM` / `warning`)**：普通 SMD 焊盘内打孔（`DFM-01`）、悬空死端线头（`RT-34`）、90°/锐角走线（`RT-11`）、换层过孔回流地孔超 `1 mm`（`L18`）、触发嘉立创加价工艺风险。
-- **P2 走线几何美观优化 (`PCB_CRAFT_GEOMETRY` / `info`)**：长斜线 `>3 mm`（`RT-11B`）、穿贴片阻容焊盘中心（`RT-33`）、`T` 型分叉、`>0.5 mm` 以下碎线段（`RT-26`）。
+- **P2 走线几何美观优化 (`PCB_CRAFT_GEOMETRY` / `info`)**：长斜线 `>3 mm`（`RT-11B`）、穿贴片阻容焊盘中心（`RT-33`）、`T` 型分叉、`<0.5 mm` 碎线段（`RT-26`）。
 
 ---
 

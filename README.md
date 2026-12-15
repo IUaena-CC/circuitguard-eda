@@ -1,14 +1,14 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **JLCEDA 悬浮小窗**：[v0.2.2 下载 (Release)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.2) · [插件使用手册](extensions/circuitguard-jlc-ext/README.md) ｜ **演示视频**：[B站实战演示 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **JLCEDA 悬浮小窗**：[v0.2.3 下载 (Release)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [插件使用手册](extensions/circuitguard-jlc-ext/README.md) ｜ **演示视频**：[B站实战演示 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
-[![JLCEDA Extension](https://img.shields.io/badge/JLCEDA%20Pro%20Extension-v0.2.2%20.eext-0ea5e9)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.2)
+[![JLCEDA Extension](https://img.shields.io/badge/JLCEDA%20Pro%20Extension-v0.2.3%20.eext-0ea5e9)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
 [![Bilibili Demo](https://img.shields.io/badge/Bilibili-%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
 ![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
-![Tests](https://img.shields.io/badge/Tests-43%2F43%20Offline%20%C2%B7%20PASS-success)
+![Tests](https://img.shields.io/badge/Tests-45%2F45%20Offline%20%C2%B7%20PASS-success)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
 ![IC Specs](https://img.shields.io/badge/IC%20Library-68%20Verified%20Families-informational)
 ![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
@@ -53,10 +53,10 @@
 
 ---
 
-## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（`v0.2.2`）与实时打样报价
+## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（`v0.2.3`）与实时打样报价
 
 > 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制红框，同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含覆铜重建+严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。  
-> **安装包下载**：[GitHub Release `v0.2.2` (`circuitguard-eda-assistant-0.2.2.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.2) ｜ 本地构建：`npm run build:ext` ｜ 详细说明：[extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)
+> **安装包下载**：[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) ｜ 本地构建：`npm run build:ext` ｜ 详细说明：[extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)
 
 <table>
   <tr>
@@ -74,7 +74,7 @@
 ### 3 步接入嘉立创 EDA 专业版
 
 1. **启动本机 Sidecar 后端**：双击仓库根目录 [`start-circuitguard-sidecar.cmd`](start-circuitguard-sidecar.cmd)（或终端运行 `npm run serve`），默认监听 `http://127.0.0.1:18432`（支持浏览器打开 `http://127.0.0.1:18432/preview` 独立预览）。
-2. **导入 `.eext` 扩展**：在嘉立创 EDA 专业版点击 **设置 → 扩展 → 扩展管理器 → 导入扩展**，选择 `circuitguard-eda-assistant-0.2.2.eext`。
+2. **导入 `.eext` 扩展**：在嘉立创 EDA 专业版点击 **设置 → 扩展 → 扩展管理器 → 导入扩展**，选择 `circuitguard-eda-assistant-0.2.3.eext`。
 3. **授权并呼出小窗**：在扩展管理器勾选 **「允许外部交互权限」**，打开工程后点击顶部菜单 **CircuitGuard → 打开 AI 防烧板助手小窗** 即可使用。
 
 ### 小窗与引擎新增工程闭环能力
@@ -310,13 +310,8 @@ npm test
 circuitguard-eda/
 ├── .github/workflows/ci.yml        # GitHub Actions 离线全量单测 + Preflight CI
 ├── start-circuitguard-sidecar.cmd  # Windows 一键启动本机 Sidecar HTTP + WS 服务
-├── extensions/circuitguard-jlc-ext/# 嘉立创 EDA 专业版悬浮小窗扩展 (v0.2.2 .eext 源码与 iframe UI)
+├── extensions/circuitguard-jlc-ext/# 嘉立创 EDA 专业版悬浮小窗扩展 (v0.2.3 .eext 源码与 iframe UI)
 ├── references/                     # 5 大渐进式硬件规范按需模块 (电源/接口ESD/PCB工艺DFM/高速射频/CLI)
-├── scripts/
-│   ├── audit-real-boards.mjs       # 6 块真实 GitHub .eprj3/.epro2 开源板离线审计与 SVG/HTML 渲染
-│   ├── build-eext.mjs              # 零依赖 .eext 扩展构建与清单/签名自检脚本
-│   ├── install-skill.ps1/.sh       # Windows/macOS/Linux 一键安装渐进式 SKILL.md + references/
-│   └── demo-walkthrough.mjs        # 5 幕评审演示全流程跑通脚本（支持 --dry-run / --auto）
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
 │   ├── assets/                     # Case-01~03 真机对比 PNG (12 张) + 悬浮小窗实拍 (3 张) + 开源板 SVG
@@ -347,9 +342,13 @@ circuitguard-eda/
 │   └── logs/                       # 11 家厂商真实实测运行 JSON 日志 (commit 8b3455d)
 ├── bin/                            # circuitguard CLI 与 circuitguard-mcp 可执行入口
 ├── scripts/
+│   ├── audit-real-boards.mjs       # 6 块真实 GitHub .eprj3/.epro2 开源板离线审计与 SVG/HTML 渲染
+│   ├── build-eext.mjs              # 零依赖 .eext 扩展构建与清单/签名自检脚本
+│   ├── demo-walkthrough.mjs        # 5 幕评审演示全流程跑通脚本（支持 --dry-run / --auto）
 │   ├── generate-showcase-assets.mjs # 一键真机抓取 Before/After 高亮对比截图脚本
-│   ├── verify-cases.mjs            # 一键全量复现 Case-01~05B 验收脚本
-│   └── preflight-check.mjs         # 提交合规、密钥防泄露与日志一致性预检脚本
+│   ├── install-skill.ps1/.sh       # Windows/macOS/Linux 一键安装渐进式 SKILL.md + references/
+│   ├── preflight-check.mjs         # 提交合规、密钥防泄露与日志一致性预检脚本
+│   └── verify-cases.mjs            # 一键全量复现 Case-01~05B 验收脚本
 ├── tests/                          # 含 parser/hsg/specs/auditor/fixer/cli-mcp/agent/jlc-open/extension-sidecar/craft-gerber-pdf
 └── SKILL.md                        # 渐进式多平台 Agent Skill 核心规范
 ```
@@ -367,5 +366,5 @@ circuitguard-eda/
 - [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
 - [x] **真实开源板体检与多宿主实测（`A1` 达标）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、Claude Code `v2.1.312` + Antigravity + 双帧 MCP 实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)）及演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
 - [x] **最终参赛视频录制与投递**：已完成无废话纯配乐卡点版 1080p 演示视频（含正常闭环修复、`Case-05A` 冲突回滚、官方 4 层板直检、11 大模型 66/66 实测与工程边界说明）并正式发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
-- [x] **嘉立创开放平台供应链实时核验 & 嘉立创 EDA 专业版嵌入式悬浮小窗（`v0.2.2 .eext`）**：上线 `open.jlc.com` 实时 PCB 计价 / SMT 库存查询，并在嘉立创 EDA 专业版内置非模态悬浮小窗，打通画布双向飞镜定位、AI 对话与一键五重门禁修图闭环
+- [x] **嘉立创开放平台供应链实时核验 & 嘉立创 EDA 专业版嵌入式悬浮小窗（`v0.2.3 .eext`）**：上线 `open.jlc.com` 实时 PCB 计价 / SMT 库存查询，并在嘉立创 EDA 专业版内置非模态悬浮小窗，打通画布双向飞镜定位、AI 对话与一键五重门禁修图闭环
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本

@@ -64,25 +64,70 @@ function loadGerberFiles(gerberZipOrDir: string): Map<string, Buffer> {
   return files;
 }
 
+const NON_FAB_EXTS = new Set([
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'svg',
+  'pdf',
+  'md',
+  'json',
+  'csv',
+  'xlsx',
+  'html',
+  'htm',
+  'zip',
+]);
+
 function classifyGerberFile(relPath: string, preview: string): string | null {
   const base = path.basename(relPath).toLowerCase();
   const ext = path.extname(base).slice(1);
 
-  if (ext === 'drl' || ext === 'xln' || (ext === 'txt' && /(?:^|\r?\n)\s*M48\b/i.test(preview))) {
+  if (NON_FAB_EXTS.has(ext)) return null;
+
+  if (ext === 'txt') {
+    if (!/(?:^|\r?\n)\s*(?:M48\b|(?:METRIC|INCH)\b[\s\S]*T\d+C)/i.test(preview)) {
+      return null;
+    }
     if (base.includes('npth') || base.includes('non_plated')) return 'drill_npth';
     return 'drill_pth';
   }
-  if (ext === 'gko' || ext === 'gm1' || base.includes('outline') || base.includes('boardoutline')) {
+  if (ext === 'drl' || ext === 'xln') {
+    if (base.includes('npth') || base.includes('non_plated')) return 'drill_npth';
+    return 'drill_pth';
+  }
+  if (
+    ext === 'gko' ||
+    ext === 'gm1' ||
+    base.includes('edge_cuts') ||
+    base.includes('edge.cuts') ||
+    base.includes('boardoutline') ||
+    (base.includes('outline') && (ext === 'gbr' || ext === 'ger' || /%FS|%MO|G04/i.test(preview)))
+  ) {
     return 'outline';
   }
-  if (ext === 'gtl' || base.includes('toplayer') || base.includes('f_cu')) return 'top_copper';
-  if (ext === 'gbl' || base.includes('bottomlayer') || base.includes('b_cu')) return 'bottom_copper';
-  if (/^g[1-9]\d?$/.test(ext) || /^gl\d+$/.test(ext) || base.includes('inner')) return 'inner_copper';
-  if (ext === 'gts' || base.includes('topsoldermask')) return 'top_mask';
-  if (ext === 'gbs' || base.includes('bottomsoldermask')) return 'bottom_mask';
-  if (ext === 'gto' || base.includes('topsilk')) return 'top_silk';
-  if (ext === 'gbo' || base.includes('bottomsilk')) return 'bottom_silk';
+  if (ext === 'gtl' || base.includes('toplayer') || base.includes('f_cu') || base.includes('f.cu')) return 'top_copper';
+  if (ext === 'gbl' || base.includes('bottomlayer') || base.includes('b_cu') || base.includes('b.cu')) return 'bottom_copper';
+  if (/^g[1-9]\d?$/.test(ext) || /^gl\d+$/.test(ext) || base.includes('inner') || /in\d+[._]cu/.test(base)) return 'inner_copper';
+  if (ext === 'gts' || base.includes('topsoldermask') || base.includes('f_mask') || base.includes('f.mask')) return 'top_mask';
+  if (ext === 'gbs' || base.includes('bottomsoldermask') || base.includes('b_mask') || base.includes('b.mask')) return 'bottom_mask';
+  if (ext === 'gto' || base.includes('topsilk') || base.includes('f_silk') || base.includes('f.silk')) return 'top_silk';
+  if (ext === 'gbo' || base.includes('bottomsilk') || base.includes('b_silk') || base.includes('b.silk')) return 'bottom_silk';
   return null;
+}
+
+function decodeGerberCoord(
+  raw: string,
+  intDigits: number,
+  decDigits: number,
+  zeroMode: 'L' | 'T',
+): number {
+  const sign = raw.startsWith('-') ? -1 : 1;
+  const digits = raw.replace(/^[+-]/, '');
+  const normalized =
+    zeroMode === 'T' ? digits.padEnd(intDigits + decDigits, '0') : digits;
+  return sign * (Number(normalized) / 10 ** decDigits);
 }
 
 function parseGerberExtentsMm(text: string): { widthMm: number | null; heightMm: number | null; pointCount: number } {
@@ -90,15 +135,21 @@ function parseGerberExtentsMm(text: string): { widthMm: number | null; heightMm:
   if (/%MOIN\*%/i.test(text)) unitFactor = 25.4;
   else if (/%MOMM\*%/i.test(text)) unitFactor = 1.0;
 
+  let zeroMode: 'L' | 'T' = 'L';
+  let coordMode: 'A' | 'I' = 'A';
+  let xInt = 3;
   let xDec = 5;
+  let yInt = 3;
   let yDec = 5;
-  const fsMatch = text.match(/%FS[LT][AI]X(\d)(\d)Y(\d)(\d)\*%/i);
+  const fsMatch = text.match(/%FS([LT])([AI])X(\d)(\d)Y(\d)(\d)\*%/i);
   if (fsMatch) {
-    xDec = Number(fsMatch[2]);
-    yDec = Number(fsMatch[4]);
+    zeroMode = fsMatch[1].toUpperCase() === 'T' ? 'T' : 'L';
+    coordMode = fsMatch[2].toUpperCase() === 'I' ? 'I' : 'A';
+    xInt = Number(fsMatch[3]);
+    xDec = Number(fsMatch[4]);
+    yInt = Number(fsMatch[5]);
+    yDec = Number(fsMatch[6]);
   }
-  const scaleX = 10 ** xDec;
-  const scaleY = 10 ** yDec;
 
   let curX: number | null = null;
   let curY: number | null = null;
@@ -108,15 +159,24 @@ function parseGerberExtentsMm(text: string): { widthMm: number | null; heightMm:
   let maxY = -Infinity;
   let pointCount = 0;
 
-  const lines = text.split(/\r?\n/);
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('%') || line.startsWith('G04')) continue;
-    const m = line.match(/^(?:X([+-]?\d+))?(?:Y([+-]?\d+))?(?:I[+-]?\d+)?(?:J[+-]?\d+)?(?:D0?([123]))?\*$/i);
+  const stripped = text.replace(/%[^%]*%/g, '\n');
+  const tokens = stripped.split('*');
+  for (const rawTok of tokens) {
+    const tok = rawTok.trim();
+    if (!tok || tok.startsWith('G04')) continue;
+    const m = tok.match(
+      /^(?:G0?[123])?(?:X([+-]?\d+))?(?:Y([+-]?\d+))?(?:I[+-]?\d+)?(?:J[+-]?\d+)?(?:D0?([123]))?$/i,
+    );
     if (!m) continue;
     if (m[1] === undefined && m[2] === undefined) continue;
-    if (m[1] !== undefined) curX = (Number(m[1]) / scaleX) * unitFactor;
-    if (m[2] !== undefined) curY = (Number(m[2]) / scaleY) * unitFactor;
+    if (m[1] !== undefined) {
+      const valMm = decodeGerberCoord(m[1], xInt, xDec, zeroMode) * unitFactor;
+      curX = coordMode === 'I' ? (curX ?? 0) + valMm : valMm;
+    }
+    if (m[2] !== undefined) {
+      const valMm = decodeGerberCoord(m[2], yInt, yDec, zeroMode) * unitFactor;
+      curY = coordMode === 'I' ? (curY ?? 0) + valMm : valMm;
+    }
     const dCode = m[3] ? Number(m[3]) : null;
     if (curX !== null && curY !== null && (dCode === 1 || dCode === 2 || dCode === null)) {
       if (curX < minX) minX = curX;
@@ -173,12 +233,16 @@ function parseExcellonDrill(text: string): { hits: number; toolsMm: number[] } {
       continue;
     }
     if (!inHeader) {
-      const sel = line.match(/^(T\d+)$/i);
+      const sel = line.match(/^(T\d+)(.*)$/i);
       if (sel) {
         activeTool = sel[1].toUpperCase();
+        const rest = sel[2].trim();
+        if (rest && /^(?:X|Y)[+-]?\d/i.test(rest) && activeTool !== 'T0' && activeTool !== 'T00') {
+          hits++;
+        }
         continue;
       }
-      if (/^X[+-]?\d+(?:\.\d+)?Y[+-]?\d+(?:\.\d+)?/i.test(line)) {
+      if (/^(?:X|Y)[+-]?\d/i.test(line)) {
         if (activeTool !== 'T0' && activeTool !== 'T00') {
           hits++;
         }
@@ -242,25 +306,49 @@ export function runGerberConsistencyGate(
   for (const comp of hsg.components) {
     if (!comp.pcb) continue;
     for (const pad of comp.pcb.pads) {
-      if (pad.layerId === 11 && pad.plated) thruHolePadCount++;
+      if (pad.layerId === 12 && pad.plated) thruHolePadCount++;
     }
   }
   const viaCount = hsg.summary.pcbViaCount;
   const expectedPthHoleCount = viaCount + thruHolePadCount;
 
+  const hsgInnerLayers = new Set<number>();
+  for (const netObj of hsg.netList) {
+    for (const tr of netObj.tracks) {
+      if (tr.layerId >= 15 && tr.layerId <= 46) hsgInnerLayers.add(tr.layerId);
+    }
+    for (const p of netObj.pours) {
+      if (p.layerId >= 15 && p.layerId <= 46) hsgInnerLayers.add(p.layerId);
+    }
+  }
+
   const checks: GerberCheckItem[] = [];
 
-  const requiredKinds = ['outline', 'top_copper', 'bottom_copper', 'top_mask', 'bottom_mask', 'drill_pth'];
+  const requiredKinds = ['outline', 'top_copper', 'bottom_copper', 'top_mask', 'bottom_mask'];
+  if (expectedPthHoleCount > 0) requiredKinds.push('drill_pth');
+  if (hsgInnerLayers.size > 0) requiredKinds.push('inner_copper');
   const missingKinds = requiredKinds.filter((k) => !classifiedFiles[k] || classifiedFiles[k].length === 0);
+  const innerLayerCount = classifiedFiles.inner_copper?.length ?? 0;
+  const innerInsufficient = hsgInnerLayers.size > 0 && innerLayerCount > 0 && innerLayerCount < hsgInnerLayers.size;
+  const layersOk = missingKinds.length === 0 && !innerInsufficient;
   checks.push({
     name: 'fabrication_layers',
-    passed: missingKinds.length === 0,
-    expected: requiredKinds.join(', '),
-    actual: missingKinds.length === 0 ? 'All required layers & PTH drill present' : `Missing: ${missingKinds.join(', ')}`,
-    detail:
-      missingKinds.length === 0
-        ? `识别到 ${rawFiles.size} 个归档文件，外形/双面铜箔/阻焊/PTH 钻孔齐备`
-        : `缺少制造必需图层: ${missingKinds.join(', ')}`,
+    passed: layersOk,
+    expected:
+      hsgInnerLayers.size > 0
+        ? `${requiredKinds.join(', ')} (>=${hsgInnerLayers.size} inner layers)`
+        : requiredKinds.join(', '),
+    actual:
+      missingKinds.length > 0
+        ? `Missing: ${missingKinds.join(', ')}`
+        : innerInsufficient
+          ? `Only ${innerLayerCount}/${hsgInnerLayers.size} inner copper layers`
+          : 'All required layers & PTH drill present',
+    detail: layersOk
+      ? `识别到 ${rawFiles.size} 个归档文件，外形/铜箔${hsgInnerLayers.size > 0 ? `(含${innerLayerCount}内层)` : ''}/阻焊${expectedPthHoleCount > 0 ? '/PTH 钻孔' : ''}齐备`
+      : missingKinds.length > 0
+        ? `缺少制造必需图层: ${missingKinds.join(', ')}`
+        : `内层铜箔数量不足：Gerber=${innerLayerCount} 层 vs HSG=${hsgInnerLayers.size} 内层`,
   });
 
   if (hsgW !== null && hsgH !== null && outlineWidthMm !== null && outlineHeightMm !== null) {

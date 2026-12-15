@@ -27,7 +27,7 @@ export interface JsonRpcResponse {
  */
 export class CircuitGuardMcpServer {
   private readonly tools: ToolDefinition[];
-  private readonly serverVersion = '0.1.0';
+  private readonly serverVersion = '0.2.3';
 
   constructor(tools: ToolDefinition[] = CIRCUITGUARD_TOOLS) {
     this.tools = tools;

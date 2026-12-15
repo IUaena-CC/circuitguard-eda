@@ -696,6 +696,7 @@ interface FootprintPadDef {
   layerId: number;
   centerX: number;
   centerY: number;
+  rotation: number;
   padShape: string;
   width: number;
   height: number;
@@ -805,6 +806,7 @@ function extractPcbTopologyFromDocs(
         layerId: Number(r.payload.layerId ?? 1),
         centerX: Number(r.payload.centerX ?? 0),
         centerY: Number(r.payload.centerY ?? 0),
+        rotation: Number(r.payload.rotation ?? 0),
         padShape: String(defaultPad.padType ?? 'ROUND'),
         width: Number(defaultPad.width ?? 0),
         height: Number(defaultPad.height ?? 0),
@@ -990,6 +992,21 @@ function extractPcbTopologyFromDocs(
         padNetByCompPadNum.get(`${id}:${pad.num}`) ??
         '';
 
+      const totalAngle = angle + (mirrorBottom ? -pad.rotation : pad.rotation);
+      const normPadAngle = ((Math.round(totalAngle * 10000) / 10000) % 360 + 360) % 360;
+      let rotWidthMil = pad.width;
+      let rotHeightMil = pad.height;
+      if (normPadAngle === 90 || normPadAngle === 270) {
+        rotWidthMil = pad.height;
+        rotHeightMil = pad.width;
+      } else if (normPadAngle !== 0 && normPadAngle !== 180) {
+        const rad = (normPadAngle * Math.PI) / 180;
+        const absCos = Math.abs(Math.cos(rad));
+        const absSin = Math.abs(Math.sin(rad));
+        rotWidthMil = round4(pad.width * absCos + pad.height * absSin);
+        rotHeightMil = round4(pad.width * absSin + pad.height * absCos);
+      }
+
       return {
         padId: pad.id,
         padNumber: pad.num,
@@ -1002,8 +1019,8 @@ function extractPcbTopologyFromDocs(
         yMil: world.y,
         xMm: round4(world.x * MIL_TO_MM),
         yMm: round4(world.y * MIL_TO_MM),
-        widthMil: pad.width,
-        heightMil: pad.height,
+        widthMil: rotWidthMil,
+        heightMil: rotHeightMil,
         net,
       };
     });

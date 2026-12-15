@@ -576,7 +576,7 @@ export async function openAssistantPanel() {
       grayscaleMask: false,
     });
     if (!opened) {
-      showNotice(api, 'CircuitGuard：openIFrame 返回 false，请在扩展管理器重新导入 v0.2.1 扩展。');
+      showNotice(api, 'CircuitGuard：openIFrame 返回 false，请在扩展管理器重新导入 v0.2.3 扩展。');
     }
     return opened;
   } catch (err) {

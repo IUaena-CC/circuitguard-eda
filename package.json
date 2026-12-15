@@ -1,6 +1,6 @@
 {
   "name": "circuitguard-eda",
-  "version": "0.1.0",
+  "version": "0.2.3",
   "description": "CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent",
   "type": "module",
   "private": false,

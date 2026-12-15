@@ -430,12 +430,17 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
   }
 
   const manifestJson = JSON.parse(entries.get('extension.json').toString('utf8'));
-  assert.equal(manifestJson.version, '0.2.2');
+  assert.equal(manifestJson.version, '0.2.3');
   assert.ok(manifestJson.headerMenus?.schematic);
   assert.equal(manifestJson.headerMenus?.sch, undefined, 'Must not define duplicate sch menu alongside schematic');
 
+  const iframeHtml = entries.get('iframe/index.html').toString('utf8');
+  assert.ok(iframeHtml.includes('non45SegmentCount'));
+  assert.ok(iframeHtml.includes('res.configured === false'));
+
   // Load compiled dist/index.js in an isolated VM context with mocked JLCEDA `eda` namespace
   const distCode = entries.get('dist/index.js').toString('utf8');
+  assert.equal(distCode.includes('v0.2.1'), false, 'dist/index.js must not contain stale v0.2.1 notice');
   const rpcHandlers = new Map();
   let rpcRegisterCount = 0;
   const published = [];

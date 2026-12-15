@@ -106,7 +106,7 @@ function pointToSegmentDistAndT(
 }
 
 function pointNearPad(xMil: number, yMil: number, layerId: number, pad: HsgPcbPad): boolean {
-  if (pad.layerId !== 11 && pad.layerId !== layerId) return false;
+  if (pad.layerId !== 12 && pad.layerId !== layerId) return false;
   const halfW = Math.max(pad.widthMil / 2, 4) + 2.5;
   const halfH = Math.max(pad.heightMil / 2, 4) + 2.5;
   return Math.abs(xMil - pad.xMil) <= halfW && Math.abs(yMil - pad.yMil) <= halfH;
@@ -365,8 +365,9 @@ export function analyzePcbCraftsmanship(
         detail: `走线 T 型分叉节点 (度=${node.edges.length})`,
       });
     } else if (node.edges.length === 1 && !onAnchor) {
-      // Check if endpoint terminates T-junction style on interior of another segment
+      // Check if endpoint connects to an endpoint across snapKey boundary or T-junctions on another segment
       const sameLN = tracksByLayerNet.get(`${node.layerId}|${node.net}`) ?? [];
+      let connectsAtEndpoint = false;
       let hitsTrackInterior = false;
       for (const tr of sameLN) {
         if (tr.id === node.edges[0].trackId) continue;
@@ -378,12 +379,18 @@ export function analyzePcbCraftsmanship(
           tr.endXMil,
           tr.endYMil,
         );
+        if (dist <= 1.5 && (t <= 0.04 || t >= 0.96)) {
+          connectsAtEndpoint = true;
+          break;
+        }
         if (dist <= 1.2 && t > 0.04 && t < 0.96) {
           hitsTrackInterior = true;
           break;
         }
       }
-      if (hitsTrackInterior) {
+      if (connectsAtEndpoint) {
+        // Connected across snapKey quantization boundary; not a stub or T-junction
+      } else if (hitsTrackInterior) {
         tJunctionCount++;
         recordIssue({
           ruleId: 'T-JUNCTION',
@@ -398,7 +405,7 @@ export function analyzePcbCraftsmanship(
         });
       } else {
         const hasPourOnLayer = pourLayersByNet.get(node.net)?.has(node.layerId) ?? false;
-        if (!(hasPourOnLayer && isGroundNet(node.net))) {
+        if (!hasPourOnLayer) {
           danglingStubCount++;
           recordIssue({
             ruleId: 'RT-34',
@@ -470,7 +477,7 @@ export function analyzePcbCraftsmanship(
             ruleId: 'L18',
             severity: 'info',
             net: sv.net,
-            layerId: 11,
+            layerId: 12,
             xMil: round2(sv.xMil),
             yMil: round2(sv.yMil),
             xMm: round2(sv.xMm),
