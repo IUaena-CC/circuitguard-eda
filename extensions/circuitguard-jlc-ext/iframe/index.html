@@ -915,7 +915,7 @@
           board.innerHTML = `<div class="empty">${res.status === 'NO_CHANGES_NEEDED' ? '零致命缺陷，无需修改（保持零改动）。' : `未执行到五重门禁：${esc(res.manualReviewReasons?.join(' / ') || res.rollbackReason || '中断')}`}</div>`;
         } else {
           const rows = [
-            ['Gate 1 · formatValidate (--lenient)', gates.formatValidate?.passed, `${(gates.formatValidate?.details || []).length} 个源文件`],
+            ['Gate 1 · 严格格式校验 (formatValidate)', gates.formatValidate?.passed, `${(gates.formatValidate?.details || []).length} 个源文件`],
             ['Gate 2 · SCH 原理图 ERC', gates.schErc?.passed, `Errors=${gates.schErc?.errorCount ?? 0}`],
             ['Gate 3 · PCB 版图 DRC', gates.pcbDrc?.passed, `Violations=${(gates.pcbDrc?.violations || []).length}${gates.pcbDrc?.repourOk === true ? ' · 覆铜重建✓' : ' · 覆铜重建未确认'}`],
             ['Gate 4 · PCB 未连飞线 Ratlines', gates.ratlines?.passed, `Unrouted=${gates.ratlines?.unroutedCount ?? 0}`],

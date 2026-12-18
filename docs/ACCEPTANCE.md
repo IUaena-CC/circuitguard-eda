@@ -16,7 +16,7 @@
 | P1 | 网关就绪后后台仍走直连。小窗显示并传递路由，Sidecar 和 Worker 分别解析。 | `npm run test:offline` 使用本地模拟服务 |
 | P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight` |
 | P1 | 子集跑分或复测可能被算作首轮完整通过。区分历史六例（`8b3455d`）、现版七例（`0780eaf` 首轮与复测分列）和本地八例，校验版本与逐项结果。 | `npm run test:offline`，`0780eaf` 首轮日志在 [`benchmarks/0780eaf/first/`](../benchmarks/0780eaf/first/)，汇总见 [`benchmarks/0780eaf/README.md`](../benchmarks/0780eaf/README.md) |
-| P2 | 提交前核对历史视频、旧发布包（`v0.2.3`，未发布新版）、当前修复边界与 A2 目标状态。 | 对照下方清单及 `tmp/verify-cases.json`，旧日志/旧发布包/旧视频均标注历史、不计入本版 |
+| P2 | 提交前核对历史视频、旧发布包（`v0.2.3`，未发布新版）、当前修复边界与 A2 目标状态。 | 对照下方清单及[八例报告](reports/cases-0780eaf.json)，旧日志/旧发布包/旧视频均标注历史、不计入本版 |
 
 ## 一、总体权重与验收判据原则
 
@@ -51,10 +51,10 @@
 | **Case-01** | `01_ldo_dcdc_overvoltage` | 人工复核 | 4.81 V 反馈过压，12 V 输入端 C1 为 100 µF、6.3 V、1206 | `npm run verify-cases` | 子命令退出码 2（验证脚本通过时为 0），两个严重问题保留，文件不变 |
 | **Case-01B** | `01b_feedback_only` | 调反馈 | 仅反馈电阻故障 | `npm run verify-cases` | 3.30 V ±2%，C1 和全部布线不变 |
 | **Case-01C** | `01c_symbol_mismatch` | 符号不兼容 | 相同标称容量、封装，符号外框宽度不一致 | `npm run verify-cases` | EDA 4.1.123 拒绝替换，原样回滚 |
-| **Case-02** | `02_typec_i2c_power_track` | 正常闭环 | ① Type-C 16P CC1/CC2 悬空未接下拉电阻；② I2C（SDA/SCL）总线漏上拉；③ `VBUS` 走线宽度仅 `6mil`（目标电流 `1.5A`） | `circuitguard run examples/02_typec_i2c_power_track --fix --copy-to tmp/02_typec_i2c_power_track` | - 检出 `TYPEC_MISSING_CC_PD`、`I2C_MISSING_PULLUP`、`PCB_TRACE_CURRENT_UNDERSIZE`<br>- 原理图自动补全 2×`5.1kΩ` + 2×`4.7kΩ` 基础库电阻并连通<br>- PCB 写入 `PWR` 规则（`≥20.6mil`）并重布线<br>- `ERC Error = 0`，`DRC Error = 0`，`Ratlines = 0` |
-| **Case-03** | `03_level_mismatch_decoupling` | 正常闭环 | ① `5V` 传感器 TX 直连 `3.3V` 非耐压 MCU RX；② 防反接 PMOS 源漏接反；③ MCU 去耦电容 `100nF` 在 PCB 上距 `VDD` 脚 `26mm` | `circuitguard run examples/03_level_mismatch_decoupling --fix --copy-to tmp/03_level_mismatch_decoupling` | - 检出 `IO_LEVEL_EXCEED_MAX`、`MOS_BODY_DIODE_REVERSE`、`PCB_DECOUPLING_TOO_FAR`<br>- 修复电平接口与 PMOS 连接方向，PCB 移动去耦电容至距 `VDD ≤ 4mm` 并重连<br>- `ERC Error = 0`，`DRC Error = 0`，`Ratlines = 0` |
-| **Case-04** | `04_clean_reference_board` | 正常-零误报基线 | 基于实测通过的 `BREATH-555` 规范增强工程（双 `5.1kΩ` CC、足额耐压电容、合规电源线宽、0 ERC/DRC） | `circuitguard run examples/04_clean_reference_board --fix --copy-to tmp/04_clean_reference_board` | - 致命级（Critical）检出数 `= 0`<br>- 触发“无需修改”分支，`.esch2`/`.epcb2` 修改次数 `= 0`<br>- 修复前后网表 `pinNetDiffFromInitialCount` 差异 `= 0` |
-| **Case-05** | `05a_conflict_rollback` / `05b_unknown_part_offline` | 异常与边界容错 | ① 子工程 A：锁定周围铺铜与极窄通道的 PCB 强制要求电源扩至 `45mil` 引发无法布通与 DRC 违例；<br>② 子工程 B：含无本地参数的私有冷门芯片 `CUSTOM_ASIC_X1`（无网断联模式） | `circuitguard run examples/05a_conflict_rollback --fix --min-pwr-width 45 --copy-to tmp/05a_conflict_rollback`<br>`circuitguard run examples/05b_unknown_part_offline --audit` | - 子工程 A：五关失败后通过快照恢复工程，退出提示 `ROLLBACK_SAFE`，回滚后原工程文件零变更；<br>- 子工程 B：器件参数标 `UNKNOWN (Low Confidence)`，严禁幻觉修改 |
+| **Case-02** | `02_typec_i2c_power_track` | 正常闭环 | ① Type-C 16P CC1/CC2 悬空未接下拉电阻；② I2C（SDA/SCL）总线漏上拉；③ `VBUS` 走线宽度仅 `6mil`（目标电流 `1.5A`） | `node bin/circuitguard.mjs run examples/02_typec_i2c_power_track --fix --copy-to tmp/02_typec_i2c_power_track` | - 检出 `TYPEC_MISSING_CC_PD`、`I2C_MISSING_PULLUP`、`PCB_TRACE_CURRENT_UNDERSIZE`<br>- 原理图自动补全 2×`5.1kΩ` + 2×`4.7kΩ` 基础库电阻并连通<br>- PCB 写入 `PWR` 规则（`≥20.6mil`）并重布线<br>- `ERC Error = 0`，`DRC Error = 0`，`Ratlines = 0` |
+| **Case-03** | `03_level_mismatch_decoupling` | 正常闭环 | ① `5V` 传感器 TX 直连 `3.3V` 非耐压 MCU RX；② 防反接 PMOS 源漏接反；③ MCU 去耦电容 `100nF` 在 PCB 上距 `VDD` 脚 `26mm` | `node bin/circuitguard.mjs run examples/03_level_mismatch_decoupling --fix --copy-to tmp/03_level_mismatch_decoupling` | - 检出 `IO_LEVEL_EXCEED_MAX`、`MOS_BODY_DIODE_REVERSE`、`PCB_DECOUPLING_TOO_FAR`<br>- 修复电平接口与 PMOS 连接方向，PCB 移动去耦电容至距 `VDD ≤ 4mm` 并重连<br>- `ERC Error = 0`，`DRC Error = 0`，`Ratlines = 0` |
+| **Case-04** | `04_clean_reference_board` | 正常-零误报基线 | 基于实测通过的 `BREATH-555` 规范增强工程（双 `5.1kΩ` CC、足额耐压电容、合规电源线宽、0 ERC/DRC） | `node bin/circuitguard.mjs run examples/04_clean_reference_board --fix --copy-to tmp/04_clean_reference_board` | - 致命级（Critical）检出数 `= 0`<br>- 触发“无需修改”分支，`.esch2`/`.epcb2` 修改次数 `= 0`<br>- 修复前后网表 `pinNetDiffFromInitialCount` 差异 `= 0` |
+| **Case-05** | `05a_conflict_rollback` / `05b_unknown_part_offline` | 异常与边界容错 | ① 子工程 A：锁定周围铺铜与极窄通道的 PCB 强制要求电源扩至 `45mil` 引发无法布通与 DRC 违例；<br>② 子工程 B：含无本地参数的私有冷门芯片 `CUSTOM_ASIC_X1`（无网断联模式） | `node bin/circuitguard.mjs run examples/05a_conflict_rollback --fix --min-pwr-width 45 --copy-to tmp/05a_conflict_rollback`<br>`node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit` | - 子工程 A：五关失败后通过快照恢复工程，退出提示 `ROLLBACK_SAFE`，回滚后原工程文件零变更；<br>- 子工程 B：器件参数标 `UNKNOWN (Low Confidence)`，严禁幻觉修改 |
 
 ---
 
@@ -65,4 +65,6 @@
 - [x] **严格格式校验与全量测试（`0780eaf`）**：五重门禁首关已改严格 `format validate`，按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 和现有空串 `preferenceConfig`；`npm run verify:strict` 已通过 **8 工程 24 源文件（0 错误、19 警告）**（[`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)），全量测试 `88` 项。
 - [x] **A2 累计 10 家全过**。运行 `node scripts/check-release-evidence.mjs`，应得到 `complete=10`、`passed=70`、`total=84`。历史版 `8b3455d` 不计入。
 - [x] **历史演示视频与旧发布包标注**：B 站演示视频 [BV1NwCbz2EjN](https://www.bilibili.com/video/BV1NwCbz2EjN/)（`02:18`，1080p）与 `v0.2.3 .eext` 发布包均已明确标注为历史版本，**当前尚未发布新版安装包或新视频**。
-- [ ] **提交前复核统一参赛话题**：`README.md` 与视频简介完整保留官方规定参赛话题 `#嘉立创EDA AI生态热身赛`（提交前再复核活动页最新话题字符串）。
+- [x] README 和[视频简介](VIDEO_DESCRIPTION.txt) 已核对 #嘉立创EDA AI生态热身赛。
+- [x] 扩展 0.2.4 与 02:24 演示视频已在本地打包。
+- [ ] M5 原理图导出复核、公开发布与提交仍待完成，见[终审记录](FINAL_REVIEW.md)。

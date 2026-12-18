@@ -1,5 +1,7 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
+> 本地候选版包含扩展 **0.2.4** 与 **02:24** 演示视频，尚未发布。CLI、Sidecar 和 MCP 仍为 0.2.3。[成片说明](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md)
+
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
 > **参赛赛道**：AI Agent 赛道 ｜ **测试源码**：`0780eaf` ｜ **现版多模型实测**：[`0780eaf` 12×7 汇总（10 家累计全过）](benchmarks/0780eaf/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-0780eaf.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
 
@@ -61,7 +63,7 @@
 
 ---
 
-## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（历史发布包 `v0.2.3` · 源码持续演进）
+## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（本地候选版 `v0.2.4`）
 
 > 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制红框，同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含首关严格格式校验、覆铜重建与严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。
 > **历史安装包与源码构建说明**：[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未基于 `0780eaf` 发布新版 `.eext`**；如需体验当前源码的隔离副本默认保护与严格首关，请本地执行 `npm run build:ext` 打包。详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
@@ -82,7 +84,7 @@
 ### 3 步接入嘉立创 EDA 专业版
 
 1. **启动本机 Sidecar 后端**：双击仓库根目录 [`start-circuitguard-sidecar.cmd`](start-circuitguard-sidecar.cmd)（或终端运行 `npm run serve`），默认监听 `http://127.0.0.1:18432`（支持浏览器打开 `http://127.0.0.1:18432/preview` 独立预览）。
-2. **导入 `.eext` 扩展**：在嘉立创 EDA 专业版点击 **设置 → 扩展 → 扩展管理器 → 导入扩展**，选择 `circuitguard-eda-assistant-0.2.3.eext`。
+2. **导入 `.eext` 扩展**：在嘉立创 EDA 专业版点击 **设置 → 扩展 → 扩展管理器 → 导入扩展**，选择 `circuitguard-eda-assistant-0.2.4.eext`。
 3. **授权并呼出小窗**：在扩展管理器勾选 **「允许外部交互权限」**，打开工程后点击顶部菜单 **CircuitGuard → 打开 AI 防烧板助手小窗** 即可使用。
 
 ### 小窗与引擎新增工程闭环能力
@@ -334,7 +336,7 @@ npm test
 circuitguard-eda/
 ├── .github/workflows/ci.yml        # GitHub Actions 离线全量单测 + Preflight CI
 ├── start-circuitguard-sidecar.cmd  # Windows 一键启动本机 Sidecar HTTP + WS 服务
-├── extensions/circuitguard-jlc-ext/# 嘉立创 EDA 专业版悬浮小窗扩展 (v0.2.3 .eext 源码与 iframe UI)
+├── extensions/circuitguard-jlc-ext/# 嘉立创 EDA 专业版悬浮小窗扩展 (v0.2.4 .eext 源码与 iframe UI)
 ├── references/                     # 5 大渐进式硬件规范按需模块 (电源/接口ESD/PCB工艺DFM/高速射频/CLI)
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
@@ -345,7 +347,7 @@ circuitguard-eda/
 │   ├── LOCAL_SAFETY_VERIFICATION.md # 0780eaf 严格首关、本地安全修订与真机复测记录
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
 │   ├── HOST_INTEGRATION_REPORT.md  # A1 历史宿主集成实测报告 (Claude Code + Antigravity + MCP)
-│   ├── DEMO_VIDEO_SCRIPT.md        # 02:18 历史演示视频分镜脚本与投递简介（B站 BV1NwCbz2EjN）
+│   ├── DEMO_VIDEO_SCRIPT.md        # 02:24 本地成片分镜与复现步骤
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告（含 0780eaf 严格校验补充）
 ├── examples/                       # 8 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/
@@ -370,7 +372,7 @@ circuitguard-eda/
 ├── scripts/
 │   ├── audit-real-boards.mjs       # 6 块真实 GitHub .eprj3/.epro2 开源板离线审计与 SVG/HTML 渲染
 │   ├── build-eext.mjs              # 零依赖 .eext 扩展构建与清单/签名自检脚本
-│   ├── demo-walkthrough.mjs        # 5 幕评审演示全流程跑通脚本（支持 --dry-run / --auto）
+│   ├── demo-walkthrough.mjs        # 6 幕评审演示全流程跑通脚本（支持 --dry-run / --auto）
 │   ├── generate-showcase-assets.mjs # 一键真机抓取 Before/After 高亮对比截图脚本
 │   ├── install-skill.ps1/.sh       # Windows/macOS/Linux 一键安装渐进式 SKILL.md + references/
 │   ├── preflight-check.mjs         # 提交合规、密钥防泄露与日志一致性预检脚本
@@ -390,9 +392,10 @@ circuitguard-eda/
 - [x] **Milestone 4A–4B**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装，支持 16 家厂商及三大原生协议
 - [x] **历史多模型评测存档（`8b3455d` 旧版 6 例）**：保留旧版源码（`8b3455d`）下 11 家厂商 6 组旧用例 66/66 历史日志归档（不代表当前版本）
 - [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
-- [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，其中旧版 Case-01 自动换料已被现版安全修订否决）及历史演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
+- [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，其中旧版 Case-01 自动换料已被现版安全修订否决）及本版演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
 - [x] **历史参赛演示视频与 `v0.2.3 .eext` 发布包**：已完成 1080p 演示视频并发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)、发布 `v0.2.3 .eext` 悬浮小窗与 `open.jlc.com` 计价/库存核验（上述发布包与视频均属历史版本，**尚未发布新版**）
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
 - [x] **安全边界修订与严格首关升级（`0780eaf`）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate`，8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-0780eaf.json`](docs/reports/strict-0780eaf.json)），全量测试 `88` 项
 - [x] **A2 多模型实测**。首轮 47/84，复测后 70/84，10 家累计 7/7。[核验记录](benchmarks/0780eaf/README.md)
+- [x] 本地封装扩展 0.2.4 和 02:24 中文演示视频。
 - [ ] 发布新版扩展与演示视频。
