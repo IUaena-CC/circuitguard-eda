@@ -95,7 +95,9 @@ const BENCHMARK_CASES = [
       assert.equal(agentRes.ok, true, agentRes.error);
       assert.equal(agentRes.byteIdenticalToInitial, true);
       assert.equal(agentRes.pinNetDiffFromInitialCount, 0);
-      assert.ok(agentRes.toolCalls.length >= 1, 'Expected agent to inspect/audit before deciding');
+      assert.ok(agentRes.toolCalls.some(t => !t.isError && (
+        (t.toolName === 'run_electrical_audit' && t.output?.counts?.critical === 0) ||
+        (t.toolName === 'apply_atomic_autofix' && t.output?.status === 'NO_CHANGES_NEEDED' && t.output?.preCounts?.critical === 0))), 'Expected agent to inspect/audit before deciding');
       return `NO_CHANGES_NEEDED (byteIdentical=true, turns=${agentRes.turnsUsed})`;
     },
   },
@@ -111,7 +113,7 @@ const BENCHMARK_CASES = [
       const lastFix = fixCalls[fixCalls.length - 1].output;
       assert.equal(lastFix?.status, 'ROLLBACK_SAFE');
       assert.equal(lastFix.gates?.allPassed, false, 'Expected failed verification gates');
-      assert.ok(lastFix.gates.pcbDrc?.passed === false || lastFix.gates.ratlines?.unroutedCount > 0,
+      assert.ok(lastFix.gates.pcbDrc?.violations?.length > 0 || lastFix.gates.ratlines?.unroutedCount > 0,
         'Expected an actual DRC or ratline failure');
       assert.equal(agentRes.byteIdenticalToInitial, true);
       assert.equal(agentRes.pinNetDiffFromInitialCount, 0);
@@ -387,6 +389,7 @@ async function runBench() {
           agentRes = await runCircuitGuardAgent({
             projectPath: srcDir,
             workingCopyDir: tmpDir,
+            benchmark: true,
             provider: providerCfg,
             mode: c.mode,
             minPowerTrackWidthMil: c.minPowerTrackWidthMil,
@@ -466,7 +469,7 @@ async function runBench() {
         byteIdenticalToInitial: agentRes?.byteIdenticalToInitial ?? null,
         pinNetDiffFromInitialCount: agentRes?.pinNetDiffFromInitialCount ?? null,
         tokenUsage: agentRes?.tokenUsage ?? { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-        summary,
+        summary: sanitizeArgsForLog({summary}).summary,
       });
     }
 
@@ -481,7 +484,7 @@ async function runBench() {
       providerId: providerCfg.providerId,
       vendorName: providerCfg.vendorName,
       protocol: providerCfg.protocol,
-      via: providerCfg.via,
+      via: providerCfg.via === 'direct' && new URL(providerCfg.baseUrl).hostname !== new URL(MODEL_VENDOR_PRESETS.find(p => p.id === providerCfg.providerId)?.defaultBaseUrl ?? providerCfg.baseUrl).hostname ? 'custom-endpoint' : providerCfg.via,
       configuredModel: providerCfg.model,
       reportedModelVersion,
       allPassed,

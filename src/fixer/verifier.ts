@@ -87,7 +87,7 @@ export function runFiveGateVerification(
   // Gate 1: Format validation on every schematic & PCB stream
   const formatDetails: Array<{ file: string; ok: boolean; errors: number }> = [];
   for (const filePath of [...manifest.schematicPages, ...manifest.pcbs].map((item) => item.filePath)) {
-    const res = runner.formatValidate(filePath, { lenient: true });
+    const res = runner.formatValidate(filePath);
     const ok = res.ok && res.value?.ok === true && res.value.summary?.error === 0;
     const errors = res.value?.summary?.error ?? (ok ? 0 : 1);
     formatDetails.push({

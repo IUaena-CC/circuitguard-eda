@@ -170,7 +170,15 @@ async function singleHttpRequest(
           redirectDepth < 3
         ) {
           res.resume();
-          const nextUrl = new URL(location, parsed).toString();
+          let nextUrl: string;
+          try {
+            const next = new URL(location, parsed);
+            if (next.origin !== parsed.origin) throw new Error('Cross-origin model redirect blocked');
+            nextUrl = next.toString();
+          } catch {
+            done(() => resolve({ status: 400, text: 'Invalid or cross-origin model redirect' }));
+            return;
+          }
           singleHttpRequest(nextUrl, init, timeoutMs, redirectDepth + 1).then(
             (r) => done(() => resolve(r)),
             (e) => done(() => reject(e)),

@@ -1,3 +1,4 @@
+import { completeFixtureFields } from './strict-fields.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -545,8 +546,10 @@ async function main() {
       const manifest = resolveEprj3Project(built.folder);
       const schFile = manifest.schematicPages[0].filePath;
       const pcbFile = manifest.pcbs[0].filePath;
-      const vSch = runner.formatValidate(schFile, { lenient: true });
-      const vPcb = runner.formatValidate(pcbFile, { lenient: true });
+      completeFixtureFields(schFile);
+      completeFixtureFields(pcbFile);
+      const vSch = runner.formatValidate(schFile);
+      const vPcb = runner.formatValidate(pcbFile);
       summary.push({
         case: c.folderName,
         ratlineTotal: built.ratlineTotal,
@@ -557,6 +560,7 @@ async function main() {
     }
 
     console.log(JSON.stringify(summary, null, 2));
+    if (summary.some(c => !c.schValidateOk || !c.pcbValidateOk)) process.exitCode = 1;
   } finally {
     runner.closeSession(sid, true);
   }

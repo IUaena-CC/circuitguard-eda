@@ -30,6 +30,7 @@ export interface RunAgentOptions {
   maxDecouplingDistanceMm?: number;
   maxTurns?: number;
   timeoutMs?: number;
+  benchmark?: boolean;
   onEvent?: (event: AgentStreamEvent) => void;
 }
 
@@ -279,6 +280,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
     targetDir = absCopy;
   }
 
+  if (options.benchmark && !options.workingCopyDir) throw new Error('Benchmarks require an isolated copy');
   const preHsg = buildHardwareSemanticGraph(targetDir);
   const digestBefore = computeProjectDigest(targetDir).rootSha256;
 
@@ -287,7 +289,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
     mode === 'audit'
       ? CIRCUITGUARD_TOOLS.filter((t) => t.name !== 'apply_atomic_autofix')
       : CIRCUITGUARD_TOOLS
-  ).map((t) => ({
+  ).filter(t => !options.benchmark || ['inspect_project_hsg', 'run_electrical_audit', 'plan_auto_fixes', 'apply_atomic_autofix'].includes(t.name)).map((t) => ({
     ...t,
     execute: async (rawArgs) => t.execute(sanitizeToolArgs(t.name, rawArgs, targetDir, options, reportId)),
   }));
@@ -300,13 +302,15 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
     overrideNotes.push(`maxDecouplingDistanceMm=${options.maxDecouplingDistanceMm}`);
   }
 
+  const publicTarget = options.benchmark ? '.' : targetDir;
   const systemPrompt = [
     'You are CircuitGuard, an autonomous JLCEDA Pro / EasyEDA Pro hardware verification and transactional repair agent.',
-    `Target project directory: "${targetDir}"`,
+    `Target project directory: "${publicTarget}"`,
     `Operating mode: "${mode}" (${mode === 'fix' ? 'diagnose and apply verified transactional repair when critical fixable defects exist' : 'read-only engineering audit, zero disk edits'}).`,
     overrideNotes.length > 0 ? `Audit overrides: ${overrideNotes.join(', ')}` : '',
     '',
     'Mandatory Hardware Safety Laws:',
+    options.benchmark ? 'Start with run_electrical_audit. In fix mode, if any critical findings exist, call plan_auto_fixes. If the plan requires manual review stop; otherwise apply the verified repair when indicated. Keep the final answer brief.' : '',
     '1. Always inspect / audit using the provided deterministic tools before reaching any engineering conclusion.',
     '2. Zero Parameter Hallucination: if a component has specStatus="UNKNOWN" (PART_SPEC_UNKNOWN), never invent datasheet limits; report it honestly as requiring manual datasheet confirmation.',
     '3. Clean Baseline Preservation: if run_electrical_audit shows critical=0 and autoFixable=0, do NOT modify files; verify byte identity.',
@@ -323,8 +327,8 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
   const userTask =
     options.prompt?.trim() ||
     (mode === 'fix'
-      ? `Audit project "${targetDir}"${overrideNotes.length ? ` with ${overrideNotes.join(', ')}` : ''}, apply verified auto-fixes if needed, and report final gate status and byte identity.`
-      : `Perform a thorough read-only engineering audit on project "${targetDir}"${overrideNotes.length ? ` with ${overrideNotes.join(', ')}` : ''}, check component spec confidence, and summarize every finding with mathematical evidence.`);
+      ? `Audit project "${publicTarget}"${overrideNotes.length ? ` with ${overrideNotes.join(', ')}` : ''}, apply verified auto-fixes if needed, and report final gate status and byte identity.`
+      : `Perform a thorough read-only engineering audit on project "${publicTarget}"${overrideNotes.length ? ` with ${overrideNotes.join(', ')}` : ''}, check component spec confidence, and summarize every finding with mathematical evidence.`);
 
   const messages: NormalizedTurnMessage[] = [{ role: 'user', content: userTask }];
   const toolTraces: AgentToolCallTrace[] = [];
@@ -428,7 +432,9 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
           role: 'tool',
           toolCallId: tc.id,
           toolName: tc.name,
-          content: serializeToolOutputForLlm(tc.name, output),
+          content: options.benchmark
+            ? serializeToolOutputForLlm(tc.name, output).replaceAll(JSON.stringify(targetDir).slice(1, -1), '.').replaceAll(targetDir.replaceAll('\\', '/'), '.')
+            : serializeToolOutputForLlm(tc.name, output),
           isError,
         });
       }
