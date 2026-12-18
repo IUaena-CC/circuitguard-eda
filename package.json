@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test:offline": "node scripts/test-offline.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "verify:strict": "node scripts/check-strict.mjs",
     "verify:eprj3": "node scripts/verify-apis/v01_eprj3_parse_and_validate.mjs",
     "verify-cases": "node scripts/verify-cases.mjs",
     "mcp": "node bin/circuitguard-mcp.mjs",

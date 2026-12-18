@@ -355,7 +355,7 @@ test('OpenAI-compatible & XML fallback agent loops run end-to-end without mutati
 });
 
 test('Anthropic Messages and Google Gemini generateContent adapters pass multi-turn tool protocols', async () => {
-  await withMockLlmServer(async ({ baseRoot }) => {
+  await withMockLlmServer(async ({ baseRoot, seenRequests }) => {
     const antRes = await runCircuitGuardAgent({
       projectPath: path.join(examplesDir, '02_typec_i2c_power_track'),
       mode: 'audit',
@@ -366,6 +366,7 @@ test('Anthropic Messages and Google Gemini generateContent adapters pass multi-t
       }),
     });
     assert.equal(antRes.ok, true);
+    assert.ok(seenRequests.some(r => r.url.endsWith('/v1/messages') && !('temperature' in r.body)));
     assert.equal(antRes.reportedModelVersion, 'claude-sonnet-mock-2026');
     assert.ok(antRes.parsedVerdict.detectedCodes.includes('TYPEC_MISSING_CC_PD'));
     assert.ok(antRes.parsedVerdict.detectedCodes.includes('I2C_MISSING_PULLUP'));

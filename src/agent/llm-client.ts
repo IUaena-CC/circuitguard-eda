@@ -242,7 +242,7 @@ async function fetchWithRetry(
       const resp = await singleHttpRequest(url, init, timeoutMs);
       if (
         (resp.status === 429 || (resp.status >= 500 && resp.status <= 504)) &&
-        attempt < 6
+        attempt < 6 && !/model_not_found|AccessDenied\.Unpurchased/i.test(resp.text)
       ) {
         await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
         continue;
@@ -507,7 +507,7 @@ async function callAnthropicMessages(
   const payload = {
     model: config.model,
     max_tokens: 4096,
-    temperature: 0.1,
+    // Some Messages models accept only the server default.
     system: systemPrompt,
     messages: formattedMessages,
     tools: tools.map((t) => ({

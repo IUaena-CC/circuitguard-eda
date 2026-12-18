@@ -404,7 +404,7 @@ async function runBench() {
           const isTransient = /HTTP request failed|ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|HTTP (429|500|502|503|504)|timeout/i.test(
             transientText,
           );
-          if (caseAttempt < 2 && isTransient) {
+          if (caseAttempt < 2 && isTransient && !/model_not_found/i.test(transientText)) {
             console.log(
               `[Bench] ${pid} ${c.id}: transient network failure on attempt 1, retrying in 4s...`,
             );
@@ -469,7 +469,7 @@ async function runBench() {
         byteIdenticalToInitial: agentRes?.byteIdenticalToInitial ?? null,
         pinNetDiffFromInitialCount: agentRes?.pinNetDiffFromInitialCount ?? null,
         tokenUsage: agentRes?.tokenUsage ?? { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-        summary: sanitizeArgsForLog({summary}).summary,
+        summary: sanitizeArgsForLog({summary}).summary.split(providerCfg.apiKey || '\0').join('[redacted]'),
       });
     }
 
@@ -480,8 +480,9 @@ async function runBench() {
     const logRecord = {
       timestamp: new Date().toISOString(),
       gitCommit,
-      command: `node benchmarks/run_multi_model_bench.mjs --provider ${pid}${opts.via ? ` --via ${opts.via}` : ''} --cases ${selectedCases.map((c) => c.id).join(',')}`,
+      command: `node benchmarks/run_multi_model_bench.mjs --provider ${pid}${opts.model ? ' --model ' + opts.model : ''}${opts.via ? ` --via ${opts.via}` : ''} --cases ${selectedCases.map((c) => c.id).join(',')}`,
       providerId: providerCfg.providerId,
+      toolScope: 'isolated-benchmark',
       vendorName: providerCfg.vendorName,
       protocol: providerCfg.protocol,
       via: providerCfg.via === 'direct' && new URL(providerCfg.baseUrl).hostname !== new URL(MODEL_VENDOR_PRESETS.find(p => p.id === providerCfg.providerId)?.defaultBaseUrl ?? providerCfg.baseUrl).hostname ? 'custom-endpoint' : providerCfg.via,
