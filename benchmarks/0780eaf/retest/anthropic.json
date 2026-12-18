@@ -1,0 +1,216 @@
+{
+  "timestamp": "2026-12-18T13:21:48.630Z",
+  "gitCommit": "0780eaf",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider anthropic --model claude-sonnet-5-5 --cases Case-01B,Case-02,Case-03,Case-05A",
+  "providerId": "anthropic",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "Anthropic",
+  "protocol": "anthropic",
+  "via": "custom-endpoint",
+  "configuredModel": "claude-sonnet-5-5",
+  "reportedModelVersion": "claude-sonnet-5-5",
+  "allPassed": true,
+  "cases": [
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 92566,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 33.82,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 29.68,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 40272.26,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 7697,
+        "completionTokens": 728,
+        "totalTokens": 8425
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=8425)"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 80233,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 14.7,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 33.41,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 58736.54,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 20,
+      "tokenUsage": {
+        "promptTokens": 4689,
+        "completionTokens": 1063,
+        "totalTokens": 5752
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=5752)"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 70321,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 15.56,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 16.63,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 33.62,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 47829.98,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 14,
+      "tokenUsage": {
+        "promptTokens": 23277,
+        "completionTokens": 1203,
+        "totalTokens": 24480
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=24480)"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 50607,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 7.81,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.97,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 31571.87,
+          "isError": false,
+          "status": "ROLLBACK_SAFE",
+          "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 6402,
+        "completionTokens": 944,
+        "totalTokens": 7346
+      },
+      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=4)"
+    }
+  ]
+}

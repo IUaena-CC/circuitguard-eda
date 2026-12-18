@@ -1,49 +1,76 @@
-# 《CircuitGuard》02:18 无旁白卡点演示脚本与发布归档（对标第 51 集官方节奏）
+# 《CircuitGuard》新版参赛演示脚本与录屏分镜（源码基线 `0780eaf`）
 
-> **正式成片**：[Bilibili 演示视频 (`BV1NwCbz2EjN` · 02:18 · 1080p 30fps)](https://www.bilibili.com/video/BV1NwCbz2EjN/)  
-> **设计思路**：直接采用嘉立创官方第 51 集《我用 AI，在嘉立创 EDA，画了块 4 层板》的高燃快节奏视觉语言——**零语音旁白、120 BPM 电子科技配乐卡点 + 样本级 UI 音效（按键 / 点击 / 告警 / 倒带 / 水晶门禁和弦）、LED 点阵矩阵灯牌、激光扫描 Before/After 对比幕布、3D 倾斜五重门禁叠层，以及对第 51 集同款 4 层板（`prompt-badge-4layer`）接力终审收口**——锁定核心提交 [`8b3455d`](https://github.com/IUaena-CC/circuitguard-eda/commit/8b3455d)。
+> **当前基线**：源码提交 **`0780eaf`** ｜ 严格格式验证 `npm run verify:strict`：**8 工程 / 24 个原生源文件，`0` 错误、`19` 警告**
+> **可执行脚本**：[`scripts/demo-walkthrough.mjs`](../scripts/demo-walkthrough.mjs)（`--dry-run` 离线预检；默认交互 / `--auto` 真机录屏）
+> **多模型评测证据**：**11 厂商 × 7 用例**，首轮通过与复测累计分列展示，如实记录 Google Gemini 与 Alibaba Qwen 的 HTTP `403` 阻断；最终统计实时读取 [`benchmarks/0780eaf/README.md`](../benchmarks/0780eaf/README.md) 与 `node scripts/check-release-evidence.mjs` 输出 JSON（`revision`、`expected`、`firstPass`、`passed`、`total`、`complete`、`results`）。
 >
-> **参赛话题（视频简介必含）**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **官方评审 4 要素核对**：① 痛点场景与目标；② 真实输入 / 真机操作 / 可核验结果（正常闭环修复）；③ **条件变化或异常冲突边界处理（必演：`Case-05A` `ROLLBACK_SAFE` + `Case-05B` `PART_SPEC_UNKNOWN`）**；④ 对照目标完成情况、现有限制与一键复现方法。
+> **旧版历史视频存档**：[Bilibili 旧版演示视频 (`BV1NwCbz2EjN` · 02:18 · 1080p 30fps)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
+> ⚠️ **历史说明**：该视频录制于早期版本 **`8b3455d`**（旧版 6 用例体系与原始 `Case-01` 自动换料画面），仅作开发演进留档，不代表当前 `0780eaf` 安全修订版的修复边界与评测数据。
+>
+> **参赛话题（视频简介必含）**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+> **评审 4 要素核对**：① 痛点场景与目标；② 真实输入 / 真机操作 / 可核验结果；③ 异常与边界处理（`Case-01` 保留 `100µF` 人工复核、`Case-01B` 独立调反馈五关、`Case-05A` 真实 DRC/飞线 + 字节回滚、`Case-05B` `UNKNOWN`）；④ 目标完成情况、已知限制与一键复现方法。
 
 ---
 
-## 一、视觉组件与分屏语言
+## 一、新版（`0780eaf`）核心变化与脱敏规范
 
-1. **极简顶部状态栏 + 浮动 API 胶囊**：
-   - **6 段进度**：`01 痛点与破局` · `02 语义审图高亮` · `03 五重门禁修图` · `04 回滚与防幻觉` · `05 4层真板 & 11模型` · `06 边界与开源复现`
-   - **API 胶囊**：实时显示 `generateIndicatorMarkers` / `SCH_Source*` / `PCB_Drc` / `undoLastCommandGroup` / `buildHsgFromEpro2` 等真实底层调用。
-2. **底部单行浮窗字幕胶囊**：精炼短句主标题 + 技术参数副标，无冗长段落遮挡画面。
-3. **动态交互特征**：
-   - LED 点阵矩阵灯牌：`>_ CircuitGuard`（Amber + Cyan 呼吸点亮）；
-   - 激光扫描对比幕布与实时计数器：`4.81V → 3.3273V`、`VBUS 6.0mil → 20.6mil`、`去耦电容 26.0mm → ≤4mm`；
-   - 彩色多 Agent 光标（`Audit`、`Fix-SCH`、`Fix-PCB`、`Move-PCB`、`Click Critical`）+ 点击波纹反馈。
+| 检查项 | 旧版历史（`8b3455d` / `BV1NwCbz2EjN`） | 新版演示（`0780eaf`） |
+| --- | --- | --- |
+| **格式严格校验** | 仅展示 `--lenient true` | `npm run verify:strict` 覆盖 **8 工程 24 个源文件**，结果 **`0` 错误、`19` 警告** |
+| **`Case-01`** | 自动替换为低容值电容 | **保留 `100µF`（6.3V / 1206）并人工复核**（`MANUAL_REVIEW_REQUIRED`，退出码 `2`，2 条 Critical 保留，零写入） |
+| **`Case-01B`** | 与换料同案演示 | 独立工程单独调反馈电阻至 `3.30V ±2%`，保留 `C1 (4.7µF)` 与全部布线（`routeNets=[]`），**五关全过** |
+| **`Case-05A`** | 展示回滚结果与字节一致 | 强制 `45mil` 引发**真实 PCB DRC 违例或未连飞线**后回滚 `ROLLBACK_SAFE`，校验 SHA-256 逐字节一致 |
+| **`Case-05B`** | 展示 `PART_SPEC_UNKNOWN` | 断言 `Critical = 0`、保留 `PART_SPEC_UNKNOWN (Low Confidence)` 且文件零修改 |
+| **多模型矩阵** | 旧版 6 用例历史记录 | **11 厂商 × 7 用例**，首轮与复测分列，如实标注 Gemini 与 Qwen `403`，由 `check-release-evidence.mjs` 实时输出 |
 
----
-
-## 二、02:18 逐节分镜与时间轴（与 B 站 `BV1NwCbz2EjN` 帧级对齐）
-
-| 时间轴 | 顶部 API 胶囊 | 画面动态与真实证据展示 | 底部短句字幕 |
-| --- | --- | --- | --- |
-| **`00:00 – 00:08`** | `ERC = 0 / DRC = 0 ≠ 安全上电` | 痛点钩子开场：`04.0s` 警报击穿绿灯，展示 `4.81V → 3.3V` 击穿与 `6.3V @ 12V` 电容耐压倒挂 + `Case-01` 红框原理图 | **ERC=0 / DRC=0 却一上电烧板？**（传统规则看不懂芯片耐压 · 分压过压 · 大电流线宽） |
-| **`00:08 – 00:16`** | `Zero Runtime Deps · 12 Tools · 15 Rules` | `>_ CircuitGuard` LED 点阵点亮，随后 4 张核心能力卡踩拍弹入（`.eprj3/.epro2` 直读、68 类手册、双画布高亮保 ID 修图、五重门禁回滚） | **CircuitGuard · AI 画板的最后一道语义安全门** |
-| **`00:16 – 00:26`** | `lceda-pro bridge · 194ms 离线构建 HSG` | macOS 终端实录敲入 `circuitguard doctor` 与 `audit case01 --html`，`194ms` 检出并弹出 `2 CRITICAL LOCKED` 印章 | **一行命令，194ms 毫秒级构建硬件语义图** |
-| **`00:26 – 00:40`** | `eda.sch_Drc / pcb_Canvas · generateIndicatorMarkers` | 经典左终端 + 右 `Case-01` 原理图/PCB 双画布分屏；视角平滑放大、`Audit` 光标点选并框出 `CG-001 (4.81V>3.6V)` 与 `CG-002 (6.3V<12V)` | **双画布红框定位：4.81V 过压击穿 + 耐压倒挂** |
-| **`00:40 – 00:58`** | `SCH_Source* · 严格保留 Unique ID 原位替料` | `40–50s` 青色激光幕布横扫 `Case-01` Before/After（`R1=100kΩ/R2=22kΩ → 3.3273V`，`C1 → C29823 25V`）；`50–58s` 展开 **3D 倾斜 5-Gate 叠层**逐一变绿并锁定 `FIXED_VERIFIED` | **保 ID 精准调阻替料，五重门禁全绿才落盘** |
-| **`00:58 – 01:14`** | `PCB_Drc 写回 20.6mil + 去耦电容缩距 ≤ 4mm` | `Case-02`（Type-C `CC 5.1kΩ` + I2C `4.7kΩ` + `VBUS 20.6mil`）与 `Case-03`（去耦电容 `26.0mm → 4.0mm`）双线激光修复与 `DRC=0 / 飞线=0` 归零 | **原理图 + PCB 跨域联动：CC 补全 · 线宽写回 · 重连** |
-| **`01:14 – 01:28`** | `undoLastCommandGroup + SHA-256 快照回滚` | 音乐抽鼓进入悬念：**必测边界 `Case-05A`** 强推 `45mil` 触发 `Gate3/Gate4 BLOCKED` → 倒带音效触发 `undoLastCommandGroup` → 弹出 `ROLLBACK_SAFE` 与 `byteIdenticalToInitial: true` | **必测边界 Case-05A：冲突拦截 → ROLLBACK_SAFE** |
-| **`01:28 – 01:36`** | `PART_SPEC_UNKNOWN · NO_CHANGES_NEEDED` | 左右双卡：左 `Case-05B` 断网未知芯片标 `Confidence: Low` 拒瞎猜；右 `Case-04` 健康参考板 `49.04ms` 零修改零误报放行 | **拒绝大模型幻觉改图 · 健康板零修改零误报** |
-| **`01:36 – 01:54`** | `buildHsgFromEpro2 · 6 块开源真板实测` | 致敬官方 7 色切换，每 2 秒拍点切板：`prompt-badge-4layer`（295 器件零误报）→ `Candis-ESP32S31.epro2` → `ESP32` → `USB-Hub-2.0`（抓出 `CC2` 漏填）；`104–114s` 光标点击 `usbhub_audit.html` 的 `Critical (1)` 过滤 | **接力终审官方 295 器件 4 层板 · 免解压直读 .epro2** |
-| **`01:54 – 02:06`** | `11 大模型 66/66 PASS · MCP / CLI 双生态` | [GitHub Pages](https://iuaena-cc.github.io/circuitguard-eda/) 实测表垂直缓动全景 + 4 张战绩卡弹出（11 家模型 / `66/66 PASS` / `8b3455d` / `Claude Code + Antigravity`） | **11 家大模型 66/66 全通过 · 已接入 Claude Code & Antigravity** |
-| **`02:06 – 02:13`** | `Apache-2.0 · 39 Unit Tests · preflight 6/6` | 左卡诚实交代 3 条工程限制（不替代 SPICE/SI、CLI 默认串行、68 类手册未知降级）；右终端打字输出 `git clone / npm run preflight / npm test / npm run verify-cases` | **如实交代工程边界 · 一条命令全量本地复现** |
-| **`02:13 – 02:18`** | `>_ CircuitGuard · v1.0 (8b3455d)` | 5 枚彩色 Agent 光标环绕 `>_ CircuitGuard` LED 点阵灯牌收尾：`让 AI，安全画板。` + `$ npx circuitguard audit --fix --html` | — |
+**录屏隐私与脱敏要求**：
+- 终端与屏幕画面不暴露任何本机绝对路径（用户目录、软件安装目录、临时目录），`scripts/demo-walkthrough.mjs` 自动脱敏为 `<repoRoot>`、`<tmpDir>`、`<homeDir>`、`<absPath>`；
+- 不读取、不打印 `.env` 或任何 API 密钥 / Token；
+- 主演示流程不调用在线模型，多模型结果直接通过 `node scripts/check-release-evidence.mjs` 与 `benchmarks/0780eaf/README.md` 展示已归档实测证据。
 
 ---
 
-## 三、已发布视频简介与置顶链接模板
+## 二、可执行演示命令
 
-- **视频地址**：`https://www.bilibili.com/video/BV1NwCbz2EjN/`
+```bash
+# 1. 语法检查与离线预检（不启动 EDA / 不调用在线模型）
+node --check scripts/demo-walkthrough.mjs
+node scripts/demo-walkthrough.mjs --dry-run
+
+# 2. 8 工程 24 源文件严格校验（0 错误 19 警告）
+npm run verify:strict
+
+# 3. 实时核验 0780eaf 多模型证据（输出 revision/expected/firstPass/passed/total/complete/results）
+node scripts/check-release-evidence.mjs
+
+# 4. 启动新版真机演示（交互按 Enter 推进；加 --auto 自动连播）
+node scripts/demo-walkthrough.mjs
+```
+
+---
+
+## 三、新版录屏分镜与时间轴（建议 `02:30` · 1080p）
+
+| 时间轴 | 幕次 | 命令 / API 胶囊 | 画面内容与必须定格的断言证据 | 字幕要点 |
+| --- | --- | --- | --- | --- |
+| **`00:00 – 00:12`** | **Scene 0：开场与严格基线** | `0780eaf · npm run verify:strict` | 切入 `ERC=0 / DRC=0 ≠ 安全上电` 痛点；运行 `npm run verify:strict`，定格 **`8` 工程、`24` 个源文件、`0` 错误、`19` 警告**。 | **ERC=0/DRC=0 仍会烧板 · 源码 `0780eaf` 严格校验 0 错误 19 警告** |
+| **`00:12 – 00:28`** | **Scene 1：环境自检 + 零误报** | `circuitguard doctor · Case-04` | 展示脱敏后的 `doctor` 状态；对 `04_clean_reference_board`（25 器件）审查试修，断言 `Critical=0 / Warning=0`、`NO_CHANGES_NEEDED`、`byteIdenticalToInitial=true`。 | **先证零误报：健康参考板零修改放行** |
+| **`00:28 – 00:52`** | **Scene 2A：`Case-01` 人工复核** | `generateIndicatorMarkers · MANUAL_REVIEW_REQUIRED` | 左终端 + 右画布红框标出 `4.81V` 过压与 `C1 (100µF/6.3V/1206 @ 12V)`；无安全同容同封装替代料，拒绝降容硬换，断言返回 **`MANUAL_REVIEW_REQUIRED`**（退出码 `2`）、`appliedFixes=[]`、原始 `100µF` 与磁盘 SHA-256 不变。 | **安全优先：`Case-01` 保留 `100µF` 并转人工复核** |
+| **`00:52 – 01:14`** | **Scene 2B：`Case-01B` 调反馈五关** | `SCH_Source* · Case-01B · FIXED_VERIFIED` | 切入 `01b_feedback_only`（初始 `C1=4.7µF / C29823`）：仅调反馈分压使 `VDD_MCU` 落入 `3.30V ±2%`，全程保留 `C1` 与全部走线过孔（`routeNets=[]`），五关全绿返回 **`FIXED_VERIFIED`**（`Critical 1 → 0`）。 | **独立验证：`Case-01B` 单独调反馈过五关，零越界改线** |
+| **`01:14 – 01:30`** | **Scene 2C：8 工程闭环速览** | `npm run verify-cases` | 快速展示 `Case-02`（Type-C CC + I2C + `VBUS 20.6mil`）、`Case-03`（`5V→3.3V` + PMOS + 去耦缩距 `≤4mm`）五关通过，以及 `Case-01C` 符号不兼容 `REPLACE_REJECTED` 安全回滚。 | **8 工程全覆盖：跨域自动修复 + 编辑器拒换回滚** |
+| **`01:30 – 01:50`** | **Scene 3：`Case-05A` 真违例回滚** | `Case-05A · --min-pwr-width 45 · ROLLBACK_SAFE` | 强制 `45mil` 线宽引发拥挤通道冲突，定格门禁明细：**`gates.allPassed=false`** 且 **`pcbDrc.violations.length > 0 || ratlines.unroutedCount > 0`**（真实 DRC/飞线违例），触发回滚返回 **`ROLLBACK_SAFE`**、`byteIdenticalToInitial=true`、`pinNetDiff=0`。 | **真 DRC/飞线拦截 → SHA-256 逐字节回滚** |
+| **`01:50 – 02:02`** | **Scene 4：`Case-05B` 离线防幻觉** | `Case-05B · PART_SPEC_UNKNOWN` | 对含未知芯片 `CUSTOM_ASIC_X1` 的 `05b_unknown_part_offline` 执行离线审查，断言 `Critical=0`、保留 `PART_SPEC_UNKNOWN (Low Confidence)`、文件零修改。 | **未知器件标 `UNKNOWN`，零幻觉零擅自改图** |
+| **`02:02 – 02:20`** | **Scene 5：`11 厂商 × 7 用例` 实时证据** | `check-release-evidence.mjs · benchmarks/0780eaf/README.md` | 终端运行 `node scripts/check-release-evidence.mjs`，展示总览（`firstPass`/`passed`/`total`/`complete`）及各厂商 `首轮/7`、`复测累计/7 (+recovered)` 与 **Gemini / Qwen `403 blocked`**；右侧对照 `benchmarks/0780eaf/README.md`。 | **11 厂商 × 7 用例：首轮/复测分列，如实记录 Gemini/Qwen 403** |
+| **`02:20 – 02:30`** | **Scene 6：工程边界与开源复现** | `npm run preflight · Apache-2.0` | 说明工程边界（单板唯一映射、不替代 SPICE/SI、未知芯片降级转人工），运行 `npm run preflight` 并展示开源仓库与复现命令。 | **边界透明 · 门禁可证 · 一键本地复现** |
+
+---
+
+## 四、发布简介模板与旧版历史声明
+
+- **新版演示视频地址**：`（录屏发布后填入）`
+- **源码版本基线**：`0780eaf`（`npm run verify:strict`：8 工程 24 源文件 `0` 错误 `19` 警告）
+- **多模型 `11 厂商 × 7 用例` 实测汇总**：[`benchmarks/0780eaf/README.md`](../benchmarks/0780eaf/README.md)（首轮/复测分列，如实记录 Gemini 与 Qwen `403`；本地可执行 `node scripts/check-release-evidence.mjs` 复核）
 - **开源仓库**：`https://github.com/IUaena-CC/circuitguard-eda`
-- **在线交互对比展厅**：`https://iuaena-cc.github.io/circuitguard-eda/`
-- **单文件 HTML 报告示例**：`https://iuaena-cc.github.io/circuitguard-eda/reports/usbhub_audit.html`
+- **在线交互展厅**：`https://iuaena-cc.github.io/circuitguard-eda/`
 - **参赛话题**：`#嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+- **旧版历史视频存档**：`https://www.bilibili.com/video/BV1NwCbz2EjN/`（`02:18`，对应历史版本 `8b3455d` 旧版 6 用例体系与原始 `Case-01` 自动换料过程，仅作演进记录，不代表当前 `0780eaf` 行为与评测结果）

@@ -1,10 +1,12 @@
 # CircuitGuard 本地安全修订与真机验证
 
-2026-12-18 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123.e61f456f · HALF_OFFLINE
+2026-12-18 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123.e61f456f · HALF_OFFLINE · 测试源码 `0780eaf`
 
-基于 `38b6e23` 的本地工作目录，已应用写入保护、电容复核两份补丁并补充以下保护。测试使用独立工程副本，未加载本地 `.env`。本次复测可运行 `npm run verify-cases`，机器可读结果写入 `tmp/verify-cases.json`。
+本记录以测试源码 **`0780eaf`** 为基准（承接此前基于 `38b6e23` 的写入保护与电容复核安全修订，并升级五重门禁首关为严格格式校验）。测试使用独立工程副本，不触碰原工程。常规验证命令：`npm run verify:strict`（严格格式校验）、`npm run verify-cases`（8 场景端到端复测，机器可读结果写入 `tmp/verify-cases.json`）、`npm test`（全量测试 `85` 项，纯离线验证用 `npm run test:offline`）。
 
 ## 八个场景的结果
+
+[八例机器记录](reports/cases-0780eaf.json) · [严格校验明细](reports/strict-0780eaf.json) · [自动演示记录](reports/demo-0780eaf.txt)
 
 `npm run verify-cases` 从 CLI 启动八个场景，全部符合预期。表中的严重问题数量来自软件规则。电压和距离是设计计算值。
 
@@ -23,11 +25,27 @@
 
 - 修图前对照工程清单、`.ecfg`、原理图页、PCB 文件与编辑器 UUID。多板、多图页和关联缺失均转人工。通过真实 EDA 的 `createBoard()` 在临时副本增加第二块板，确认拒绝修复且整个目录的文件摘要不变。离线多板汇总不能替代分板审查。
 - 只对计划中的网络操作解锁的线段和过孔，使用 `KEEP` 保留其余布线。遇到共享网络类停止改规则。仅换料时跳过重布。目标网络本身的路径可能改变，包括电源和地。对阻抗、等长、回流和隔离有要求的设计仍需人工复核。
-- 第五关逐项核对原理图引脚和 PCB 焊盘，并检查器件身份、位置、非目标走线、过孔和锁定图元。未确认覆铜重建、任务未结束、变更越界或缺失结果时禁止报成功。若无法确认写入已停止，则保留独立恢复快照并报告路径。
+- 五重门禁首关（`Gate 1`）已由 `--lenient true` 切换为**严格 `format validate`**（不启用 `--lenient`）。第五关逐项核对原理图引脚和 PCB 焊盘，并检查器件身份、位置、非目标走线、过孔和锁定图元。未确认覆铜重建、任务未结束、变更越界或缺失结果时禁止报成功。若无法确认写入已停止，则保留独立恢复快照并报告路径。
 - 小窗默认操作已保存文件的隔离副本。使用 `--copy-to` 时请指定新的或空的独立目录。示例生成器已移除按名称批量删除工程的逻辑，生成结果放在 `tmp/generated-cases-*`，EDA 中新建的测试工程保留。此次未运行生成器批量重建示例。
 
-## 验证范围与限制
+## 严格格式校验（`0780eaf`）
 
-- 五关采用项目既有的 `format validate --lenient true`。另外用 `scripts/verify-apis/v01_eprj3_parse_and_validate.mjs` 检查了八套原始示例，所有源流的解析错误均为 0。**严格格式校验仍有报错**。八份 PCB 均缺少 `PREFERENCE.preferenceConfig` 或 `PRIMITIVE.display`，其中 Case-03 的原理图也缺少偏好字段。保留编辑器原生文件，未手工虚构这些值。相关兼容问题见[既有 API 验证记录](API_VERIFICATION_REPORT.md)。
-- Case-04 的严格检查还提示三条 `POURED` 父引用警告。在另一份副本单独执行五关，重建覆铜成功，PCB DRC 通过，飞线为 0，跨域连接差异为 0，原理图 ERC 有 1 条警告、0 个错误。
-- 测试使用本机软件和真实器件库。没有制造或通电测试，也没有重跑付费模型矩阵。旧版 `8b3455d` 的供应商记录、原始 Case-01 自动换料截图和视频不代表本次安全版本。库版本变化可能改变 Case-01C 的具体拒绝原因。
+- 8 套基准工程源文件已按样例同层已有的 `ALL.display` 补齐 `DRC`、`PROHIBITEDREGION`、`PARTITION` 的 `display` 字段，并补齐现有空串 `preferenceConfig`。
+- 运行 `npm run verify:strict` 校验全部 **8 个工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）全部通过，总计 `0` 错误、`19` 警告（`16` 信息）**，机器可读证据见 [`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)。
+- 剩余 19 条警告构成为：8 份 `.esch2` 与 8 份 `.epan2` 各 1 条 `COMPANION_MISSING`（共 16 条），以及 `04_clean_reference_board/pcb/pcb1_1.epcb2` 的 3 条 `REF_DANGLING`（原 `POURED` 父引用）。此前单独副本验证 `04_clean_reference_board` 五关时，覆铜重建成功、PCB DRC 通过、飞线为 0、跨域连接差异为 0、原理图 ERC 为 0 错误 1 警告。
+- [`API_VERIFICATION_REPORT.md`](API_VERIFICATION_REPORT.md) 中 2026-12-05 针对原始 `BREATH-555` 的早期严格模式报错作为历史探针记录保持不变，文末已补充 `0780eaf` 严格校验更新。
+
+## 多模型横向实测（`0780eaf` · 11 厂商 × 7 场景）
+
+- **测试范围**：测试源码 **`0780eaf`**，覆盖 11 家厂商 × 7 个标准场景（`Case-01`、`Case-01B`、`Case-02`、`Case-03`、`Case-04`、`Case-05A`、`Case-05B`，共 77 场景；`Case-01C` 仅用于本地回滚验证，不计入模型矩阵）。
+- **首轮结果**：首轮全量通过 **`40/77`**，全部 11 份首轮原始日志存档于 [`benchmarks/0780eaf/first/`](../benchmarks/0780eaf/first/)：
+  - **DeepSeek** 首轮 `7/7` 全部通过；
+  - **Google Gemini** 与 **Alibaba Qwen** 因接口权限返回 **`HTTP 403`**（`0/7`，未安排复测）；
+  - 其余 **8 家厂商**（Anthropic、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、Zhipu GLM）在首轮出现 EDA 执行失败项，仅针对首轮失败项进行复测。
+- **复测后合计与 A2 结论**：复测合并后通过 **`63/77`**，完整通过全部 7 场景的厂商数为 **`9/11`**。首轮与复测分列记录、复测不覆盖首轮原始日志；完整逐厂商汇总见 [`benchmarks/0780eaf/README.md`](../benchmarks/0780eaf/README.md)。受 Gemini 与 Qwen HTTP 403 阻断，**进阶目标 A2（≥ 10 家完整通过）在 `0780eaf` 未达成**。
+
+## 验证范围与历史边界
+
+- 测试基于本机软件和真实器件库，全量测试共 `85` 项；未进行实体制板或通电测试。
+- 旧版 `8b3455d` 的 11 厂商 `66/66` 日志（[`benchmarks/multi_model_matrix.md`](../benchmarks/multi_model_matrix.md)）、旧发布包 `v0.2.3 .eext`、旧 B 站演示视频（`BV1NwCbz2EjN`）与原始 Case-01 自动换料截图均属历史版本，**不代表 `0780eaf` 安全修订版，且尚未发布新版 `.eext` 安装包或新演示视频**。
+- 立创在线器件库版本变化仍可能影响 `Case-01C` 的具体拒绝原因。

@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-12-18T13:25:54.888Z",
+  "node": "v24.15.0",
+  "allPassed": true,
+  "results": [
+    {
+      "id": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "ok": true,
+      "durationMs": 1573,
+      "detail": "MANUAL_REVIEW_REQUIRED, 100uF retained, 2 critical, bytes unchanged"
+    },
+    {
+      "id": "Case-01B",
+      "folder": "01b_feedback_only",
+      "ok": true,
+      "durationMs": 44783,
+      "detail": "status=FIXED_VERIFIED, 5-Gates=true, Critical: 1->0"
+    },
+    {
+      "id": "Case-01C",
+      "folder": "01c_symbol_mismatch",
+      "ok": true,
+      "durationMs": 23557,
+      "detail": "ROLLBACK_SAFE, editor rejected C1 symbol, bytes unchanged"
+    },
+    {
+      "id": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "ok": true,
+      "durationMs": 62407,
+      "detail": "status=FIXED_VERIFIED, 5-Gates=true, Critical: 3->0"
+    },
+    {
+      "id": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "ok": true,
+      "durationMs": 52084,
+      "detail": "status=FIXED_VERIFIED, 5-Gates=true, Critical: 3->0"
+    },
+    {
+      "id": "Case-04",
+      "folder": "04_clean_reference_board",
+      "ok": true,
+      "durationMs": 1505,
+      "detail": "status=NO_CHANGES_NEEDED, byteIdentical=true, pinDiffs=0"
+    },
+    {
+      "id": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "ok": true,
+      "durationMs": 33005,
+      "detail": "status=ROLLBACK_SAFE, byteIdentical=true, pinDiffs=0"
+    },
+    {
+      "id": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "ok": true,
+      "durationMs": 353,
+      "detail": "Critical=0, Info=1 (PART_SPEC_UNKNOWN preserved)"
+    }
+  ]
+}

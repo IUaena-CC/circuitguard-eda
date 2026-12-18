@@ -1,20 +1,24 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **JLCEDA 悬浮小窗**：[v0.2.3 下载 (Release)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [插件使用手册](extensions/circuitguard-jlc-ext/README.md) ｜ **演示视频**：[B站实战演示 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **实测文档**：[11 厂商实测矩阵](benchmarks/multi_model_matrix.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 多宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [视频演示脚本](docs/DEMO_VIDEO_SCRIPT.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **测试源码**：`0780eaf` ｜ **现版多模型实测**：[`0780eaf` 11×7 汇总（A2 未达标）](benchmarks/0780eaf/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-0780eaf.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
-[![JLCEDA Extension](https://img.shields.io/badge/JLCEDA%20Pro%20Extension-v0.2.3%20.eext-0ea5e9)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
-[![Bilibili Demo](https://img.shields.io/badge/Bilibili-%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
-[历史模型矩阵（8b3455d）](benchmarks/multi_model_matrix.md)
+[![JLCEDA Extension Historical](https://img.shields.io/badge/Historical%20Release-v0.2.3%20.eext%20(%E6%9C%AA%E5%8F%91%E6%96%B0%E7%89%88)-64748b)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
+[![Bilibili Historical Demo](https://img.shields.io/badge/Bilibili-%E5%8E%86%E5%8F%B2%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
+[现版模型矩阵（0780eaf）](benchmarks/0780eaf/README.md) · [历史模型矩阵（8b3455d）](benchmarks/multi_model_matrix.md)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
-[安全修订与真机回归记录](docs/LOCAL_SAFETY_VERIFICATION.md)
+[严格校验与安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
 ![IC Specs](https://img.shields.io/badge/IC%20Library-68%20Verified%20Families-informational)
 ![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
 ![License](https://img.shields.io/badge/License-Apache--2.0-lightgrey)
 
-**当前修图边界**　默认在小窗副本中试修。只允许写入板、原理图、图页与 PCB 一一对应的单板工程。原始 Case-01 必须保留 100 µF 的 C1 并提示人工复核。旧发布包、视频和多模型日志反映当时版本。当前结果见[验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
+**当前版本状态与修图边界（测试源码 `0780eaf`）**
+- **修图边界**：默认在小窗隔离副本中试修；只允许写入板、原理图、图页与 PCB 一一对应的单板工程；原始 `Case-01` 必须保留 `100 µF` 的 `C1` 并返回 `MANUAL_REVIEW_REQUIRED` 提示人工复核。
+- **严格校验与测试**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（证据：[`docs/reports/strict-0780eaf.json`](docs/reports/strict-0780eaf.json)）；全量测试 `85` 项。
+- **多模型现状（A2 暂未达标）**：基于 `0780eaf` 开展 11 厂商 × 7 场景（共 77 场景）实测，首轮通过 `40/77`（日志见 [`benchmarks/0780eaf/first/`](benchmarks/0780eaf/first/)），其中 Google Gemini 与 Alibaba Qwen 返回 HTTP 403（0/7，未复测），其余 8 家仅对首轮 EDA 失败项复测；复测合并后通过 `63/77`、完整通过厂商 `9/11`（详见 [`benchmarks/0780eaf/README.md`](benchmarks/0780eaf/README.md)），进阶目标 **A2（≥ 10 家）未达成**。
+- **历史材料区分**：`v0.2.3` `.eext` 发布包、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）与 `8b3455d` 的 `66/66` 日志均属历史版本记录，**不代表当前 `0780eaf` 版本，且尚未发布新版安装包或新视频**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
 
 **`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
 常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
@@ -23,7 +27,7 @@
 - **真定位**：在原理图（`0.01inch`）与 PCB（`mil`）双画布上调用 `generateIndicatorMarkers` 原位红框标出缺陷器件与走线，并导出高清图审与 **零外链单文件交互式 HTML 报告（`--html`）**；
 - **真语义**：支持 **`0Ω`/低阻跳线、磁珠（`FB`）、电子保险丝（`Fuse/eFuse`）与 `P-MOS` 跨节点电源轨透传**，以及 **SPI/I2C 复用引脚消歧** 与 **Type-C DRP（如 `FUSB303`）识别**；
 - **真修图**：以 **保 `Unique ID` 原位替料**、精准正交补电阻连线及 **`PCB_Drc` 线宽规则写回 + 自动重连** 闭环修复；
-- **真兜底**：强制执行 **五重门禁**（`format validate` + `SCH ERC` + `PCB DRC` + `Ratlines` + `原理图引脚与 PCB 焊盘比对`），遇冲突自动触发 **SHA-256 字节级无损回滚**。
+- **真兜底**：强制执行 **五重门禁**（严格 `format validate` + `SCH ERC` + `PCB DRC` + `Ratlines` + `原理图引脚与 PCB 焊盘比对`），遇冲突自动触发 **SHA-256 字节级无损回滚**。
 
 ---
 
@@ -57,10 +61,10 @@
 
 ---
 
-## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（`v0.2.3`）与实时打样报价
+## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（历史发布包 `v0.2.3` · 源码持续演进）
 
-> 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制红框，同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含覆铜重建+严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。  
-> **安装包下载**：[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) ｜ 本地构建：`npm run build:ext` ｜ 详细说明：[extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)
+> 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制红框，同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含首关严格格式校验、覆铜重建与严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。
+> **历史安装包与源码构建说明**：[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未基于 `0780eaf` 发布新版 `.eext`**；如需体验当前源码的隔离副本默认保护与严格首关，请本地执行 `npm run build:ext` 打包。详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
 
 <table>
   <tr>
@@ -152,31 +156,35 @@ node bin/circuitguard.mjs audit examples/05b_unknown_part_offline --json
 # 2. 对 Case-01 执行跨手册语义审计 + 嘉立创双画布红框高亮 + 导出图文报告
 node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/r01
 
-# 3. 一键隔离复现 Case-01 ~ Case-05B 全部 8 套标准工程（自动修复 + 零误报 + 冲突字节级回滚）
+# 3. 严格格式校验全部 8 套基准工程 24 个源文件（需要本机 lceda-pro）
+npm run verify:strict
+
+# 4. 一键隔离复现 Case-01 ~ Case-05B 全部 8 套标准工程（自动修复 + 零误报 + 冲突字节级回滚）
 npm run verify-cases
 ```
 
 ---
 
-## 五、旧版 8b3455d 多模型评测存档（`11` 家厂商 · `66/66 = 100% PASS`）
+## 五、`0780eaf` 多模型横向实测（11 厂商 × 7 场景 · A2 暂未达标）与历史存档
 
-严格遵守赛事同版本可比规则：全部 **11 家国内外主流大模型厂商** 均基于**同一核心源码版本（`8b3455d`）** 与**同一组 6 套标准测试工程（`examples/01..05b`）** 完成真机全流程闭环实测，实际覆盖 **`OpenAI-Compatible`**、**原生 `Anthropic Messages`**、**原生 `Google Gemini generateContent`（含 `thoughtSignature` 透传）** 三大协议，**全部 `66/66`（100%）通过**。
+### 1. 当前版本 `0780eaf` 实测进展（11 厂商 × 7 场景 = 77 场景）
 
-| # | 厂商 | 实测模型版本 | 接入协议 | 源码提交 | 用例通过率 | 完整原始日志 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | **OpenAI** | `gpt-6.2-sol` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/openai.json`](benchmarks/logs/openai.json) |
-| 2 | **Anthropic** | `claude-sonnet-4-6` | `anthropic`（原生） | `8b3455d` | **6/6 PASS** | [`logs/anthropic.json`](benchmarks/logs/anthropic.json) |
-| 3 | **Google** | `gemini-4-carbon` | `gemini`（原生） | `8b3455d` | **6/6 PASS** | [`logs/gemini.json`](benchmarks/logs/gemini.json) |
-| 4 | **DeepSeek** | `deepseek-flash` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/deepseek.json`](benchmarks/logs/deepseek.json) |
-| 5 | **Alibaba Qwen** | `qwen4-max` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/qwen.json`](benchmarks/logs/qwen.json) |
-| 6 | **Zhipu GLM** | `glm-5.4` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/zhipu.json`](benchmarks/logs/zhipu.json) |
-| 7 | **Moonshot Kimi** | `kimi-k3.1-pro-highspeed` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/kimi.json`](benchmarks/logs/kimi.json) |
-| 8 | **MiniMax** | `MiniMax-M2.5` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/minimax.json`](benchmarks/logs/minimax.json) |
-| 9 | **Tencent Hunyuan** | `hy4` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/hunyuan.json`](benchmarks/logs/hunyuan.json) |
-| 10 | **StepFun** | `step-5` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/stepfun.json`](benchmarks/logs/stepfun.json) |
-| 11 | **xAI Grok** | `grok-4.7` | `openai-compatible` | `8b3455d` | **6/6 PASS** | [`logs/xai.json`](benchmarks/logs/xai.json) |
+- **测试源码与用例范围**：统一使用测试源码提交 **`0780eaf`** 与 7 套标准模型场景（`Case-01`、`Case-01B`、`Case-02`、`Case-03`、`Case-04`、`Case-05A`、`Case-05B`；`Case-01C` 为本地符号不兼容回滚验证，不计入模型矩阵）。
+- **首轮与复测分列统计**（复测仅重跑首轮失败项，不覆盖首轮原始日志）：
+  - **首轮全量实测**：通过 **`40/77`**，全部 11 份首轮原始 JSON 日志归档于 [`benchmarks/0780eaf/first/`](benchmarks/0780eaf/first/)。其中 **DeepSeek** 首轮 `7/7` 全通；**Google Gemini** 与 **Alibaba Qwen** 因接口账号权限返回 **`HTTP 403`**（`0/7`，未安排复测）；其余 **8 家厂商**（Anthropic、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、Zhipu GLM）在首轮出现 EDA 执行失败项，仅针对失败项执行复测。
+  - **复测合并结果**：复测后累计通过 **`63/77`**，完整通过全部 7 场景的厂商数为 **`9/11`**。
+- **A2 目标结论**：受 Google Gemini 与 Alibaba Qwen 返回 HTTP 403 阻断，**进阶目标 A2（≥ 10 家不同厂商全套通过）在 `0780eaf` 未达成**。
+- **完整矩阵与日志索引**：逐厂商首轮 / 复测分列明细、模型版本号与可核验记录见 **[`benchmarks/0780eaf/README.md`](benchmarks/0780eaf/README.md)**（在线筛选视图见 [GitHub Pages 展厅](https://iuaena-cc.github.io/circuitguard-eda/)）。
 
-> 完整 16 家厂商配置支持清单与 `OpenRouter / SiliconFlow` 一键跑分说明见 [`benchmarks/multi_model_matrix.md`](benchmarks/multi_model_matrix.md)。
+| 阶段 / 维度 | 测试源码 | 范围 | 统计结果 | 说明与证据入口 |
+| --- | --- | --- | --- | --- |
+| **首轮全量** | `0780eaf` | 11 厂商 × 7 场景 | **`40/77`** | DeepSeek 首轮 `7/7`；Gemini / Qwen `HTTP 403`（`0/7`）；其余 8 家含 EDA 失败项；原始日志见 [`benchmarks/0780eaf/first/`](benchmarks/0780eaf/first/) |
+| **失败项复测后合计** | `0780eaf` | 11 厂商 × 7 场景 | **`63/77`**（完整厂商 **`9/11`**） | 仅复测 8 家厂商的首轮 EDA 失败项，首轮与复测分列记录；汇总见 [`benchmarks/0780eaf/README.md`](benchmarks/0780eaf/README.md) |
+| **A2 进阶目标（≥ 10 家）** | `0780eaf` | ≥ 10 家完整通过 | **未达成（`9/11`）** | Gemini 与 Qwen 403 阻断，不可由历史日志替补计入本版 |
+
+### 2. 历史存档：`8b3455d` 旧版 6 例多模型评测（不代表当前版本）
+
+> 以下记录仅反映历史源码提交 **`8b3455d`** 与旧版 6 套用例（`examples/01..05b`，含当时已被现版安全修订否决的 `Case-01` 自动换料逻辑），**严禁作为当前 `0780eaf` 版本的通过证明**。完整历史表格与 16 家配置清单保留于 [`benchmarks/multi_model_matrix.md`](benchmarks/multi_model_matrix.md) 及 [`benchmarks/logs/`](benchmarks/logs/)（11 厂商 · 66/66 PASS 历史存档，保持原样未改）。
 
 ---
 
@@ -202,7 +210,7 @@ flowchart TD
     D --> E["双画布原位高亮 & 图文审计报告<br/>(generateIndicatorMarkers + PNG 截图 + JSON/MD)"]
     D --> F["Multi-Vendor Agent / 12-Tool MCP / CLI<br/>(OpenAI · Anthropic · Gemini 三协议适配)"]
     F --> G["原子事务改图与规则写回<br/>(SCH_Source* 保 ID 修复 + PCB_Drc NetClass + 重布线)"]
-    G --> H{"五重闭环门禁校验<br/>format validate + SCH ERC + PCB DRC + Ratlines + 引脚、焊盘和改动范围核对"}
+    G --> H{"五重闭环门禁校验<br/>严格 format validate + SCH ERC + PCB DRC + Ratlines + 引脚、焊盘和改动范围核对"}
     H -- "全部通过 (ERC=0, DRC=0, 飞线=0)" --> I["waitForPersistReady + save() -> FIXED_VERIFIED"]
     H -- "冲突或恶化" --> J["undoLastCommandGroup + SHA-256 快照恢复 -> ROLLBACK_SAFE"]
 ```
@@ -210,6 +218,8 @@ flowchart TD
 ---
 
 ## 八、8 套标准可运行测试工程与定量验收
+
+> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，报告见 [`docs/reports/strict-0780eaf.json`](docs/reports/strict-0780eaf.json)）；全量测试 `85` 项。
 
 | 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
 | --- | --- | --- | --- | --- |
@@ -294,8 +304,9 @@ node bin/circuitguard.mjs quote examples/02_typec_i2c_power_track --qty 5 --html
 npm run serve
 npm run build:ext
 
-# 全量测试需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
+# 全量测试（85 项）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
 npm run typecheck
+npm run verify:strict
 npm run verify:eprj3
 npm test
 ```
@@ -332,13 +343,14 @@ circuitguard-eda/
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
 │   ├── assets/                     # Case-01~03 真机对比 PNG (12 张) + 悬浮小窗实拍 (3 张) + 开源板 SVG
-│   ├── reports/                    # 单文件交互式 HTML 体检报告示例 (usbhub_audit.html)
+│   ├── reports/                    # 严格格式校验报告 (strict-0780eaf.json) + 单文件 HTML 体检报告 (usbhub_audit.html)
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 8 个标准测试案例
+│   ├── LOCAL_SAFETY_VERIFICATION.md # 0780eaf 严格首关、本地安全修订与真机复测记录
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
-│   ├── HOST_INTEGRATION_REPORT.md  # A1 多宿主集成实测报告 (Claude Code + Antigravity + MCP)
-│   ├── DEMO_VIDEO_SCRIPT.md        # 02:18 比赛演示视频分镜脚本与投递简介（已发布 B站 BV1NwCbz2EjN）
-│   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
+│   ├── HOST_INTEGRATION_REPORT.md  # A1 历史宿主集成实测报告 (Claude Code + Antigravity + MCP)
+│   ├── DEMO_VIDEO_SCRIPT.md        # 02:18 历史演示视频分镜脚本与投递简介（B站 BV1NwCbz2EjN）
+│   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告（含 0780eaf 严格校验补充）
 ├── examples/                       # 8 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/
 │   ├── bridge/                     # lceda-pro CLI 检测、会话隔离与 --code-file - 管道执行器
@@ -355,8 +367,9 @@ circuitguard-eda/
 │   └── cli/                        # circuitguard CLI 主入口
 ├── benchmarks/
 │   ├── run_multi_model_bench.mjs   # 同版本同用例多厂商自动化横向评测 Runner
-│   ├── multi_model_matrix.md       # 11 家实测通过厂商 + 16 家适配总览表
-│   └── logs/                       # 11 家厂商真实实测运行 JSON 日志 (commit 8b3455d)
+│   ├── 0780eaf/                    # 当前测试源码 0780eaf 的 11×7 实测汇总 (README.md) 与首轮日志 (first/)
+│   ├── multi_model_matrix.md       # 历史 8b3455d 11 家 66/66 存档 + 16 家适配总览表
+│   └── logs/                       # 历史 8b3455d 11 家厂商原始运行 JSON 日志（保持未改）
 ├── bin/                            # circuitguard CLI 与 circuitguard-mcp 可执行入口
 ├── scripts/
 │   ├── audit-real-boards.mjs       # 6 块真实 GitHub .eprj3/.epro2 开源板离线审计与 SVG/HTML 渲染
@@ -379,9 +392,10 @@ circuitguard-eda/
 - [x] **Milestone 0–1**：完成立项契约、`BREATH-555` 基线闭环、6 大核心嘉立创 EDA API 实机验证与 `.eprj3` 纯离线 100% 网表等价 HSG 底座
 - [x] **Milestone 2–3**：68 类芯片规格库、五大类 15 项跨手册与版图审查求解器、`M5` 双画布红框高亮 PNG 导出、`M6` 保 `Unique ID` 自动修复与 `M7` 五重门禁/SHA-256 字节级回滚
 - [x] **Milestone 4A–4B**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装，支持 16 家厂商及三大原生协议
-- [x] **多模型厂商真机实测（`A2` 达标）**：在同一核心代码版本（`8b3455d`）下完成 **11 家国内外主流大模型厂商** 全套 6 组工程 **66/66 (100% PASS)** 真机实测日志归档
+- [x] **历史多模型评测存档（`8b3455d` 旧版 6 例）**：保留旧版源码（`8b3455d`）下 11 家厂商 6 组旧用例 66/66 历史日志归档（不代表当前版本）
 - [x] **可视化展示与工程化**：真机 Before/After 红框对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
-- [x] **真实开源板体检与多宿主实测（`A1` 达标）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、Claude Code `v2.1.312` + Antigravity + 双帧 MCP 实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)）及演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
-- [x] **最终参赛视频录制与投递**：已完成无废话纯配乐卡点版 1080p 演示视频（含正常闭环修复、`Case-05A` 冲突回滚、官方 4 层板直检、11 大模型 66/66 实测与工程边界说明）并正式发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
-- [x] **嘉立创开放平台供应链实时核验 & 嘉立创 EDA 专业版嵌入式悬浮小窗（`v0.2.3 .eext`）**：上线 `open.jlc.com` 实时 PCB 计价 / SMT 库存查询，并在嘉立创 EDA 专业版内置非模态悬浮小窗，打通画布双向飞镜定位、AI 对话与一键五重门禁修图闭环
+- [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，其中旧版 Case-01 自动换料已被现版安全修订否决）及历史演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
+- [x] **历史参赛演示视频与 `v0.2.3 .eext` 发布包**：已完成 1080p 演示视频并发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)、发布 `v0.2.3 .eext` 悬浮小窗与 `open.jlc.com` 计价/库存核验（上述发布包与视频均属历史版本，**尚未发布新版**）
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
+- [x] **安全边界修订与严格首关升级（`0780eaf`）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate`，8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-0780eaf.json`](docs/reports/strict-0780eaf.json)），全量测试 `85` 项
+- [ ] **现版 `0780eaf` 多模型实测（`A2` ≥ 10 暂未达标）**：11 厂商 × 7 场景，首轮 `40/77`、复测后 `63/77`、完整通过厂商 `9/11`（Google Gemini 与 Alibaba Qwen 返回 HTTP 403 阻断，详见 [`benchmarks/0780eaf/README.md`](benchmarks/0780eaf/README.md)）；新版 `.eext` 发布包与新版演示视频待后续发布

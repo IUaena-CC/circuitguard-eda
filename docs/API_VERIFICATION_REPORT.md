@@ -4,6 +4,7 @@
 > **验证环境**：Windows x64 / `lceda-pro 4.1.123.e61f456f`（`HALF_OFFLINE` 模式）  
 > **测试基准工程**：`BREATH-555 呼吸灯`（25 个电子器件、19 个电气网络、45mm×30mm 双层板，ERC=0、DRC=0）  
 > **原始脚本与截图目录**：[`scripts/verify-apis/`](../scripts/verify-apis/)
+> **说明**：以下一、二节保留 2026-12-05 对 `BREATH-555` 原始导出文件的历史 API 实测证据不做改动；关于测试源码 **`0780eaf`** 将五重门禁首关切换为严格 `format validate` 并通过 8 工程 24 源文件严格校验的后续进展，见文末[第三节补充](#三后续修订补充0780eaf--2026-12-18首关切换严格格式校验)。
 
 ---
 
@@ -73,3 +74,13 @@
   - `netlistComparison(pcbUuid, emptyTempPcbUuid)`：`crossNetlistDiffCount: 13`，每项含 `{ type, object, net1, net2 }`。
   - `schematicComparison(schUuid, emptyTempSchUuid)`：`success: true`（返回 116 条图元级对比键）。
   - `pcbComparison(pcbUuid, emptyTempPcbUuid)`：`success: true`（返回 `{ totalIdsMap, abnormalIdMap, comparisonResultMap, workerId }`）。
+
+---
+
+## 三、后续修订补充（`0780eaf` · 2026-12-18）：首关切换严格格式校验
+
+> 上述一、二节记录的是 2026-12-05 对编辑器原生导出 `BREATH-555` 文件的早期探针结论，按原样保留作为历史证据。
+
+- **五重门禁首关升级**：在测试源码 **`0780eaf`** 中，五重门禁第一关（`src/fixer/verifier.ts`）已由原先的 `--lenient true` **正式切换为严格 `format validate`**（默认 `lenient: false`，不跳过 Schema 必填项检查）。
+- **基准样例字段补齐方式**：对仓库全部 8 套基准工程源文件，按各样例同层已有的 `ALL.display` 补齐 `DRC`、`PROHIBITEDREGION`、`PARTITION` 的 `display` 字段，并补齐现有空串 `preferenceConfig`（仅补齐格式结构必填项，未改动电气拓扑或器件参数）。
+- **严格校验实机结果**：运行 `npm run verify:strict` 对全部 **8 套基准工程、24 个源文件（8 `.esch2` + 8 `.epcb2` + 8 `.epan2`）** 完成严格校验，结果 **全部通过（`0` 错误、`19` 警告、`16` 信息）**，机器可读证据存档于 [`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)。
