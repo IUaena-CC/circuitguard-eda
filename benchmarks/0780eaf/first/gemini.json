@@ -1,0 +1,141 @@
+{
+  "timestamp": "2026-12-18T10:49:44.856Z",
+  "gitCommit": "0780eaf",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider gemini --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B",
+  "providerId": "gemini",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "Google",
+  "protocol": "gemini",
+  "via": "custom-endpoint",
+  "configuredModel": "gemini-4-carbon",
+  "reportedModelVersion": "gemini-4-carbon",
+  "allPassed": false,
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 2064,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049334668324628268d9d61ETxux7l)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1671,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049351532401018268d9d6z7nY1FT7)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1686,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049368348551668268d9d6QSWy2YFX)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1661,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049384929322028268d9d6rVyRmfOz)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "04_clean_reference_board",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1776,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049402635556098268d9d68eXJR8Wg)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1728,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049419982531908268d9d6I4Voi66c)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": false,
+      "durationMs": 1703,
+      "reportedModelVersion": "gemini-4-carbon",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Gemini API error HTTP 403: {\"error\":{\"code\":\"\",\"message\":\"No permission to access group gemini-ultra号池 (request id: 202612181049437043513688268d9d6evQyCpYg)\",\"type\":\"new_api_error\"}}\n\nfalse !== true\n"
+    }
+  ]
+}
