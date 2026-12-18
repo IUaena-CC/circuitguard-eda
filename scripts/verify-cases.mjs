@@ -19,7 +19,14 @@ function runCliJson(args, expectedExit) {
     windowsHide: true,
   });
   if (result.error) throw result.error;
-  assert.equal(result.status, expectedExit, result.stderr || 'Unexpected CLI exit');
+  if (result.status !== expectedExit) {
+    let reason = result.stderr;
+    try {
+      const output = JSON.parse(result.stdout);
+      reason = output.rollbackReason || output.error || output.status || reason;
+    } catch { /* CLI may fail before returning JSON */ }
+    assert.fail('Expected exit ' + expectedExit + ', got ' + result.status + ' ' + reason);
+  }
   const report = JSON.parse(result.stdout);
   if (report.status === 'FIXED_VERIFIED') {
     const semantic = report.gates.netlistAndSemantic;
@@ -148,6 +155,7 @@ let allPassed = true;
 for (const c of CASES) {
   const srcDir = path.join(examplesRoot, c.folder);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `cg-verify-${c.id}-`));
+  console.log('[verify] ' + c.id + ' ' + c.folder);
   const started = performance.now();
   try {
     copyProjectToEmptyDir(srcDir, tmpDir);
