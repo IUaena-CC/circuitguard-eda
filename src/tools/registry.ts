@@ -1,3 +1,5 @@
+import { getBoardTarget } from '../fixer/board-target.ts';
+import { copyProjectToEmptyDir } from '../fixer/working-copy.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { auditProject } from '../auditor/auditor.ts';
@@ -64,20 +66,6 @@ function optionalBooleanArg(args: Record<string, unknown>, key: string): boolean
   if (val === 'true') return true;
   if (val === 'false') return false;
   return undefined;
-}
-
-function copyDirCleanSync(srcDir: string, dstDir: string): void {
-  fs.rmSync(dstDir, { recursive: true, force: true });
-  fs.mkdirSync(dstDir, { recursive: true });
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    const s = path.join(srcDir, entry.name);
-    const d = path.join(dstDir, entry.name);
-    if (entry.isDirectory()) {
-      copyDirCleanSync(s, d);
-    } else {
-      fs.copyFileSync(s, d);
-    }
-  }
 }
 
 function loadHsgFromProjectOrJson(targetPath: string): HardwareSemanticGraph {
@@ -479,13 +467,22 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         (f) => f.autoFixable && f.severity === 'critical' && f.remediation.suggestedAction,
       );
       const nonAutoFix = audit.findings.filter((f) => !fixableCritical.includes(f));
+      const manualReviewReasons = nonAutoFix.filter((f) => f.severity === 'critical').map((f) => f.remediation.summary);
+      try {
+        getBoardTarget(resolveEprj3Project(projectPath));
+      } catch (err) {
+        manualReviewReasons.unshift(err instanceof Error ? err.message : String(err));
+      }
+      const blocked = manualReviewReasons.length > 0;
 
       return {
         dryRun: true,
-        wouldModifyFiles: fixableCritical.length > 0,
-        statusPreview: fixableCritical.length === 0 ? 'NO_CHANGES_NEEDED' : 'WILL_APPLY_AND_VERIFY',
+        manualReviewReasons,
+        wouldModifyFiles: !blocked && fixableCritical.length > 0,
+        statusPreview: blocked ? 'MANUAL_REVIEW_REQUIRED' :
+          fixableCritical.length === 0 ? 'NO_CHANGES_NEEDED' : 'WILL_APPLY_AND_VERIFY',
         counts: audit.counts,
-        plannedActions: fixableCritical.map((f) => ({
+        plannedActions: (blocked ? [] : fixableCritical).map((f) => ({
           id: f.id,
           code: f.code,
           title: f.title,
@@ -494,7 +491,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
           suggestedAction: f.remediation.suggestedAction,
           summary: f.remediation.summary,
         })),
-        manualOrInfoFindings: nonAutoFix.map((f) => ({
+        manualOrInfoFindings: (blocked ? audit.findings : nonAutoFix).map((f) => ({
           id: f.id,
           code: f.code,
           severity: f.severity,
@@ -533,6 +530,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
     execute: async (args) => {
       const projectPath = requireStringArg(args, 'projectPath');
       const workingCopyDir = optionalStringArg(args, 'workingCopyDir');
+      if (args.workingCopyDir !== undefined && !workingCopyDir) throw new Error('Invalid workingCopyDir');
       const reuseSessionId = optionalStringArg(args, 'reuseSessionId');
       const autoReuseGuiSession = optionalBooleanArg(args, 'autoReuseGuiSession');
       const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
@@ -541,7 +539,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       let targetDir = resolveEprj3Project(projectPath).projectDir;
       if (workingCopyDir) {
         const absCopy = path.resolve(workingCopyDir);
-        copyDirCleanSync(targetDir, absCopy);
+        copyProjectToEmptyDir(targetDir, absCopy);
         targetDir = absCopy;
       }
 
@@ -564,6 +562,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
         appliedFixes: res.appliedFixes,
         gates: res.gates,
         rollbackReason: res.rollbackReason ?? null,
+        manualReviewReasons: res.manualReviewReasons ?? [],
         preCounts: res.preAudit.counts,
         postCounts: res.postAudit.counts,
       };
@@ -600,6 +599,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       }
 
       const runner = new LcedaRunner({ timeoutMs: 180_000 });
+      getBoardTarget(manifest);
       const opened = runner.open(manifest.eprj3Path, true);
       if (!opened.ok || !opened.value?.sessionId) {
         throw new Error(`Failed to open headless session for 5-gate verify: ${JSON.stringify(opened.error)}`);

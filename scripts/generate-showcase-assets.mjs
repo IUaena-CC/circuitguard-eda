@@ -13,7 +13,7 @@ const examplesRoot = path.join(repoRoot, 'examples');
 const assetsDir = path.join(repoRoot, 'docs', 'assets');
 
 const CASES = [
-  { id: 'case01', folder: '01_ldo_dcdc_overvoltage' },
+  { id: 'case01b', folder: '01b_feedback_only' },
   { id: 'case02', folder: '02_typec_i2c_power_track' },
   { id: 'case03', folder: '03_level_mismatch_decoupling' },
 ];

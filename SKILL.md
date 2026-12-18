@@ -50,8 +50,8 @@ description: >-
 
 ## 2. 事务级修图与打样前闸门
 
-1. **安全预演与隔离**：优先运行 `plan_auto_fixes` 展示可自动修复清单，或使用 `--copy-to <dir>` / 小窗「试修隔离模式」在副本执行。
-2. **五重门禁 + 覆铜重建**：`apply_atomic_autofix` 自动建立 SHA-256 快照后执行保 `Unique ID` 原位替料、补线、PCB 规则写回与局部重布，并在 Gate 3 自动执行 `rebuildAllCopperRegions()` + `pcb_Drc.check`；若五重门禁任一未通过，立即执行 `undoLastCommandGroup` + **SHA-256 字节级无损回滚** (`ROLLBACK_SAFE`)。
+1. **安全预演与隔离**　先用 `plan_auto_fixes`。需要试修时使用全新或空的 `--copy-to <dir>`，小窗默认试修隔离。多板、多页或关联不明时禁止自动改图。`MANUAL_REVIEW_REQUIRED` 表示仍需人工确认，列出原因并保留所有未解决的问题。
+2. **修复与验证**　保留原器件 ID，按预定网络重连，其他走线、过孔和锁定图元必须保持不变。确认格式、ERC、覆铜重建与 DRC、飞线、跨域网表和语义结果。仅在 `FIXED_VERIFIED` 时报告修复成功。`ROLLBACK_SAFE` 需列出失败原因和恢复后的文件摘要，区分执行错误与门禁失败。
 3. **PDF 与 Gerber 最后一公里**：
    - 有官方芯片 PDF 时，调用 `extract_datasheet_constraints(pdfPath: ...)` 提取电气规格与带页码 Layout Guidelines（无布局章节则保持 `blocked`）。
    - 导出制造文件后，调用 `circuitguard gerber-check` 或 `verify_five_gates(gerberPath: ...)` 校验图层完整度、板框尺寸与 PTH 钻孔总数。

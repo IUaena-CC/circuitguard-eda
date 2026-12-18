@@ -1,4 +1,8 @@
+import { getBoardTarget, liveBoardGuard, type BoardTarget } from './board-target.ts';
+import { ChangeScope, checkComponents, geometryDifferences, protectedGeometry } from './change-scope.ts';
+import { verifyCapacitorReplacement } from '../specs/capacitor-match.ts';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { auditProject } from '../auditor/auditor.ts';
 import type { AuditFinding } from '../auditor/types.ts';
@@ -143,8 +147,8 @@ function chooseFeedbackResistors(
       }
     }
   }
-  if (!bestPair) {
-    throw new Error('Failed to pick feedback resistor pair from Basic Part catalog');
+  if (!bestPair || bestPair.err > 0.02) {
+    throw new Error('No candidate divider within 2% of target. Manual review required.');
   }
   return {
     rTopLcsc: bestPair.top.lcsc,
@@ -153,24 +157,6 @@ function chooseFeedbackResistors(
     rBotOhms: bestPair.bot.ohms,
     expectedVoutV: Math.round(bestPair.vout * 10000) / 10000,
   };
-}
-
-function chooseSafeCapCandidates(
-  hsg: HardwareSemanticGraph,
-  designator: string,
-  railVoltageV: number,
-): string[] {
-  const comp = hsg.componentsByDesignator[designator];
-  const pkg = (comp?.packageName ?? '').toUpperCase();
-  const val = (comp?.value ?? '').toLowerCase();
-  const isMicroF = val.includes('u') || val.includes('µ');
-  if (pkg.includes('1206')) {
-    return railVoltageV <= 16.5 ? ['C29823', 'C15850', 'C14663'] : ['C29823', 'C14663'];
-  }
-  if (isMicroF && railVoltageV <= 16.5) {
-    return ['C15850', 'C29823', 'C14663'];
-  }
-  return ['C14663', 'C29823'];
 }
 
 function allocateNextResistorIndex(hsg: HardwareSemanticGraph): number {
@@ -306,6 +292,7 @@ export function findMatchingOpenSession(
   runner: LcedaRunner,
   projectDir: string,
   eprj3Path?: string,
+  requestedSessionId?: string,
 ): string | null {
   const listRes = runner.sessionList();
   if (!listRes.ok || !Array.isArray(listRes.value)) return null;
@@ -314,12 +301,11 @@ export function findMatchingOpenSession(
 
   for (const s of listRes.value) {
     if (!s || s.status === 'closed' || !s.path) continue;
+    if (requestedSessionId && s.sessionId !== requestedSessionId) continue;
     const spNorm = normalizeFsPath(s.path);
-    const parentNorm = normalizeFsPath(path.dirname(s.path));
     if (
       spNorm === targetDirNorm ||
-      (targetEprj3Norm && spNorm === targetEprj3Norm) ||
-      parentNorm === targetDirNorm
+      (targetEprj3Norm && spNorm === targetEprj3Norm)
     ) {
       return s.sessionId;
     }
@@ -327,23 +313,23 @@ export function findMatchingOpenSession(
   return null;
 }
 
-function flushSessionDocumentsToDisk(runner: LcedaRunner, sessionId: string): void {
-  runner.invoke(
+function flushSessionDocumentsToDisk(runner: LcedaRunner, sessionId: string, target: BoardTarget): void {
+  const response = runner.invoke<boolean>(
     sessionId,
     `
-try { await eda.sch_Document.save(); } catch {}
-try { await eda.pcb_Document.save(); } catch {}
-try {
-  const cur = await eda.dmt_Project.getCurrentProjectInfo();
-  if (cur && cur.uuid) {
-    await eda.sch_SourceDocument.waitForPersistReady({ projectId: cur.uuid, timeoutMs: 20000 });
-  }
-} catch {}
-try { await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 20000 }); } catch {}
-return true;
+const cur = await eda.dmt_Project.getCurrentProjectInfo();
+if (!cur?.uuid) return false;
+${liveBoardGuard(target)}
+if (!(await eda.sch_Document.save())) return false;
+if (!(await eda.pcb_Document.save())) return false;
+const ready = await eda.sch_SourceDocument.waitForPersistReady({ projectId: cur.uuid, timeoutMs: 20000 });
+if (!ready?.ok) return false;
+const synced = await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 20000 });
+return synced?.ok === true;
 `,
-    30_000,
+    60_000,
   );
+  if (!response.ok || response.value !== true) throw new Error('Could not confirm EDA save before snapshot');
 }
 
 function refreshReusedSessionAfterRestore(runner: LcedaRunner, sessionId: string): void {
@@ -391,16 +377,29 @@ export async function autoFixProject(
     }
   };
 
-  let reusedSid: string | null = options.reuseSessionId?.trim() || null;
-  if (!reusedSid && options.autoReuseGuiSession) {
+  let target: BoardTarget | undefined;
+  let targetError: string | undefined;
+  try {
+    target = getBoardTarget(manifest);
+  } catch (err) {
+    targetError = err instanceof Error ? err.message : String(err);
+  }
+  let reusedSid: string | null = target && options.reuseSessionId?.trim() || null;
+  if (reusedSid && !findMatchingOpenSession(runner, projectDir, manifest.eprj3Path, reusedSid)) {
+    throw new Error('The selected EDA session does not match the requested project. No documents were saved.');
+  }
+  if (target && !reusedSid && options.autoReuseGuiSession) {
     reusedSid = findMatchingOpenSession(runner, projectDir, manifest.eprj3Path);
   }
-  if (reusedSid) {
+  if (reusedSid && target) {
     emitProgress('flushing_gui', '正在同步当前 JLCEDA GUI 窗口中的未保存修改至磁盘...', {
       sessionId: reusedSid,
     });
-    flushSessionDocumentsToDisk(runner, reusedSid);
+    flushSessionDocumentsToDisk(runner, reusedSid, target);
     sleepSync(200);
+    if (JSON.stringify(getBoardTarget(resolveEprj3Project(projectDir))) !== JSON.stringify(target)) {
+      throw new Error('The target board changed while saving');
+    }
   }
 
   const preAudit = auditProject(projectDir, options.auditOptions);
@@ -415,13 +414,16 @@ export async function autoFixProject(
     (f) => f.autoFixable && f.severity === 'critical' && f.remediation.suggestedAction,
   );
 
-  // Fast-path guardrail: clean boards & non-fixable / unknown specs touch zero files
-  if (fixableFindings.length === 0) {
-    emitProgress('completed', '未检测到可自动修复的致命缺陷，保持原工程零修改。', {
-      status: 'NO_CHANGES_NEEDED',
-    });
+  const manualReviewReasons = preAudit.findings
+    .filter((f) => f.severity === 'critical' && !fixableFindings.includes(f))
+    .map((f) => f.remediation.summary);
+  if (targetError) manualReviewReasons.unshift(targetError);
+  if (!target || manualReviewReasons.length || fixableFindings.length === 0) {
+    const status = manualReviewReasons.length ? 'MANUAL_REVIEW_REQUIRED' : 'NO_CHANGES_NEEDED';
+    emitProgress('completed', manualReviewReasons.join(' / ') || '没有待修复的致命缺陷。', { status });
     return {
-      status: 'NO_CHANGES_NEEDED',
+      status,
+      manualReviewReasons,
       projectDir,
       durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
       digestBefore,
@@ -437,6 +439,7 @@ export async function autoFixProject(
     };
   }
   const hsg = preAudit.hsg;
+  const scope = new ChangeScope();
   let nextRIdx = allocateNextResistorIndex(hsg);
   const minSchY = Math.min(
     ...hsg.components.map((c) => c.schematic?.y ?? 400),
@@ -473,8 +476,8 @@ export async function autoFixProject(
 
     if (actionName === 'replace_higher_voltage_cap') {
       const designator = String(act.designator);
-      const railVoltageV = Number(act.railVoltageV ?? 12);
-      const candidates = chooseSafeCapCandidates(hsg, designator, railVoltageV);
+      if (!act.lcscPart) throw new Error('No matched capacitor candidate');
+      const candidates = [String(act.lcscPart)];
       for (const cid of candidates) lcscNeeded.add(cid);
       schOps.push({ kind: 'replace', designator, lcscCandidates: candidates });
       plannedFixes.push({
@@ -540,6 +543,11 @@ export async function autoFixProject(
         ccTargets.push({ pinPattern: 'CC2', netName, slot: allocSchSlot(), rDes: `R${nextRIdx++}` });
         addedPcbComponentsCount++;
       }
+      for (const t of ccTargets) {
+        const pin = t.pinPattern === 'CC1' ? existingCc1 : existingCc2;
+        scope.connect(connector, pin?.pinNumber ?? '', t.netName);
+        scope.resistor(t.rDes, lcsc, t.netName, 'GND');
+      }
       schOps.push({ kind: 'typec_cc', connector, lcsc, targets: ccTargets });
       plannedFixes.push({
         findingId: f.id,
@@ -561,6 +569,7 @@ export async function autoFixProject(
           slot: allocSchSlot(),
         };
       });
+      for (const item of items) scope.resistor(item.rDes, lcsc, item.supplyNet, item.netName);
       schOps.push({ kind: 'i2c_pullup', lcsc, items });
       plannedFixes.push({
         findingId: f.id,
@@ -573,6 +582,8 @@ export async function autoFixProject(
       const designator = String(act.designator);
       const sourceNet = String(act.sourceNet);
       const drainNet = String(act.drainNet);
+      scope.connect(designator, '2', drainNet);
+      scope.connect(designator, '3', sourceNet);
       schOps.push({ kind: 'swap_pmos', designator, oldSourceNet: sourceNet, oldDrainNet: drainNet });
       plannedFixes.push({
         findingId: f.id,
@@ -594,6 +605,9 @@ export async function autoFixProject(
       const rcvPinsOnNet = (rcvComp?.schematic?.pins ?? [])
         .filter((p) => p.net === net)
         .map((p) => p.pinNumber);
+      for (const p of rcvPinsOnNet) scope.connect(receiver, p, attenuatedNet);
+      scope.resistor(rSeriesDes, 'C25804', net, attenuatedNet);
+      scope.resistor(rShuntDes, 'C4184', attenuatedNet, 'GND');
       schOps.push({
         kind: 'level_divider',
         net,
@@ -619,6 +633,10 @@ export async function autoFixProject(
       const icPad = String(act.icPad);
       const capacitor = String(act.capacitor);
       const placement = findNonOverlappingDecouplingPlacement(hsg, ic, icPad, capacitor);
+      scope.moved.set(capacitor, { xMil: placement.cx, yMil: placement.cy, angle: placement.rotation });
+      for (const p of hsg.componentsByDesignator[capacitor].pcb?.pads ?? []) {
+        if (p.net) scope.routes.add(p.net);
+      }
       pcbMoveOps.push({
         designator: capacitor,
         x: placement.cx,
@@ -635,6 +653,7 @@ export async function autoFixProject(
     } else if (actionName === 'widen_power_net_tracks') {
       const net = String(act.net);
       const requiredWidthMil = Number(act.requiredWidthMil);
+      scope.routes.add(net);
       pcbRuleOps.push({ net, requiredWidthMil });
       plannedFixes.push({
         findingId: f.id,
@@ -649,6 +668,10 @@ export async function autoFixProject(
   const newPcbSlots = computeCandidatePcbSlots(hsg, addedPcbComponentsCount);
   const existingPcbDesignators = hsg.components.filter((c) => c.pcb !== null).map((c) => c.designator);
 
+  for (const op of schOps) {
+    if (op.kind === 'replace') scope.replacements.set(String(op.designator), op.lcscCandidates as string[]);
+  }
+  const initialGeometry = protectedGeometry(manifest.pcbs[0].filePath, scope.routes);
   const ownsSession = !reusedSid;
   let sid = reusedSid ?? '';
   if (ownsSession) {
@@ -659,11 +682,19 @@ export async function autoFixProject(
     sid = openRes.value.sessionId;
   }
   let sessionClosed = false;
+  let unsafeToRestore = false;
+  const preserveBackup = (reason: string): never => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'circuitguard-recovery-'));
+    restoreProjectSnapshot(snapshot, dir);
+    throw new Error(reason + '。未确认写入已停止，未覆盖当前工程。原始快照保存在 ' + dir);
+  };
 
   const closeOnce = () => {
     if (ownsSession && !sessionClosed) {
       sessionClosed = true;
-      runner.closeSession(sid, true);
+      unsafeToRestore = true;
+      if (!runner.closeSession(sid, true).ok) throw new Error('EDA session close failed');
+      unsafeToRestore = false;
     }
   };
 
@@ -682,6 +713,7 @@ const plan = ${JSON.stringify({
       pcbRuleOps,
       newPcbSlots,
       existingPcbDesignators,
+      routeNets: [...scope.routes],
     })};
 
 const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('fx-' + Math.random(), ms, r));
@@ -689,7 +721,7 @@ let projInfo = null;
 for (let i = 0; i < 30; i++) {
   const cur = await eda.dmt_Project.getCurrentProjectInfo();
   if (cur && cur.uuid) {
-    await eda.dmt_Project.waitForReady(cur.uuid, 30000);
+    if (!(await eda.dmt_Project.waitForReady(cur.uuid, 30000))) throw new Error('Project not ready');
     projInfo = cur;
     break;
   }
@@ -699,6 +731,7 @@ if (!projInfo || !projInfo.uuid) {
   throw new Error('Timed out waiting for project to finish loading in session');
 }
 const projectId = projInfo.uuid;
+${liveBoardGuard(target)}
 
 // Resolve library devices with cold-start retry
 const devMap = {};
@@ -734,12 +767,6 @@ const sideOffset = (side, len) => {
 };
 
 // Phase A: Schematic Source API mutations
-const schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
-if (!schematics || schematics.length === 0 || !schematics[0].page?.length) {
-  throw new Error('No schematic page found');
-}
-const sch = schematics[0];
-const page = sch.page[0];
 const identity = { projectId, schematicName: sch.name, pageName: page.name };
 
 if (plan.schOps.length > 0) {
@@ -900,27 +927,11 @@ if (plan.schOps.length > 0) {
   if (!persistRes.ok) {
     throw new Error('waitForPersistReady failed: ' + persistRes.error?.code + ' ' + persistRes.error?.message);
   }
-  await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
-  await eda.sch_Document.save();
+  const sync = await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
+  if (!sync?.ok || !(await eda.sch_Document.save())) throw new Error('Schematic save failed');
 }
 
 // Phase B: PCB synchronization, placement, DRC width rules, and auto-routing inside command group
-const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-if (!pcbs || pcbs.length === 0) throw new Error('No PCB document found');
-const pcbUuid = pcbs[0].uuid;
-
-if (plan.schOps.length > 0) {
-  const boards = await eda.dmt_Board.getAllBoardsInfo();
-  if (!boards?.[0]?.schematic) {
-    for (const b of (boards || [])) {
-      try { await eda.dmt_Board.deleteBoard(b.name); } catch {}
-    }
-    await eda.dmt_Project.waitForReady(projectId, 30000);
-    await eda.dmt_Board.createBoard(sch.uuid, pcbUuid);
-    await eda.dmt_Project.waitForReady(projectId, 30000);
-  }
-}
-
 const pcbTab = await eda.dmt_EditorControl.openDocument(pcbUuid);
 if (!pcbTab || !(await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000))) {
   throw new Error('PCB document failed to open');
@@ -928,12 +939,13 @@ if (!pcbTab || !(await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000)
 await eda.dmt_EditorControl.activateDocument(pcbTab);
 
 const { groupId } = await eda.pcb_Document.beginCommandGroup('CircuitGuard_AutoFix');
-let needsReroute = false;
+if (!groupId) throw new Error('Could not start PCB command group');
+let committed = false;
+try {
 
 if (plan.schOps.length > 0) {
-  const imported = await eda.pcb_Document.importChanges(undefined, true);
+  const imported = await eda.pcb_Document.importChanges(sch.uuid, true);
   if (!imported) throw new Error('pcb_Document.importChanges returned false');
-  needsReroute = true;
 
   // Place newly added components cleanly inside board outline
   const existingSet = new Set(plan.existingPcbDesignators);
@@ -958,14 +970,15 @@ if (plan.pcbMoveOps.length > 0) {
   const allPcbComps = await eda.pcb_PrimitiveComponent.getAll();
   for (const mv of plan.pcbMoveOps) {
     const pc = allPcbComps.find((c) => c.getState_Designator() === mv.designator);
-    if (!pc) throw new Error('PCB component not found for move: ' + mv.designator);
+    if (!pc || pc.getState_PrimitiveLock() !== false || pc.getState_Layer() !== 1) {
+      throw new Error('Cannot safely move missing, locked or bottom-side part: ' + mv.designator);
+    }
     await eda.pcb_PrimitiveComponent.modify(pc.getState_PrimitiveId(), {
       x: mv.x,
       y: mv.y,
       rotation: mv.rotation,
       layer: 1,
     });
-    needsReroute = true;
   }
 }
 
@@ -976,21 +989,26 @@ if (plan.pcbRuleOps.length > 0) {
   const tplKey = trackTemplates.copperThickness1oz ? 'copperThickness1oz' : Object.keys(trackTemplates)[0];
   if (!tplKey) throw new Error('No base track rule template found in PCB_Drc config');
 
-  // Remove target nets from any existing net classes first
-  const existingClasses = (await eda.pcb_Drc.getAllNetClasses()) || [];
-  const targetNetSet = new Set(plan.pcbRuleOps.map((r) => r.net));
-  for (const clsName of existingClasses) {
-    for (const n of targetNetSet) {
-      try {
-        await eda.pcb_Drc.removeNetFromNetClass(clsName, n);
-      } catch {}
+  // Never reassign a net out of a user-defined class or overwrite a user rule.
+  const netRules = await eda.pcb_Drc.getNetRules();
+  if (!Array.isArray(netRules)) throw new Error('Cannot confirm net rules');
+  const targetEntries = (rules, net) => {
+    const matches = [];
+    for (const entry of rules) {
+      if (entry.type === 'net' && entry.name === net) matches.push([entry]);
+      if (entry.type !== 'netClass' || !entry.sub?.some(n => n.name === net)) continue;
+      if (entry.sub.length !== 1) throw new Error('Shared net class requires review: ' + entry.name);
+      matches.push([entry, entry.sub[0]]);
     }
-  }
+    if (matches.length !== 1) throw new Error('Missing or ambiguous rule assignment: ' + net);
+    return matches[0];
+  };
 
   for (const rOp of plan.pcbRuleOps) {
     const safeNet = rOp.net.replace(/[^A-Za-z0-9_]/g, '_');
     const ruleName = 'CG_PWR_' + safeNet + '_' + rOp.requiredWidthMil + 'MIL';
-    const className = 'CG_CLASS_' + safeNet;
+    if (Object.hasOwn(trackTemplates, ruleName)) throw new Error('Track rule already exists: ' + ruleName);
+    for (const entry of targetEntries(netRules, rOp.net)) entry.Track = ruleName;
     const widthMm = Number((rOp.requiredWidthMil * 0.0254).toFixed(4));
     const tpl = JSON.parse(JSON.stringify(trackTemplates[tplKey]));
     tpl.editName = ruleName;
@@ -1002,45 +1020,69 @@ if (plan.pcbRuleOps.length > 0) {
     }
     newCfg.Physics.Track[ruleName] = tpl;
     rOp.ruleName = ruleName;
-    rOp.className = className;
   }
 
   await eda.pcb_Drc.overwriteCurrentRuleConfiguration(newCfg);
-
-  for (const rOp of plan.pcbRuleOps) {
-    await eda.pcb_Drc.createNetClass(rOp.className, [rOp.net], { r: 255, g: 120, b: 0, alpha: 1 });
-  }
-
-  const netRules = await eda.pcb_Drc.getNetRules();
-  for (const rOp of plan.pcbRuleOps) {
-    for (const entry of netRules) {
-      if (entry.type === 'netClass' && entry.name === rOp.className) {
-        entry.Track = rOp.ruleName;
-        if (Array.isArray(entry.sub)) {
-          for (const s of entry.sub) s.Track = rOp.ruleName;
-        }
-      }
+  await eda.pcb_Drc.overwriteNetRules(netRules);
+  const savedRules = await eda.pcb_Drc.getNetRules();
+  for (const op of plan.pcbRuleOps) {
+    if (targetEntries(savedRules, op.net).some(entry => entry.Track !== op.ruleName)) {
+      throw new Error('Track rule update not confirmed: ' + op.net);
     }
   }
-  await eda.pcb_Drc.overwriteNetRules(netRules);
-  needsReroute = true;
 }
 
 let routeStatus = null;
-if (needsReroute) {
+if (plan.routeNets.length) {
   const optComp = typeof EPCB_AutoRoutingOptimization !== 'undefined' ? EPCB_AutoRoutingOptimization.COMPLETION : 1;
-  const modeRemove = typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' ? EPCB_AutoRoutingExistingPrimitiveMode.REMOVE : 'remove';
-  const job = await eda.pcb_Document.startAutoRouting({
-    optimization: optComp,
-    existingPrimitiveMode: modeRemove,
-  });
-  for (let i = 0; i < 60; i++) {
-    await sleep(2000);
-    routeStatus = await eda.pcb_Document.getAutoJobStatus(job.jobId);
-    const st = String(routeStatus?.status || routeStatus?.state || '').toLowerCase();
-    if (st === 'completed' || st === 'done' || st === 'finished' || st === 'failed' || st === 'error' || st === 'cancelled' || routeStatus?.finished === true) {
-      break;
+  // REMOVE also tears up unrelated nets on 4.1.123, even with RoutingNets.
+  for (const net of plan.routeNets) {
+    for (const kind of ['Line', 'Via']) {
+      const api = eda['pcb_Primitive' + kind];
+      const items = kind === 'Line' ? await api.getAll(net, undefined, false) : await api.getAll(net, false);
+      if (!Array.isArray(items)) throw new Error('Failed to enumerate tracks: ' + net);
+      const ids = items.filter(p => p.getState_Net() === net && p.getState_PrimitiveLock() === false &&
+        (kind !== 'Line' || [1, 2].includes(p.getState_Layer()))).map(p => p.getState_PrimitiveId());
+      if (ids.length && !(await api.delete(ids))) throw new Error('Cannot clear ' + kind + ' on ' + net);
     }
+  }
+  const modeKeep = typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' ? EPCB_AutoRoutingExistingPrimitiveMode.KEEP : 'keep';
+  const job = await eda.pcb_Document.startAutoRouting({
+    RoutingNets: plan.routeNets,
+    optimization: optComp,
+    existingPrimitiveMode: modeKeep,
+  });
+  if (!job?.jobId) throw new Error('ROUTING_STOP_UNCONFIRMED: missing routing job ID');
+  try {
+    for (let i = 0; i < 60; i++) {
+      await sleep(2000);
+      routeStatus = await eda.pcb_Document.getAutoJobStatus(job.jobId);
+      if (routeStatus?.state === 'completed') break;
+      if (!routeStatus || ['failed','error','cancelled','canceled'].includes(routeStatus.state)) {
+        throw new Error('Routing failed: ' + JSON.stringify(routeStatus));
+      }
+    }
+    if (routeStatus?.state !== 'completed') throw new Error('Routing deadline exceeded');
+  } catch (err) {
+    if (!['failed','error','cancelled','canceled'].includes(routeStatus?.state)) {
+      try {
+        await eda.pcb_Document.cancelAutoJob(job.jobId);
+      } catch {
+        throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
+      }
+      for (let attempt = 0; attempt < 20; attempt++) {
+        let status;
+        try {
+          status = await eda.pcb_Document.getAutoJobStatus(job.jobId);
+        } catch {
+          throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
+        }
+        if (['completed','failed','error','cancelled','canceled'].includes(status?.state)) throw err;
+        await sleep(500);
+      }
+      throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
+    }
+    throw err;
   }
 
   // Ensure any power track rule width is also applied uniformly across segments
@@ -1048,66 +1090,57 @@ if (needsReroute) {
     for (const layer of [1, 2]) {
       const ids = (await eda.pcb_PrimitiveLine.getAllPrimitiveId(rOp.net, layer)) || [];
       for (const lid of ids) {
-        try {
-          const lineObj = await eda.pcb_PrimitiveLine.get(lid);
-          const curW = lineObj?.getState_LineWidth?.() ?? 0;
-          if (curW + 0.1 < rOp.requiredWidthMil) {
-            await eda.pcb_PrimitiveLine.modify(lid, { lineWidth: rOp.requiredWidthMil });
-          }
-        } catch {}
+        const line = await eda.pcb_PrimitiveLine.get(lid);
+        if (line.getState_Net() !== rOp.net || line.getState_PrimitiveLock() !== false) continue;
+        if (line.getState_LineWidth() + 0.1 < rOp.requiredWidthMil) {
+          await eda.pcb_PrimitiveLine.modify(lid, { lineWidth: rOp.requiredWidthMil });
+        }
       }
     }
   }
 }
 
-await eda.pcb_Document.commitCommandGroup(groupId);
-await eda.pcb_Document.save();
+if (!(await eda.pcb_Document.commitCommandGroup(groupId))) throw new Error('PCB command group commit failed');
+committed = true;
+if (!(await eda.pcb_Document.save())) throw new Error('PCB save failed');
 return { groupId, routeStatus };
+} catch (err) {
+  if (!committed && !String(err).includes('ROUTING_STOP_UNCONFIRMED')) {
+    await eda.pcb_Document.rollbackCommandGroup(groupId);
+  }
+  throw err;
+}
 `;
 
+    unsafeToRestore = !ownsSession;
     const mutRes = runner.invoke<{ groupId: string; routeStatus: unknown }>(
       sid,
       mutateCode,
       options.timeoutMs ?? 240_000,
     );
 
-    if (!mutRes.ok || !mutRes.value) {
-      const errMsg = `Mutation execution error: ${JSON.stringify(mutRes.error)}`;
-      closeOnce();
-      sleepSync(300);
-      restoreProjectSnapshot(snapshot, projectDir);
-      if (!ownsSession) {
-        refreshReusedSessionAfterRestore(runner, sid);
-      }
-      const digestAfter = computeProjectDigest(projectDir).rootSha256;
-      const postAudit = auditProject(projectDir, options.auditOptions);
-      emitProgress('rolled_back', `修改阶段异常，已字节级回滚至修复前快照 (${errMsg})`, {
-        digestBefore,
-        digestAfter,
-        byteIdenticalToInitial: digestAfter === digestBefore,
-      });
-      return {
-        status: 'ROLLBACK_SAFE',
-        projectDir,
-        durationMs: Math.round((performance.now() - startedAt) * 100) / 100,
-        digestBefore,
-        digestAfter,
-        byteIdenticalToInitial: digestAfter === digestBefore,
-        pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, postAudit.hsg).length,
-        appliedFixes: plannedFixes,
-        gates: null,
-        rollbackReason: errMsg,
-        sessionReused: !ownsSession,
-        reusedSessionId: ownsSession ? null : sid,
-        preAudit,
-        postAudit,
-      };
+    if (!mutRes.ok || !mutRes.value?.groupId) {
+      const reason = `Mutation execution error: ${JSON.stringify(mutRes.error)}`;
+      unsafeToRestore = !ownsSession && (mutRes.error?.code !== 'EXECUTION_ERROR' ||
+        /TIMEOUT|TIME.OUT|timed out|ROUTING_STOP_UNCONFIRMED/i.test(reason));
+      throw new Error(reason);
+    }
+    if (scope.routes.size && (mutRes.value.routeStatus as { state?: string })?.state !== 'completed') {
+      unsafeToRestore = !ownsSession;
+      throw new Error('Routing completion not confirmed');
     }
 
+    unsafeToRestore = false;
     // Allow brief filesystem flush before Gate 1 formatValidate reads disk files
     sleepSync(400);
     emitProgress('running_five_gates', '正在执行五重门禁验证 (formatValidate / SCH ERC / PCB DRC / Ratlines / HSG 网表)...');
 
+    const confirmBoard = () => {
+      if (JSON.stringify(getBoardTarget(resolveEprj3Project(projectDir))) !== JSON.stringify(target)) {
+        throw new Error('Board association changed during the repair');
+      }
+    };
+    confirmBoard();
     const { gates, postAudit } = runFiveGateVerification(
       runner,
       sid,
@@ -1115,10 +1148,43 @@ return { groupId, routeStatus };
       options.auditOptions,
     );
 
+    const issues = checkComponents(hsg, postAudit.hsg, scope);
+    const changedNets = geometryDifferences(initialGeometry, protectedGeometry(manifest.pcbs[0].filePath, scope.routes));
+    gates.netlistAndSemantic.routeNets = [...scope.routes].sort();
+    gates.netlistAndSemantic.unexpectedGeometry = changedNets;
+    gates.netlistAndSemantic.unexpectedChanges = issues;
+    if (issues.length || changedNets.length) {
+      gates.netlistAndSemantic.passed = false;
+      gates.allPassed = false;
+    }
+    const capFailures: string[] = [];
+    for (const finding of fixableFindings) {
+      const act = finding.remediation.suggestedAction;
+      if (act?.action !== 'replace_higher_voltage_cap') continue;
+      const before = preAudit.enrichedComponents.find((c) => c.designator === act.designator);
+      const after = postAudit.enrichedComponents.find((c) => c.designator === act.designator);
+      if (!before || !verifyCapacitorReplacement(before, after, Number(act.minRecommendedRatedV))) {
+        capFailures.push(String(act.designator));
+      }
+    }
+    if (capFailures.length) {
+      gates.netlistAndSemantic.capacitorMismatches = capFailures;
+      gates.netlistAndSemantic.passed = false;
+      gates.allPassed = false;
+    }
+
     if (gates.allPassed) {
-      sleepSync(300);
+      const checked = computeProjectDigest(projectDir).fileDigests;
       closeOnce();
-      const digestAfter = computeProjectDigest(projectDir).rootSha256;
+      sleepSync(300);
+      confirmBoard();
+      const final = computeProjectDigest(projectDir);
+      for (const file of Object.keys(checked)) {
+        if (/[.](esch2|epcb2)$/i.test(file) && checked[file] !== final.fileDigests[file]) {
+          throw new Error('Source changed after verification: ' + file);
+        }
+      }
+      const digestAfter = final.rootSha256;
       emitProgress('completed', '五重门禁全部通过，已原子提交修图结果 (FIXED_VERIFIED)。', {
         digestBefore,
         digestAfter,
@@ -1141,15 +1207,13 @@ return { groupId, routeStatus };
       };
     }
 
-    // One or more verification gates failed: undo last committed group + close owned session + byte-exact restore
-    try {
+    // Only undo in a reused window. Owned headless sessions are closed before restoring.
+    if (!ownsSession) {
       runner.invoke(
         sid,
         `try { await eda.pcb_Document.undoLastCommandGroup(); } catch {} try { await eda.pcb_Document.save(); } catch {} return true;`,
         30_000,
       );
-    } catch {
-      // ignore if session already torn down
     }
     closeOnce();
     sleepSync(300);
@@ -1161,12 +1225,15 @@ return { groupId, routeStatus };
     const restoredAudit = auditProject(projectDir, options.auditOptions);
 
     const failedGates: string[] = [];
+    if (issues.length) failedGates.push('Gate5:' + issues.join(', '));
+    if (changedNets.length) failedGates.push('Gate5:geometry(' + changedNets.join(', ') + ')');
+    if (capFailures.length) failedGates.push('Gate5:capacitor(' + capFailures.join(', ') + ')');
     if (!gates.formatValidate.passed) failedGates.push('Gate1:formatValidate');
     if (!gates.schErc.passed) failedGates.push(`Gate2:schErc(${gates.schErc.errorCount} errors)`);
     if (!gates.pcbDrc.passed) failedGates.push('Gate3:pcbDrc');
     if (!gates.ratlines.passed) failedGates.push(`Gate4:ratlines(${gates.ratlines.unroutedCount} unrouted)`);
     if (!gates.netlistAndSemantic.passed) {
-      failedGates.push(`Gate5:semantic(critical=${gates.netlistAndSemantic.remainingCriticalCount}, selfDiff=${gates.netlistAndSemantic.netlistSelfDiffCount})`);
+      failedGates.push(`Gate5:semantic(critical=${gates.netlistAndSemantic.remainingCriticalCount}, crossDomainDiff=${gates.netlistAndSemantic.crossDomainDiffCount})`);
     }
     const rollbackReason = `Verification failed at [${failedGates.join(', ')}]; project restored byte-for-byte to pre-fix snapshot.`;
     emitProgress('rolled_back', rollbackReason, {
@@ -1184,7 +1251,7 @@ return { groupId, routeStatus };
       digestAfter,
       byteIdenticalToInitial: digestAfter === digestBefore,
       pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, restoredAudit.hsg).length,
-      appliedFixes: plannedFixes,
+      appliedFixes: [],
       gates,
       rollbackReason,
       sessionReused: !ownsSession,
@@ -1193,7 +1260,8 @@ return { groupId, routeStatus };
       postAudit: restoredAudit,
     };
   } catch (err: unknown) {
-    closeOnce();
+    try { closeOnce(); } catch { unsafeToRestore = true; }
+    if (unsafeToRestore || !fs.existsSync(projectDir)) return preserveBackup(String(err));
     sleepSync(300);
     if (fs.existsSync(projectDir)) {
       restoreProjectSnapshot(snapshot, projectDir);
@@ -1213,7 +1281,7 @@ return { groupId, routeStatus };
       digestAfter,
       byteIdenticalToInitial: digestAfter === digestBefore,
       pinNetDiffFromInitialCount: computeHsgPinNetDiff(preAudit.hsg, restoredAudit.hsg).length,
-      appliedFixes: plannedFixes,
+      appliedFixes: [],
       gates: null,
       rollbackReason: errMsg,
       sessionReused: !ownsSession,

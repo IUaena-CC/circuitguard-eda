@@ -244,7 +244,8 @@ let schOk = false;
 let schHighlighted = 0;
 let schPngBase64 = null;
 const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-if (pages && pages.length > 0) {
+if (pages?.length > 1) throw new Error('Ambiguous schematic page for highlighting');
+if (pages?.length === 1) {
   const schTab = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
   if (schTab) {
     await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
@@ -272,7 +273,8 @@ let pcbOk = false;
 let pcbHighlighted = 0;
 let pcbPngBase64 = null;
 const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-if (pcbs && pcbs.length > 0) {
+if (pcbs?.length > 1) throw new Error('Ambiguous PCB for highlighting');
+if (pcbs?.length === 1) {
   const pcbTab = await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
   if (pcbTab) {
     await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000);
@@ -481,7 +483,8 @@ let schOk = domain === 'pcb';
 let schHighlighted = 0;
 if (domain === 'both' || domain === 'sch') {
   const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-  if (pages && pages.length > 0) {
+  if (pages?.length > 1) throw new Error('Ambiguous schematic page for highlighting');
+if (pages?.length === 1) {
     const schTab = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
     if (schTab) {
       await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
@@ -501,7 +504,8 @@ let pcbOk = domain === 'sch';
 let pcbHighlighted = 0;
 if (domain === 'both' || domain === 'pcb') {
   const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-  if (pcbs && pcbs.length > 0) {
+  if (pcbs?.length > 1) throw new Error('Ambiguous PCB for highlighting');
+if (pcbs?.length === 1) {
     const pcbTab = await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
     if (pcbTab) {
       await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000);

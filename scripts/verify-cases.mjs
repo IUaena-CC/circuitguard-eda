@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { copyProjectToEmptyDir } from '../src/fixer/working-copy.ts';
+import { computeProjectDigest } from '../src/fixer/snapshot.ts';
+import { auditProject } from '../src/auditor/auditor.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,27 +11,25 @@ const repoRoot = path.resolve(import.meta.dirname, '..');
 const examplesRoot = path.join(repoRoot, 'examples');
 const cliBin = path.join(repoRoot, 'bin', 'circuitguard.mjs');
 
-function copyDirClean(src, dst) {
-  fs.rmSync(dst, { recursive: true, force: true });
-  fs.mkdirSync(dst, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const s = path.join(src, entry.name);
-    const d = path.join(dst, entry.name);
-    if (entry.isDirectory()) {
-      copyDirClean(s, d);
-    } else {
-      fs.copyFileSync(s, d);
-    }
-  }
-}
-
-function runCliJson(args) {
-  const stdout = execFileSync(process.execPath, [cliBin, ...args], {
+function runCliJson(args, expectedExit) {
+  const result = spawnSync(process.execPath, [cliBin, ...args], {
     cwd: repoRoot,
     encoding: 'utf8',
     maxBuffer: 50 * 1024 * 1024,
+    windowsHide: true,
   });
-  return JSON.parse(stdout);
+  if (result.error) throw result.error;
+  assert.equal(result.status, expectedExit, result.stderr || 'Unexpected CLI exit');
+  const report = JSON.parse(result.stdout);
+  if (report.status === 'FIXED_VERIFIED') {
+    const semantic = report.gates.netlistAndSemantic;
+    assert.equal(semantic.crossDomainDiffCount, 0);
+    assert.deepEqual(semantic.unexpectedGeometry, []);
+    assert.deepEqual(semantic.unexpectedChanges, []);
+    assert.equal(report.gates.pcbDrc.repourOk, true);
+    assert.equal(report.gates.ratlines.unroutedCount, 0);
+  }
+  return report;
 }
 
 const CASES = [
@@ -37,11 +38,43 @@ const CASES = [
     folder: '01_ldo_dcdc_overvoltage',
     mode: 'fix',
     extraArgs: ['--fix', '--json'],
+    expectedExit: 2,
     verify: (res) => {
-      assert.equal(res.status, 'FIXED_VERIFIED');
+      assert.equal(res.status, 'MANUAL_REVIEW_REQUIRED');
+      assert.equal(res.postCounts.critical, 2);
+      assert.deepEqual(res.appliedFixes, []);
+      assert.equal(res.gates, null);
+      assert.match(res.manualReviewReasons.join(' '), /C1.*100uF.*1206/);
+      return 'MANUAL_REVIEW_REQUIRED, 100uF retained, 2 critical, bytes unchanged';
+    },
+  },
+  {
+    id: 'Case-01B',
+    folder: '01b_feedback_only',
+    mode: 'fix',
+    extraArgs: ['--fix', '--json'],
+    verify: (res, tmpDir) => {
+      assert.equal(res.status, 'FIXED_VERIFIED', res.rollbackReason);
+      assert.deepEqual(res.gates.netlistAndSemantic.routeNets, []);
+      const after = auditProject(tmpDir);
+      assert.equal(after.hsg.componentsByDesignator.C1.lcscPart, 'C29823');
+      assert.ok(Math.abs(after.rails.VDD_MCU.voltageV - 3.3) <= 0.066);
+      assert.equal(res.pinNetDiffFromInitialCount, 0);
       assert.equal(res.gates?.allPassed, true);
       assert.equal(res.postCounts?.critical, 0);
       return `status=${res.status}, 5-Gates=${res.gates?.allPassed}, Critical: ${res.preCounts?.critical}->${res.postCounts?.critical}`;
+    },
+  },
+  {
+    id: 'Case-01C',
+    folder: '01c_symbol_mismatch',
+    mode: 'fix',
+    extraArgs: ['--fix', '--json'],
+    verify: (res) => {
+      assert.equal(res.status, 'ROLLBACK_SAFE');
+      assert.match(res.rollbackReason, /C1.*REPLACE_REJECTED/);
+      assert.equal(res.pinNetDiffFromInitialCount, 0);
+      return 'ROLLBACK_SAFE, editor rejected C1 symbol, bytes unchanged';
     },
   },
   {
@@ -50,7 +83,7 @@ const CASES = [
     mode: 'fix',
     extraArgs: ['--fix', '--json'],
     verify: (res) => {
-      assert.equal(res.status, 'FIXED_VERIFIED');
+      assert.equal(res.status, 'FIXED_VERIFIED', res.rollbackReason);
       assert.equal(res.gates?.allPassed, true);
       assert.equal(res.postCounts?.critical, 0);
       return `status=${res.status}, 5-Gates=${res.gates?.allPassed}, Critical: ${res.preCounts?.critical}->${res.postCounts?.critical}`;
@@ -62,7 +95,7 @@ const CASES = [
     mode: 'fix',
     extraArgs: ['--fix', '--json'],
     verify: (res) => {
-      assert.equal(res.status, 'FIXED_VERIFIED');
+      assert.equal(res.status, 'FIXED_VERIFIED', res.rollbackReason);
       assert.equal(res.gates?.allPassed, true);
       assert.equal(res.postCounts?.critical, 0);
       return `status=${res.status}, 5-Gates=${res.gates?.allPassed}, Critical: ${res.preCounts?.critical}->${res.postCounts?.critical}`;
@@ -88,6 +121,9 @@ const CASES = [
     extraArgs: ['--fix', '--min-pwr-width', '45', '--json'],
     verify: (res) => {
       assert.equal(res.status, 'ROLLBACK_SAFE');
+      assert.equal(res.gates?.allPassed, false, 'Expected gate evidence, not an execution error');
+      assert.ok(res.gates.pcbDrc?.violations.length > 0 || res.gates.ratlines?.unroutedCount > 0,
+        'Expected an actual DRC or ratline failure');
       assert.equal(res.byteIdenticalToInitial, true);
       assert.equal(res.pinNetDiffFromInitialCount, 0);
       return `status=${res.status}, byteIdentical=${res.byteIdenticalToInitial}, pinDiffs=${res.pinNetDiffFromInitialCount}`;
@@ -114,9 +150,13 @@ for (const c of CASES) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `cg-verify-${c.id}-`));
   const started = performance.now();
   try {
-    copyDirClean(srcDir, tmpDir);
-    const out = runCliJson(['run', tmpDir, ...c.extraArgs]);
-    const detail = c.verify(out);
+    copyProjectToEmptyDir(srcDir, tmpDir);
+    const before = computeProjectDigest(tmpDir);
+    const out = runCliJson(['run', tmpDir, ...c.extraArgs], c.expectedExit ?? 0);
+    if (out.status !== 'FIXED_VERIFIED') {
+      assert.deepEqual(computeProjectDigest(tmpDir), before);
+    }
+    const detail = c.verify(out, tmpDir);
     results.push({
       id: c.id,
       folder: c.folder,
@@ -146,6 +186,12 @@ for (const r of results) {
   );
 }
 console.log('');
+
+const reportDir = path.join(repoRoot, 'tmp');
+fs.mkdirSync(reportDir, { recursive: true });
+fs.writeFileSync(path.join(reportDir, 'verify-cases.json'), JSON.stringify({
+  timestamp: new Date().toISOString(), node: process.version, allPassed, results,
+}, null, 2) + '\n');
 
 if (!allPassed) {
   process.exitCode = 1;

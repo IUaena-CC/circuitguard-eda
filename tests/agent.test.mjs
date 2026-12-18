@@ -285,6 +285,17 @@ test('OpenAI-compatible & XML fallback agent loops run end-to-end without mutati
     assert.ok(res01.parsedVerdict.detectedCodes.includes('PWR_FB_OVER_VOLTAGE'));
     assert.ok(res01.parsedVerdict.detectedCodes.includes('CAP_DERATING_VIOLATION'));
 
+    const refused = await runCircuitGuardAgent({
+      projectPath: path.join(examplesDir, '01_ldo_dcdc_overvoltage'),
+      mode: 'fix',
+      provider: resolveProviderConfig({
+        provider: 'deepseek', baseUrl: `${baseRoot}/v1`, apiKey: 'mock-key',
+      }),
+    });
+    assert.equal(refused.toolCalls[0].output.status, 'MANUAL_REVIEW_REQUIRED');
+    assert.equal(refused.parsedVerdict.finalStatus, 'MANUAL_REVIEW_REQUIRED');
+    assert.equal(refused.parsedVerdict.byteIdentical, true);
+
     // Test CLI `agent` command in fix mode on Case-04 using temp copy (async so mock HTTP stays responsive)
     const tmpCopy = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-agent-c04-'));
     t.after(() => fs.rmSync(tmpCopy, { recursive: true, force: true }));
@@ -397,8 +408,10 @@ test('run_multi_model_bench.mjs executes against HTTP endpoint and renders matri
       repoRoot,
     );
 
-    const logFile = path.join(tmpBenchOut, 'logs', 'openai.json');
-    const matrixFile = path.join(tmpBenchOut, 'multi_model_matrix.md');
+    const subset = path.join(tmpBenchOut, 'subsets', 'Case-04_Case-05B');
+    assert.equal(fs.existsSync(path.join(tmpBenchOut, 'logs')), false);
+    const logFile = path.join(subset, 'logs', 'openai.json');
+    const matrixFile = path.join(subset, 'multi_model_matrix.md');
     assert.ok(fs.existsSync(logFile));
     assert.ok(fs.existsSync(matrixFile));
 
@@ -410,6 +423,7 @@ test('run_multi_model_bench.mjs executes against HTTP endpoint and renders matri
 
     const matrixMd = fs.readFileSync(matrixFile, 'utf8');
     assert.ok(matrixMd.includes('OpenAI'));
-    assert.ok(matrixMd.includes('**2/2**'));
+    assert.ok(matrixMd.includes('**2/2** (PARTIAL)'));
+    assert.ok(!matrixMd.includes('✅ VERIFIED'));
   });
 });

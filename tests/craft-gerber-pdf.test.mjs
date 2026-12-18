@@ -581,8 +581,8 @@ test('Regression: layerId=12 TH pads, rotated pad bounds, power-pour exemption, 
   assert.deepEqual(extractedTricky.layoutGuidelines.sourcePages, [2], 'Page citation must follow /Pages /Kids logical order');
 });
 
-test('Gate 3 rebuilds copper pours fault-tolerantly before DRC and progressive SKILL/references/installers stay intact', () => {
-  // 1. Throwing rebuildAllCopperRegions() must NOT fail Gate 3 when pcb_Drc.check returns true
+test('Gate 3 requires a confirmed copper rebuild before DRC and progressive SKILL/references/installers stay intact', () => {
+  // 1. Throwing rebuildAllCopperRegions() must fail Gate 3 when pcb_Drc.check returns true
   const case04 = path.join(REPO_ROOT, 'examples', '04_clean_reference_board');
   let repourCalls = 0;
   const mockRunnerThrowRepour = {
@@ -599,16 +599,15 @@ test('Gate 3 rebuilds copper pours fault-tolerantly before DRC and progressive S
           pcbPassed: true,
           pcbViolations: [],
           unroutedCount: 0,
-          netlistSelfDiffCount: 0,
         },
       };
     },
   };
   const res = runFiveGateVerification(mockRunnerThrowRepour, 'sid-mock', case04);
   assert.equal(repourCalls, 1);
-  assert.equal(res.gates.pcbDrc.passed, true);
+  assert.equal(res.gates.pcbDrc.passed, false);
   assert.equal(res.gates.pcbDrc.repourOk, false);
-  assert.equal(res.gates.allPassed, true);
+  assert.equal(res.gates.allPassed, false);
 
   // 2. Verify progressive SKILL.md, 5 references/*.md, and cross-platform install scripts
   const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'SKILL.md'), 'utf8');

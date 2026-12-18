@@ -790,6 +790,13 @@ function extractPcbTopologyFromDocs(
   pcbDoc: StreamDocument,
 ): PcbTopology {
   const footprintsByUuid = new Map<string, FootprintDef>();
+  const deviceFootprints = new Map<string, string>();
+  for (const doc of documents) {
+    if (doc.docType !== 'DEVICE' || !doc.uuid) continue;
+    const meta = doc.records.find((r) => r.header.type === 'META');
+    const attrs = meta?.payload?.attributes as Record<string, unknown> | undefined;
+    if (typeof attrs?.Footprint === 'string') deviceFootprints.set(doc.uuid, attrs.Footprint);
+  }
 
   for (const doc of documents) {
     if (doc.docType !== 'FOOTPRINT' || !doc.uuid) continue;
@@ -970,7 +977,9 @@ function extractPcbTopologyFromDocs(
     const xMil = Number(payload.x ?? 0);
     const yMil = Number(payload.y ?? 0);
     const angle = Number(payload.angle ?? 0);
-    const footprintUuid = childAttrs.Footprint ?? null;
+    const footprintUuid = childAttrs.Footprint ??
+      (typeof compAttrs.Footprint === 'string' ? compAttrs.Footprint : undefined) ??
+      deviceFootprints.get(childAttrs.Device ?? String(compAttrs.Device ?? '')) ?? null;
     const fpDef = footprintUuid ? footprintsByUuid.get(footprintUuid) : undefined;
     const mirrorBottom = layerId === 2;
 

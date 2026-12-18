@@ -6,13 +6,15 @@
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
 [![JLCEDA Extension](https://img.shields.io/badge/JLCEDA%20Pro%20Extension-v0.2.3%20.eext-0ea5e9)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
 [![Bilibili Demo](https://img.shields.io/badge/Bilibili-%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
-![LLM Matrix](https://img.shields.io/badge/LLM%20Matrix-11%20Vendors%20%C2%B7%2066%2F66%20PASS-brightgreen)
+[历史模型矩阵（8b3455d）](benchmarks/multi_model_matrix.md)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
-![Tests](https://img.shields.io/badge/Tests-45%2F45%20Offline%20%C2%B7%20PASS-success)
+[安全修订与真机回归记录](docs/LOCAL_SAFETY_VERIFICATION.md)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
 ![IC Specs](https://img.shields.io/badge/IC%20Library-68%20Verified%20Families-informational)
 ![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
 ![License](https://img.shields.io/badge/License-Apache--2.0-lightgrey)
+
+**当前修图边界**　默认在小窗副本中试修。只允许写入板、原理图、图页与 PCB 一一对应的单板工程。原始 Case-01 必须保留 100 µF 的 C1 并提示人工复核。旧发布包、视频和多模型日志反映当时版本。当前结果见[验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
 
 **`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
 常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
@@ -21,7 +23,7 @@
 - **真定位**：在原理图（`0.01inch`）与 PCB（`mil`）双画布上调用 `generateIndicatorMarkers` 原位红框标出缺陷器件与走线，并导出高清图审与 **零外链单文件交互式 HTML 报告（`--html`）**；
 - **真语义**：支持 **`0Ω`/低阻跳线、磁珠（`FB`）、电子保险丝（`Fuse/eFuse`）与 `P-MOS` 跨节点电源轨透传**，以及 **SPI/I2C 复用引脚消歧** 与 **Type-C DRP（如 `FUSB303`）识别**；
 - **真修图**：以 **保 `Unique ID` 原位替料**、精准正交补电阻连线及 **`PCB_Drc` 线宽规则写回 + 自动重连** 闭环修复；
-- **真兜底**：强制执行 **五重门禁**（`format validate` + `SCH ERC` + `PCB DRC` + `Ratlines` + `Netlist Diff`），遇冲突自动触发 **SHA-256 字节级无损回滚**。
+- **真兜底**：强制执行 **五重门禁**（`format validate` + `SCH ERC` + `PCB DRC` + `Ratlines` + `原理图引脚与 PCB 焊盘比对`），遇冲突自动触发 **SHA-256 字节级无损回滚**。
 
 ---
 
@@ -29,15 +31,17 @@
 
 > 以下对比图均由本机 `lceda-pro 4.1.123.e61f456f` 通过 [`scripts/generate-showcase-assets.mjs`](scripts/generate-showcase-assets.mjs) 实机渲染导出（可在 [GitHub Pages 在线展厅](https://iuaena-cc.github.io/circuitguard-eda/) 交互切换查看高清大图）。
 
-### 1. Case-01：电源树反馈过压（`4.81V` 击穿 `3.3V` MCU）+ `6.3V` 电容耐压倒挂
-- **自动修复**：原位保 `Unique ID` 调换 `SY8089` 分压电阻至 `3.30V ±2%`，将 `C1`（`6.3V`）原位替换为 `25V` 立创基础库电容，五重门禁全部清零。
+### 1. Case-01 反馈电压过高，输入电容耐压不足
 
-| Before：双画布红框定位（`2 Critical`） | After：事务修复后（`FIXED_VERIFIED · 0 Critical`） |
-| :---: | :---: |
-| ![Case-01 Before Schematic](docs/assets/case01_before_sch.png) | ![Case-01 After Schematic](docs/assets/case01_after_sch.png) |
+在原始样例中，C1 是 100 µF、6.3 V、1206，接在 12 V 网络上。当前候选库没有满足原容量、封装和耐压条件的器件，整笔修复返回 `MANUAL_REVIEW_REQUIRED`，CLI 退出码为 `2`。两个严重问题均保留，禁止将此板视为已修好。
+
+- Case-01B 是独立的反馈电阻测试。它的 C1 起始值为 4.7 µF，测试只调整分压电阻，要求所有走线和过孔维持原状。
+- Case-01C 检查电容容量与封装匹配、符号尺寸不同的情况。EDA 拒绝换料时必须恢复原文件。
+
+![原始 Case-01 的两个风险位置](docs/assets/case01_before_sch.png)
 
 ### 2. Case-02：Type-C 缺 CC 下拉 + I2C 缺上拉 + `1.5A VBUS` 仅 `6mil` 细线
-- **自动修复**：自动解除 Type-C `CC1/CC2` NC 标记并补全 `2×5.1kΩ` + `2×4.7kΩ` 立创基础库电阻连线，PCB 创建独立 `NetClass` 写回 `≥20.6mil` 线宽规则并触发局部重连（`0` 飞线、`0` DRC）。
+- **自动修复**：自动解除 Type-C `CC1/CC2` NC 标记并补全 `2×5.1kΩ` + `2×4.7kΩ` 立创基础库电阻连线，保留 VBUS 所属的单网络类并写回 `≥20.6mil` 线宽规则并触发局部重连（`0` 飞线、`0` DRC）。
 
 | Before：原理图与 PCB 缺陷定位（`3 Critical`） | After：补电阻连线 + 规则加粗重布（`FIXED_VERIFIED`） |
 | :---: | :---: |
@@ -133,23 +137,28 @@ curl -fsSL https://raw.githubusercontent.com/IUaena-CC/circuitguard-eda/main/scr
 
 ## 四、30 秒极速复现
 
-> **环境要求**：Node.js `>= 22.0.0`（零第三方运行时依赖）；如需跑画布高亮与自动修复真机闭环，需安装嘉立创 EDA 专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）。
+> **环境要求**：Node.js `22.18+（22.x）或 23.6+，推荐 24 LTS`（零第三方运行时依赖）；如需跑画布高亮与自动修复真机闭环，需安装嘉立创 EDA 专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）。
 
 ```bash
-# 1. 克隆并执行合规与环境自检（纯离线解析 + 6 套基准检验）
+# 1. 克隆并执行合规与环境自检（纯离线解析 + 8 套基准检验）
 git clone https://github.com/IUaena-CC/circuitguard-eda.git && cd circuitguard-eda
-npm install && npm run preflight
+npm ci && npm run typecheck && npm run preflight && npm run test:offline
+
+# 无需 EDA 或模型密钥。依次检查两个严重风险、零严重风险、未知器件提示
+node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --json
+node bin/circuitguard.mjs audit examples/04_clean_reference_board --json
+node bin/circuitguard.mjs audit examples/05b_unknown_part_offline --json
 
 # 2. 对 Case-01 执行跨手册语义审计 + 嘉立创双画布红框高亮 + 导出图文报告
 node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/r01
 
-# 3. 一键隔离复现 Case-01 ~ Case-05B 全部 6 套标准工程（自动修复 + 零误报 + 冲突字节级回滚）
+# 3. 一键隔离复现 Case-01 ~ Case-05B 全部 8 套标准工程（自动修复 + 零误报 + 冲突字节级回滚）
 npm run verify-cases
 ```
 
 ---
 
-## 五、多模型同版本横向实测战绩（`11` 家厂商 · `66/66 = 100% PASS`）
+## 五、旧版 8b3455d 多模型评测存档（`11` 家厂商 · `66/66 = 100% PASS`）
 
 严格遵守赛事同版本可比规则：全部 **11 家国内外主流大模型厂商** 均基于**同一核心源码版本（`8b3455d`）** 与**同一组 6 套标准测试工程（`examples/01..05b`）** 完成真机全流程闭环实测，实际覆盖 **`OpenAI-Compatible`**、**原生 `Anthropic Messages`**、**原生 `Google Gemini generateContent`（含 `thoughtSignature` 透传）** 三大协议，**全部 `66/66`（100%）通过**。
 
@@ -193,18 +202,20 @@ flowchart TD
     D --> E["双画布原位高亮 & 图文审计报告<br/>(generateIndicatorMarkers + PNG 截图 + JSON/MD)"]
     D --> F["Multi-Vendor Agent / 12-Tool MCP / CLI<br/>(OpenAI · Anthropic · Gemini 三协议适配)"]
     F --> G["原子事务改图与规则写回<br/>(SCH_Source* 保 ID 修复 + PCB_Drc NetClass + 重布线)"]
-    G --> H{"五重闭环门禁校验<br/>format validate + SCH ERC + PCB DRC + Ratlines + NetlistDiff"}
+    G --> H{"五重闭环门禁校验<br/>format validate + SCH ERC + PCB DRC + Ratlines + 引脚、焊盘和改动范围核对"}
     H -- "全部通过 (ERC=0, DRC=0, 飞线=0)" --> I["waitForPersistReady + save() -> FIXED_VERIFIED"]
     H -- "冲突或恶化" --> J["undoLastCommandGroup + SHA-256 快照恢复 -> ROLLBACK_SAFE"]
 ```
 
 ---
 
-## 八、6 套标准可运行测试工程与定量验收
+## 八、8 套标准可运行测试工程与定量验收
 
 | 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
 | --- | --- | --- | --- | --- |
-| **Case-01** | `examples/01_ldo_dcdc_overvoltage` | 正常闭环 | `SY8089` 输出过压（`4.81V`）+ `12V` 输入电容仅 `6.3V` | `PWR_FB_OVER_VOLTAGE` + `CAP_DERATING_VIOLATION` → 修至 `3.30V ±2%`、`25V` 基础库电容（保 `Unique ID`），五重门禁全过 |
+| **Case-01** | `examples/01_ldo_dcdc_overvoltage` | 人工复核 | 反馈过压及电容耐压不足 | `MANUAL_REVIEW_REQUIRED`，保留 100 µF、无写入 |
+| **Case-01B** | `examples/01b_feedback_only` | 反馈电阻 | 保持 C1 和所有布线 | 输出计算值为 3.30 V ±2%，五关通过 |
+| **Case-01C** | `examples/01c_symbol_mismatch` | 换料失败 | C1 符号外框不一致 | `REPLACE_REJECTED`，逐字节恢复 |
 | **Case-02** | `examples/02_typec_i2c_power_track` | 正常闭环 | Type-C CC 标 NC + I2C 缺上拉 + `1.5A VBUS` 走线 `6mil` | 自动解除 NC 并补 `2×5.1kΩ` + `2×4.7kΩ` 连通，写回 `≥20.6mil` NetClass 规则重布，五重门禁全过 |
 | **Case-03** | `examples/03_level_mismatch_decoupling` | 正常闭环 | `5V→3.3V` IO 直连 + PMOS 反接 + `C3` 去耦超距 `>25mm` | 插分压电阻、调换 `Q1` S/D 极性、搬移 `C3` 至 `≤4mm` 内并重连，五重门禁全过 |
 | **Case-04** | `examples/04_clean_reference_board` | 零误报基线 | 基于官方 `BREATH-555` 规范增强板（25 器件 / 19 网络） | 0 Critical、0 Warning；触发 `NO_CHANGES_NEEDED`，SHA-256 逐字节零修改 |
@@ -230,7 +241,7 @@ flowchart TD
 
 ## 九、三位一体集成（CLI + 12-Tool MCP + `SKILL.md`）
 
-> 实机多宿主验证已归档至 [`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)：**Claude Code `v2.1.312` (`claude-sonnet-4-6`)** 通过 `--mcp-config` 实际串联调用 `run_electrical_audit` → `apply_atomic_autofix` → `run_electrical_audit` 将 `Case-01` 从 `critical: 2`（`R1=33kΩ`）自主修复至 **`critical: 0`**（`R1=100kΩ`）；**Google Antigravity** 完成 11 厂商 `66/66 PASS` 验证；`stdio` 双帧（`JSONL` & `LSP Content-Length`）自动化测试全通过。
+> [旧版宿主集成记录](docs/HOST_INTEGRATION_REPORT.md)中的 Case-01 自动换料结果已被本次安全复核否决。当前测试将原板保留不动，并用独立 Case-01B 检查反馈电阻修复。
 
 在 **Claude Code、Google Antigravity、Trae、Codex、Cursor 或嘉立创专用 Agent** 中挂载标准 stdio MCP：
 
@@ -261,14 +272,16 @@ node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --html tmp/repo
 node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --highlight --export-report tmp/report01
 
 # M6-M7：自动修复 + 五重门禁校验 + 冲突字节级回滚
-node bin/circuitguard.mjs run examples/01_ldo_dcdc_overvoltage --fix --copy-to tmp/fixed01
+node bin/circuitguard.mjs fix examples/01_ldo_dcdc_overvoltage --dry-run
+node bin/circuitguard.mjs run examples/01b_feedback_only --fix --copy-to tmp/fixed01b
 node bin/circuitguard.mjs run examples/05a_conflict_rollback --fix --copy-to tmp/rb05a --min-pwr-width 45
 node bin/circuitguard.mjs run examples/05b_unknown_part_offline --audit
 
 # 大模型 Tool-Calling Agent 与横向评测
 node bin/circuitguard.mjs providers
-node bin/circuitguard.mjs agent examples/01_ldo_dcdc_overvoltage --provider deepseek --fix --copy-to tmp/agent01
+node bin/circuitguard.mjs agent examples/01b_feedback_only --provider deepseek --fix --copy-to tmp/agent01
 npm run bench:list
+# 可能产生 API 费用。默认写入 tmp/bench-current，保留原有历史日志
 npm run bench -- --providers all --cases all
 
 # PCB 几何工艺评分 + 原生 PDF 手册抽取 + Gerber 一致性闸门
@@ -281,7 +294,7 @@ node bin/circuitguard.mjs quote examples/02_typec_i2c_power_track --qty 5 --html
 npm run serve
 npm run build:ext
 
-# 全量类型检查、离线测试与实机验证
+# 全量测试需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
 npm run typecheck
 npm run verify:eprj3
 npm test
@@ -292,6 +305,10 @@ npm test
 ---
 
 ## 十、已知限制、防幻觉边界与嘉立创 CLI 实机避坑总结（如实告知）
+
+- 自动修图前核对清单、`.ecfg`、图页、PCB 源文件与实时文档 UUID。多板、多图页、目标不明或关联缺失时停止自动写入。离线解析的多板汇总不能用来判定每块板都合格。
+- 布线限于预先确定的网络。仅换料时不启动布线器。按网络限制仍可能改变目标网络上的原有路径，包括电源和地线。对阻抗、等长、回流、隔离等有约束的设计，使用副本并人工复核。
+- `--copy-to` 需要独立的新目录或空目录。CLI 直接修复现有工程前请先保存并关闭该工程。小窗默认读取已保存的文件。
 
 1. **防幻觉与能力边界（不做什么）**：
    - 本项目定位为 **审查与局部事务修复 Copilot**，**不从零“许愿画整板”**，亦不替代 SPICE 瞬态波形仿真或高速 SI/PI 全波电磁场仿真；
@@ -317,12 +334,12 @@ circuitguard-eda/
 │   ├── assets/                     # Case-01~03 真机对比 PNG (12 张) + 悬浮小窗实拍 (3 张) + 开源板 SVG
 │   ├── reports/                    # 单文件交互式 HTML 体检报告示例 (usbhub_audit.html)
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
-│   ├── ACCEPTANCE.md               # 量化目标验收表与 6 个标准测试案例
+│   ├── ACCEPTANCE.md               # 量化目标验收表与 8 个标准测试案例
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
 │   ├── HOST_INTEGRATION_REPORT.md  # A1 多宿主集成实测报告 (Claude Code + Antigravity + MCP)
 │   ├── DEMO_VIDEO_SCRIPT.md        # 02:18 比赛演示视频分镜脚本与投递简介（已发布 B站 BV1NwCbz2EjN）
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告
-├── examples/                       # 6 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
+├── examples/                       # 8 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/
 │   ├── bridge/                     # lceda-pro CLI 检测、会话隔离与 --code-file - 管道执行器
 │   ├── parser/                     # .eprj3/.epro2(ZIP+.epru) 墓碑流解析与 100% 离线 HSG 重建

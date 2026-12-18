@@ -1,7 +1,7 @@
 import type { AuditOptions, AuditResult, AuditRuleCode } from '../auditor/types.ts';
 import type { LcedaRunner } from '../bridge/lceda-runner.ts';
 
-export type AutoFixStatus = 'NO_CHANGES_NEEDED' | 'FIXED_VERIFIED' | 'ROLLBACK_SAFE';
+export type AutoFixStatus = 'MANUAL_REVIEW_REQUIRED' | 'NO_CHANGES_NEEDED' | 'FIXED_VERIFIED' | 'ROLLBACK_SAFE';
 
 export interface AppliedFixRecord {
   findingId: string;
@@ -34,11 +34,17 @@ export interface FiveGateReport {
   };
   netlistAndSemantic: {
     passed: boolean;
-    netlistSelfDiffCount: number;
+    crossDomainDiffCount: number;
+    uncoveredPins: string[];
+    netNameConflicts: number;
     missingInPcb: string[];
     extraInPcb: string[];
     padNetMismatches: number;
     remainingCriticalCount: number;
+    capacitorMismatches?: string[];
+    routeNets?: string[];
+    unexpectedGeometry?: string[];
+    unexpectedChanges?: string[];
   };
   allPassed: boolean;
 }
@@ -76,6 +82,7 @@ export interface AutoFixResult {
   appliedFixes: AppliedFixRecord[];
   gates: FiveGateReport | null;
   rollbackReason?: string;
+  manualReviewReasons?: string[];
   sessionReused?: boolean;
   reusedSessionId?: string | null;
   preAudit: AuditResult;

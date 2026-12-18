@@ -41,6 +41,7 @@ async function main() {
 
   const requiredDirs = [
     '01_ldo_dcdc_overvoltage',
+    '01b_feedback_only',
     '04_clean_reference_board',
     '05a_conflict_rollback',
     '05b_unknown_part_offline',
@@ -73,8 +74,8 @@ async function main() {
     const audit04 = auditProject(path.join(examplesRoot, '04_clean_reference_board'));
     console.log(`Case-04 counts: ${JSON.stringify(audit04.counts)} (0 Critical / 0 Warning false positives)`);
 
-    await waitEnter('Scene 2: Case-01 语义审计 + 双画布红框定位 + 保 Unique ID 自动修复');
-    banner('Scene 2 / 5: Case-01 (SY8089 4.81V 过压 + C1 6.3V 降额倒挂) -> 闭环修复');
+    await waitEnter('Scene 2: Case-01 人工复核 + Case-01B 反馈电阻自动修复');
+    banner('Scene 2 / 5: Case-01 (SY8089 4.81V 过压 + C1 6.3V 降额倒挂) -> 保留原件并提示复核');
     const c1Dir = path.join(tmpRoot, 'case01');
     fs.cpSync(path.join(examplesRoot, '01_ldo_dcdc_overvoltage'), c1Dir, { recursive: true });
     const pre01 = auditProject(c1Dir);
@@ -86,7 +87,13 @@ async function main() {
     });
     console.log(`Visual report saved -> ${vis01.markdownPath} (schMarkers=${vis01.schematicMarkersHighlighted}, pcbMarkers=${vis01.pcbMarkersHighlighted})`);
     const fix01 = await autoFixProject(c1Dir, { runner });
-    console.log(`Fix status=${fix01.status}, VDD_MCU=${fix01.postAudit.rails.VDD_MCU?.voltageV}V, criticalAfter=${fix01.postAudit.counts.critical}`);
+    assert.equal(fix01.status, 'MANUAL_REVIEW_REQUIRED');
+    console.log(fix01.status, fix01.manualReviewReasons);
+    const feedback = path.join(tmpRoot, 'case01b');
+    fs.cpSync(path.join(examplesRoot, '01b_feedback_only'), feedback, { recursive: true });
+    const verified = await autoFixProject(feedback, { runner });
+    assert.equal(verified.status, 'FIXED_VERIFIED', verified.rollbackReason);
+    console.log(`Case-01B ${verified.status}, VDD_MCU=${verified.postAudit.rails.VDD_MCU?.voltageV}V`);
 
     await waitEnter('Scene 3: Case-05A 强行 45mil 规则冲突 -> 五重门禁拦截与 SHA-256 字节级回滚');
     banner('Scene 3 / 5: Case-05A (冲突自动回滚护栏 ROLLBACK_SAFE)');

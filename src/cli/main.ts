@@ -164,8 +164,8 @@ function getHelpText(): string {
   --search <keyword>                 quote 时按关键字检索嘉立创 SMT 可贴元器件库存/型号
   --highlight                        在 JLCEDA Pro 原理图与 PCB 画布上原位高亮缺陷
   --export-report [outDir]           导出双画布高亮 PNG + audit_report.md + audit_report.html + audit_report.json
-  --copy-to <dir>                    先复制到目标目录再执行修改，保持原工程零污染
-  --apply / --dry-run                fix 命令执行模式（默认 dry-run 安全预览）
+  --copy-to <dir>                    使用独立的新目录或空目录。目标非空、路径重叠或缺少参数时拒绝写入
+  --apply / --dry-run                fix 默认预览。fix / run / agent 的 --dry-run 仅在本地生成计划
   --min-pwr-width <mil>              覆盖 IPC-2221 电源线宽最小要求 (mil)
   --max-decouple-mm <mm>             覆盖去耦电容最大间距阈值 (mm，默认 10)
   --online                           enrich 时通过无头 CLI 调用 LIB_Device.getByLcscIds 在线补全
@@ -360,13 +360,16 @@ async function runFixWorkflow(
     writeOut(plan, asJson, () => {
       const p = plan as {
         statusPreview: string;
+        manualReviewReasons: string[];
         counts: { critical: number; warning: number; info: number };
         plannedActions: Array<{ id: string; code: string; summary: string }>;
       };
       const lines = [
         `[CircuitGuard Fix Dry-Run] preview=${p.statusPreview} (Critical=${p.counts.critical}, Warning=${p.counts.warning})`,
         ...p.plannedActions.map((a) => `  - ${a.id} ${a.code}: ${a.summary}`),
-        `Add --apply to execute transactional fix + 5-gate verification.`,
+        ...(p.statusPreview === 'MANUAL_REVIEW_REQUIRED'
+          ? p.manualReviewReasons
+          : p.plannedActions.length ? ['Add --apply to execute transactional fix + 5-gate verification.'] : []),
       ];
       return lines.join('\n');
     });
@@ -380,7 +383,8 @@ async function runFixWorkflow(
     minPowerTrackWidthMil,
     maxDecouplingDistanceMm,
   })) as {
-    status: 'NO_CHANGES_NEEDED' | 'FIXED_VERIFIED' | 'ROLLBACK_SAFE';
+    status: 'MANUAL_REVIEW_REQUIRED' | 'NO_CHANGES_NEEDED' | 'FIXED_VERIFIED' | 'ROLLBACK_SAFE';
+    manualReviewReasons: string[];
     projectDir: string;
     durationMs: number;
     digestBefore: string;
@@ -425,6 +429,7 @@ async function runFixWorkflow(
       `Pre counts:  Critical=${result.preCounts.critical}, Warning=${result.preCounts.warning}`,
       `Post counts: Critical=${result.postCounts.critical}, Warning=${result.postCounts.warning}`,
       `Byte-identical to initial: ${result.byteIdenticalToInitial} | Pin-net diffs: ${result.pinNetDiffFromInitialCount}`,
+      ...result.manualReviewReasons,
       ...result.appliedFixes.map((f) => `  * ${f.code}: ${f.summary}`),
     ];
     if (result.gates) {
@@ -436,7 +441,7 @@ async function runFixWorkflow(
     return lines.join('\n');
   });
 
-  return 0;
+  return result.status === 'MANUAL_REVIEW_REQUIRED' ? 2 : 0;
 }
 
 /**
@@ -462,6 +467,21 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   try {
+    if (['fix', 'run', 'agent'].includes(command)) {
+      if (flags['copy-to'] !== undefined &&
+          (typeof flags['copy-to'] !== 'string' || !flags['copy-to'].trim())) {
+        throw new Error('--copy-to requires a new or empty directory');
+      }
+      for (const key of ['apply', 'fix', 'audit', 'dry-run']) {
+        if (typeof flags[key] === 'string') {
+          if (!['true', 'false'].includes(flags[key])) throw new Error('Invalid boolean --' + key);
+          flags[key] = flags[key] === 'true';
+        }
+      }
+      if (positionals.length > 1) throw new Error('Expected one project path. Use --flag=false for booleans.');
+      if (flags['dry-run']) return await runFixWorkflow(requireTarget(positionals, command), false, flags);
+      if (command === 'fix' && flags.audit) throw new Error('Use the audit command for read-only checks.');
+    }
     switch (command) {
       case 'doctor': {
         const tool = getToolByName('check_eda_environment')!;

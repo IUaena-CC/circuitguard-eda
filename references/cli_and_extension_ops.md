@@ -27,7 +27,7 @@ node bin/circuitguard.mjs serve
 ```
 
 ## 2. 嘉立创 EDA 专业版实机避坑要点
-1. **五重门禁覆铜重建**：Gate 3 执行 `pcb_Drc.check` 前自动容错调用 `eda.pcb_PrimitivePour.rebuildAllCopperRegions()`，确保重布线或改规则后的铜皮间距同步受检。
+1. **五重门禁覆铜重建**：Gate 3 执行 `pcb_Drc.check` 前必须成功调用 `eda.pcb_PrimitivePour.rebuildAllCopperRegions()`，确保重布线或改规则后的铜皮间距同步受检。
 2. **格式差异**：`lceda-pro open --path` 支持 `.eprj` / `.eprj2` / `.eprj3` / `.elib`（不含 `.epro2`）；CircuitGuard 离线解析与 `audit` / `gerber-check` 同时支持 `.eprj3` 与 `.epro2`。
 3. **小窗联动安全**：开启 GUI 会话复用时，`autoFixProject` 先执行 `sch_Document.save()` / `pcb_Document.save()` + `waitForPersistReady` 将编辑器未保存更改落盘，再创建 SHA-256 快照并执行修图与门禁，绝不关闭用户窗口。
 4. **Windows PowerShell 捕获**：所有 CLI 输出已由 `LcedaRunner` 内置 `--code-file -` 管道和 UTF-8 解码规避 32KB 截断及中文路径问题。

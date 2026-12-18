@@ -1,3 +1,6 @@
+import { isVerifiedRun } from '../benchmarks/evidence.mjs';
+import { getBoardTarget } from '../src/fixer/board-target.ts';
+import { resolveEprj3Project } from '../src/parser/index.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -52,7 +55,7 @@ try {
   const tag2 = '#嘉立创EDA CLI API AI硬件开发工具生态热身赛';
   assert.ok(readme.includes(tag1) && readme.includes(tag2), 'Missing hashtags in README.md');
   assert.ok(proposal.includes(tag1) && proposal.includes(tag2), 'Missing hashtags in docs/PROPOSAL.md');
-  record('Competition hashtags', true, 'Both official hashtags verified in README.md & PROPOSAL.md');
+  record('Competition hashtags', true, 'Official topic and project tag verified in README.md & PROPOSAL.md');
 } catch (err) {
   record('Competition hashtags', false, err instanceof Error ? err.message : String(err));
 }
@@ -92,6 +95,8 @@ try {
 try {
   const expectedFolders = [
     '01_ldo_dcdc_overvoltage',
+    '01b_feedback_only',
+    '01c_symbol_mismatch',
     '02_typec_i2c_power_track',
     '03_level_mismatch_decoupling',
     '04_clean_reference_board',
@@ -99,10 +104,11 @@ try {
     '05b_unknown_part_offline',
   ];
   for (const dir of expectedFolders) {
+    getBoardTarget(resolveEprj3Project(path.join(repoRoot, 'examples', dir)));
     const hsg = buildHardwareSemanticGraph(path.join(repoRoot, 'examples', dir));
     assert.ok(hsg.summary.componentCount > 0, `${dir} parsed 0 components`);
   }
-  record('Benchmark .eprj3 fixtures', true, `${expectedFolders.length}/6 projects parsed cleanly`);
+  record('Benchmark .eprj3 fixtures', true, `${expectedFolders.length} projects parsed cleanly`);
 } catch (err) {
   record('Benchmark .eprj3 fixtures', false, err instanceof Error ? err.message : String(err));
 }
@@ -128,20 +134,22 @@ try {
   const passedVendors = new Set();
   for (const file of logs) {
     const rec = JSON.parse(fs.readFileSync(path.join(logsDir, file), 'utf8'));
+    const archiveIds = ['Case-01', 'Case-02', 'Case-03', 'Case-04', 'Case-05A', 'Case-05B'];
     if (rec.allPassed) {
+      assert.ok(isVerifiedRun(rec, archiveIds) && rec.gitCommit === '8b3455d', 'Invalid historical evidence: ' + file);
       passedVendors.add(rec.vendorName || rec.providerId);
       if (rec.gitCommit) commits.add(rec.gitCommit);
     }
   }
   verifiedVendorCount = passedVendors.size;
-  assert.ok(commits.size <= 1, `Multi-vendor logs span multiple commits: ${Array.from(commits).join(', ')}`);
+  assert.ok(verifiedVendorCount > 0 && commits.size === 1, `Multi-vendor logs span multiple commits: ${Array.from(commits).join(', ')}`);
   record(
-    'Multi-vendor log consistency',
+    'Historical logs (not current validation)',
     true,
     `${verifiedVendorCount} verified vendor(s) (${Array.from(passedVendors).join(', ') || 'none'}); commit=${Array.from(commits)[0] || 'N/A'}`,
   );
 } catch (err) {
-  record('Multi-vendor log consistency', false, err instanceof Error ? err.message : String(err));
+  record('Historical logs (not current validation)', false, err instanceof Error ? err.message : String(err));
 }
 
 console.log('\n| Check | Status | Details |');

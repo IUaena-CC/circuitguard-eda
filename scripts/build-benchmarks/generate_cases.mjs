@@ -2,29 +2,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { LcedaRunner } from '../../src/bridge/lceda-runner.ts';
+import { copyProjectToEmptyDir } from '../../src/fixer/working-copy.ts';
 import { resolveEprj3Project } from '../../src/parser/index.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
-const examplesRoot = path.join(repoRoot, 'examples');
+const outputParent = path.join(repoRoot, 'tmp');
+fs.mkdirSync(outputParent, { recursive: true });
+const examplesRoot = fs.mkdtempSync(path.join(outputParent, 'generated-cases-'));
 const lcedaProjectsRoot =
   process.env.LCEDA_PROJECTS_DIR ?? path.join(os.homedir(), 'Documents', 'LCEDA-Pro', 'projects');
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
-}
-
-function copyDirClean(src, dst) {
-  fs.rmSync(dst, { recursive: true, force: true });
-  fs.mkdirSync(dst, { recursive: true });
-  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    const s = path.join(src, entry.name);
-    const d = path.join(dst, entry.name);
-    if (entry.isDirectory()) {
-      copyDirClean(s, d);
-    } else {
-      fs.copyFileSync(s, d);
-    }
-  }
 }
 
 /**
@@ -71,23 +60,6 @@ return {
   throw new Error('resolveDevices failed after 5 attempts');
 }
 
-async function cleanupStaleTmpProjects(runner, sid) {
-  const code = `
-const uuids = await eda.dmt_Project.getAllProjectsUuid();
-const deleted = [];
-for (const u of (uuids || [])) {
-  const info = await eda.dmt_Project.getProjectInfo(u).catch(() => null);
-  const name = info?.name || info?.friendlyName || '';
-  if (/CG_BENCH_TMP|cg-tmp-|Case0[1235]|ConflictRollback|UnknownPartOffline|Overvoltage-Derating|TypeC-I2C|LevelMismatch/i.test(name)) {
-    try { await eda.dmt_Project.deleteProject(u); } catch {}
-    deleted.push({ uuid: u, name });
-  }
-}
-return deleted;
-`;
-  runner.invoke(sid, code, 60_000);
-}
-
 /**
  * Create a project, draw schematic, import PCB, place parts, route, and save.
  */
@@ -96,7 +68,7 @@ async function buildSingleBenchmarkCase(runner, sid, spec) {
   const tmpSlug = `cg-tmp-${spec.slug}-${uniqueTag}`;
   const tmpTitle = `${spec.title}-${uniqueTag}`;
   const tmpDir = path.join(lcedaProjectsRoot, tmpSlug);
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  if (fs.existsSync(tmpDir)) throw new Error('Temporary project already exists: ' + tmpDir);
 
   const remoteCode = `
 const spec = ${JSON.stringify({ ...spec, tmpName: tmpSlug, tmpTitle })};
@@ -107,51 +79,24 @@ const opened = await eda.dmt_Project.openProject(projectUuid);
 if (!opened) throw new Error('openProject failed for ' + projectUuid);
 await eda.dmt_Project.waitForReady(projectUuid, 60000);
 
+if ((await eda.dmt_Project.getCurrentProjectInfo())?.uuid !== projectUuid) throw new Error('Wrong active project');
 let boards = await eda.dmt_Board.getAllBoardsInfo();
 if (!boards || boards.length === 0) {
   await eda.dmt_Board.createBoard();
   await eda.dmt_Project.waitForReady(projectUuid, 60000);
   boards = await eda.dmt_Board.getAllBoardsInfo();
 }
-if (boards && boards.length > 1) {
-  for (let bi = 1; bi < boards.length; bi++) {
-    await eda.dmt_Board.deleteBoard(boards[bi].name).catch(() => {});
-  }
-  await eda.dmt_Project.waitForReady(projectUuid, 60000);
-}
-
-let schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
-if (schematics && schematics.length > 1) {
-  for (const s of schematics) {
-    if (!s.parentBoardName) {
-      await eda.dmt_Schematic.deleteSchematic(s.uuid).catch(() => {});
-    }
-  }
-  await eda.dmt_Project.waitForReady(projectUuid, 60000);
-  schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
-}
-while (schematics && schematics.length > 1) {
-  await eda.dmt_Schematic.deleteSchematic(schematics[schematics.length - 1].uuid).catch(() => {});
-  await eda.dmt_Project.waitForReady(projectUuid, 60000);
-  schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
-}
-
-let pcbsInit = await eda.dmt_Pcb.getAllPcbsInfo();
-if (pcbsInit && pcbsInit.length > 1) {
-  for (const p of pcbsInit) {
-    if (!p.parentBoardName) {
-      await eda.dmt_Pcb.deletePcb(p.uuid).catch(() => {});
-    }
-  }
-  await eda.dmt_Project.waitForReady(projectUuid, 60000);
-}
-
+const schematics = await eda.dmt_Schematic.getAllSchematicsInfo();
+const pcbsInit = await eda.dmt_Pcb.getAllPcbsInfo();
+if (boards?.length !== 1 || schematics?.length !== 1 || schematics[0].page?.length !== 1 ||
+    pcbsInit?.length !== 1 || boards[0].schematic?.uuid !== schematics[0].uuid ||
+    boards[0].pcb?.uuid !== pcbsInit[0].uuid) throw new Error('Ambiguous new project, no documents will be deleted');
 const sch = schematics[0];
 const page = sch.page[0];
 const identity = { projectId: projectUuid, schematicName: sch.name, pageName: page.name };
 
 const schTab = await eda.dmt_EditorControl.openDocument(page.uuid);
-if (schTab) await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
+if (!schTab || !(await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000))) throw new Error('SCH not ready');
 
 const sideOffset = (side, len) => {
   switch (side) {
@@ -216,12 +161,13 @@ await eda.sch_Document.save();
 
 // PCB import & layout
 const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+if (pcbs?.length !== 1 || pcbs[0].uuid !== boards[0].pcb.uuid) throw new Error('PCB changed');
 const pcbUuid = pcbs[0].uuid;
 const pcbTab = await eda.dmt_EditorControl.openDocument(pcbUuid);
-await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000);
+if (!pcbTab || !(await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000))) throw new Error('PCB not ready');
 await eda.dmt_EditorControl.activateDocument(pcbTab);
 
-const imported = await eda.pcb_Document.importChanges(undefined, true);
+const imported = await eda.pcb_Document.importChanges(sch.uuid, true);
 if (!imported) throw new Error('importChanges returned false');
 
 // Outline on layer 11
@@ -292,21 +238,23 @@ if (spec.thinNetRule) {
 
 const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('rt-' + Math.random(), ms, r));
 const optComp = typeof EPCB_AutoRoutingOptimization !== 'undefined' ? EPCB_AutoRoutingOptimization.COMPLETION : 1;
-const modeRemove = typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' ? EPCB_AutoRoutingExistingPrimitiveMode.REMOVE : 'remove';
+const modeKeep = typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' ? EPCB_AutoRoutingExistingPrimitiveMode.KEEP : 'keep';
 
 const job = await eda.pcb_Document.startAutoRouting({
   optimization: optComp,
-  existingPrimitiveMode: modeRemove,
+  existingPrimitiveMode: modeKeep,
   engineConfig: spec.routeEngineConfig,
 });
 let rtStatus = null;
 for (let i = 0; i < 60; i++) {
   await sleep(2000);
   rtStatus = await eda.pcb_Document.getAutoJobStatus(job.jobId);
-  const st = String(rtStatus?.status || rtStatus?.state || '').toLowerCase();
-  if (st === 'completed' || st === 'done' || st === 'finished' || st === 'failed' || st === 'error' || st === 'cancelled' || rtStatus?.finished === true) {
-    break;
-  }
+  if (rtStatus?.state === 'completed') break;
+  if (['failed', 'error', 'cancelled', 'canceled'].includes(rtStatus?.state)) throw new Error('Routing failed');
+}
+if (rtStatus?.state !== 'completed') {
+  await eda.pcb_Document.cancelAutoJob(job.jobId);
+  throw new Error('Routing timed out, generation stopped');
 }
 
 // Enforce exact track width on specified net if autorouter fell back to global default
@@ -344,9 +292,9 @@ return {
   if (!fs.existsSync(actualSrc)) {
     const dirs = fs
       .readdirSync(lcedaProjectsRoot, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && (d.name.includes(spec.slug) || d.name.includes(uniqueTag)))
+      .filter((d) => d.isDirectory() && d.name.includes(uniqueTag) && d.name.includes(spec.slug))
       .map((d) => path.join(lcedaProjectsRoot, d.name));
-    if (dirs.length === 0) throw new Error(`Generated project directory missing for ${spec.slug}`);
+    if (dirs.length !== 1) throw new Error(`Generated project directory missing or ambiguous for ${spec.slug}`);
     actualSrc = dirs[0];
   }
 
@@ -354,7 +302,7 @@ return {
   await sleep(500);
 
   const dstDir = path.join(examplesRoot, spec.folderName);
-  copyDirClean(actualSrc, dstDir);
+  copyProjectToEmptyDir(actualSrc, dstDir);
 
   // Restore clean project display name in copied .eprj3 manifest
   const manifestFiles = fs.readdirSync(dstDir).filter((f) => f.toLowerCase().endsWith('.eprj3'));
@@ -379,14 +327,8 @@ return {
 
   fs.writeFileSync(path.join(dstDir, 'README.md'), spec.readme, 'utf8');
 
-  // Remove temporary project from JLCEDA Pro index & disk
-  runner.invoke(
-    sid,
-    `try { await eda.dmt_Project.deleteProject(${JSON.stringify(res.value.projectUuid)}); } catch {} return true;`,
-    30_000,
-  );
-  fs.rmSync(actualSrc, { recursive: true, force: true });
-
+  // Index cleanup is deliberately left to the owner. Never remove projects by name.
+  console.log('Generated EDA project retained at ' + actualSrc);
   return { folder: dstDir, ratlineTotal: res.value.ratlineTotal, drcPassed: res.value.drcPassed };
 }
 
@@ -460,7 +402,7 @@ async function main() {
   const sid = openRes.value.sessionId;
 
   try {
-    await cleanupStaleTmpProjects(runner, sid);
+    console.log('Generating independent copies under ' + examplesRoot);
     const devs = await resolveDevices(runner, sid);
     const d = (cid) => {
       const hit = devs.byLcsc[cid];

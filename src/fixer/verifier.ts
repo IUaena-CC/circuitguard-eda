@@ -1,3 +1,4 @@
+import { getBoardTarget, liveBoardGuard } from './board-target.ts';
 import path from 'node:path';
 import { auditProject } from '../auditor/auditor.ts';
 import type { AuditOptions, AuditResult } from '../auditor/types.ts';
@@ -70,7 +71,7 @@ function isSchErrorEntry(v: unknown): boolean {
 }
 
 /**
- * Execute all 5 verification gates across disk streams, live JLCEDA ERC/DRC/Ratlines/Netlist APIs,
+ * Execute all 5 verification gates across disk streams, live JLCEDA ERC/DRC/Ratlines APIs,
  * and post-fix offline semantic audit.
  */
 export function runFiveGateVerification(
@@ -81,38 +82,30 @@ export function runFiveGateVerification(
 ): { gates: FiveGateReport; postAudit: AuditResult } {
   const manifest = resolveEprj3Project(projectDir);
 
+  const target = getBoardTarget(manifest);
+
   // Gate 1: Format validation on every schematic & PCB stream
   const formatDetails: Array<{ file: string; ok: boolean; errors: number }> = [];
-  for (const page of manifest.schematicPages) {
-    const res = runner.formatValidate(page.filePath, { lenient: true });
-    const ok = Boolean(res.ok && res.value?.ok);
+  for (const filePath of [...manifest.schematicPages, ...manifest.pcbs].map((item) => item.filePath)) {
+    const res = runner.formatValidate(filePath, { lenient: true });
+    const ok = res.ok && res.value?.ok === true && res.value.summary?.error === 0;
     const errors = res.value?.summary?.error ?? (ok ? 0 : 1);
     formatDetails.push({
-      file: path.relative(projectDir, page.filePath).replace(/\\/g, '/'),
-      ok,
-      errors,
-    });
-  }
-  for (const pcb of manifest.pcbs) {
-    const res = runner.formatValidate(pcb.filePath, { lenient: true });
-    const ok = Boolean(res.ok && res.value?.ok);
-    const errors = res.value?.summary?.error ?? (ok ? 0 : 1);
-    formatDetails.push({
-      file: path.relative(projectDir, pcb.filePath).replace(/\\/g, '/'),
+      file: path.relative(projectDir, filePath).replace(/\\/g, '/'),
       ok,
       errors,
     });
   }
   const formatPassed = formatDetails.length > 0 && formatDetails.every((d) => d.ok);
 
-  // Gates 2, 3, 4 & Netlist API consistency check inside live JLCEDA Pro session
+  // Gates 2, 3, 4 inside live JLCEDA Pro session
   const remoteCode = `
 const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('vr-' + Math.random(), ms, r));
 let projInfo = null;
 for (let i = 0; i < 30; i++) {
   const cur = await eda.dmt_Project.getCurrentProjectInfo();
   if (cur && cur.uuid) {
-    await eda.dmt_Project.waitForReady(cur.uuid, 30000);
+    if (!(await eda.dmt_Project.waitForReady(cur.uuid, 30000))) throw new Error('Project not ready');
     projInfo = cur;
     break;
   }
@@ -122,19 +115,16 @@ if (!projInfo || !projInfo.uuid) {
   throw new Error('Timed out waiting for project to finish loading in verification session');
 }
 
-const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-if (!pages || pages.length === 0) throw new Error('No schematic pages found for ERC');
-const schTab = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
+${liveBoardGuard(target)}
+const schTab = await eda.dmt_EditorControl.openDocument(page.uuid);
 if (!schTab || !(await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000))) {
   throw new Error('Schematic failed to open for ERC');
 }
 await eda.dmt_EditorControl.activateDocument(schTab);
-await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
-const schItems = (await eda.sch_Drc.check(true, false, true)) || [];
+const synced = await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
+if (synced?.ok !== true) throw new Error('Schematic is not consistent');
+const schItems = await eda.sch_Drc.check(true, false, true);
 
-const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-if (!pcbs || pcbs.length === 0) throw new Error('No PCB documents found for DRC');
-const pcbUuid = pcbs[0].uuid;
 const pcbTab = await eda.dmt_EditorControl.openDocument(pcbUuid);
 if (!pcbTab || !(await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000))) {
   throw new Error('PCB failed to open for DRC');
@@ -144,31 +134,20 @@ await eda.dmt_EditorControl.activateDocument(pcbTab);
 let repourOk = true;
 let repourError = null;
 try {
-  if (eda.pcb_PrimitivePour && typeof eda.pcb_PrimitivePour.rebuildAllCopperRegions === 'function') {
-    await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
-  }
+  const pours = await eda.pcb_PrimitivePour.rebuildAllCopperRegions();
+  if (!Array.isArray(pours)) throw new Error('Missing repour result');
 } catch (err) {
   repourOk = false;
   repourError = String((err && err.message) || err);
 }
 
-const pcbPassed = Boolean(await eda.pcb_Drc.check(true, false, false));
-const pcbViolations = pcbPassed ? [] : ((await eda.pcb_Drc.check(true, false, true)) || []);
+const pcbPassed = await eda.pcb_Drc.check(true, false, false);
+const pcbViolations = pcbPassed ? [] : await eda.pcb_Drc.check(true, false, true);
 const ratlinesRes = await eda.pcb_Document.getRatlines({ limit: 200 });
-const unroutedCount = ratlinesRes?.total ?? ratlinesRes?.items?.length ?? 0;
-// SYS_Tool.netlistComparison validates live PCB netlist engine consistency;
-// true cross-domain SCH <-> PCB pin-to-pad net equivalence is checked below via postAudit.hsg.discrepancies.
-const netlistSelfDiff = (await eda.sys_Tool.netlistComparison(pcbUuid, pcbUuid)) || [];
-
-return {
-  schItems,
-  repourOk,
-  repourError,
-  pcbPassed,
-  pcbViolations,
-  unroutedCount,
-  netlistSelfDiffCount: netlistSelfDiff.length,
-};
+const unroutedCount = ratlinesRes?.total;
+if (!Array.isArray(ratlinesRes?.items) || ratlinesRes.items.length > unroutedCount ||
+    (!unroutedCount && ratlinesRes.hasMore)) throw new Error('Inconsistent ratline result');
+return { schItems, repourOk, repourError, pcbPassed, pcbViolations, unroutedCount };
 `;
 
   const invRes = runner.invoke<{
@@ -178,19 +157,39 @@ return {
     pcbPassed: boolean;
     pcbViolations: unknown[];
     unroutedCount: number;
-    netlistSelfDiffCount: number;
   }>(sessionId, remoteCode, 120_000);
 
   if (!invRes.ok || !invRes.value) {
     throw new Error(`Five-gate live verification failed: ${JSON.stringify(invRes.error)}`);
   }
 
+  const result = invRes.value;
+  if (!Array.isArray(result.schItems) || typeof result.pcbPassed !== 'boolean' ||
+      !Array.isArray(result.pcbViolations) || !Number.isSafeInteger(result.unroutedCount) ||
+      result.unroutedCount < 0 || (result.pcbPassed && result.pcbViolations.length)) {
+    throw new Error('Missing or inconsistent ERC, DRC or ratlines result');
+  }
   const schErrors = invRes.value.schItems.filter(isSchErrorEntry);
   const schWarningCount = Math.max(0, invRes.value.schItems.length - schErrors.length);
 
   // Gate 5: Re-audit disk files via HSG + electrical + physical rules
   const postAudit = auditProject(projectDir, auditOptions);
 
+  const d = postAudit.hsg.discrepancies;
+  // Match physical pads to schematic pins in both directions, including absent
+  // footprints. Duplicate pad numbers are allowed on the same electrical net.
+  const uncoveredPins: string[] = [];
+  for (const c of postAudit.hsg.components) {
+    if (!c.pcb || !c.schematic) continue;
+    const pins = new Set(c.schematic.pins.map((p) => p.pinNumber));
+    const pads = new Set(c.pcb.pads.map((p) => p.padNumber));
+    for (const n of pins) if (!pads.has(n)) uncoveredPins.push(c.designator + '.' + n);
+    for (const p of c.pcb.pads) {
+      if (p.net && !pins.has(p.padNumber)) uncoveredPins.push(c.designator + '.' + p.padNumber);
+    }
+  }
+  const crossDomainDiffCount = d.missingInPcb.length + d.extraInPcb.length +
+    d.padNetMismatches.length + d.netNameConflicts.length + uncoveredPins.length;
   const gates: FiveGateReport = {
     formatValidate: {
       passed: formatPassed,
@@ -203,9 +202,9 @@ return {
       errors: schErrors,
     },
     pcbDrc: {
-      passed: invRes.value.pcbPassed,
+      passed: result.pcbPassed && result.repourOk === true,
       violations: invRes.value.pcbViolations,
-      repourOk: invRes.value.repourOk ?? true,
+      repourOk: result.repourOk === true,
       repourError: invRes.value.repourError ?? null,
     },
     ratlines: {
@@ -213,13 +212,10 @@ return {
       unroutedCount: invRes.value.unroutedCount,
     },
     netlistAndSemantic: {
-      passed:
-        invRes.value.netlistSelfDiffCount === 0 &&
-        postAudit.hsg.discrepancies.missingInPcb.length === 0 &&
-        postAudit.hsg.discrepancies.extraInPcb.length === 0 &&
-        postAudit.hsg.discrepancies.padNetMismatches.length === 0 &&
-        postAudit.counts.critical === 0,
-      netlistSelfDiffCount: invRes.value.netlistSelfDiffCount,
+      passed: crossDomainDiffCount === 0 && postAudit.counts.critical === 0,
+      crossDomainDiffCount,
+      uncoveredPins,
+      netNameConflicts: d.netNameConflicts.length,
       missingInPcb: postAudit.hsg.discrepancies.missingInPcb,
       extraInPcb: postAudit.hsg.discrepancies.extraInPcb,
       padNetMismatches: postAudit.hsg.discrepancies.padNetMismatches.length,

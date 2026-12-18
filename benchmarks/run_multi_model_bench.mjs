@@ -1,8 +1,10 @@
+import { isVerifiedRun } from './evidence.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { computeProjectDigest } from '../src/fixer/snapshot.ts';
 import { auditProject } from '../src/auditor/auditor.ts';
 import {
   listProviderStatuses,
@@ -14,7 +16,7 @@ import {
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const examplesRoot = path.join(repoRoot, 'examples');
-const defaultOutDir = path.join(repoRoot, 'benchmarks');
+const defaultOutDir = path.join(repoRoot, 'tmp', 'bench-current');
 
 loadDotEnv(path.join(repoRoot, '.env'));
 
@@ -22,6 +24,20 @@ const BENCHMARK_CASES = [
   {
     id: 'Case-01',
     folder: '01_ldo_dcdc_overvoltage',
+    mode: 'fix',
+    verify: (agentRes, targetDir) => {
+      assert.equal(agentRes.ok, true, agentRes.error);
+      const outcome = agentRes.toolCalls.find(t =>
+        t.output?.status === 'MANUAL_REVIEW_REQUIRED' || t.output?.statusPreview === 'MANUAL_REVIEW_REQUIRED');
+      assert.ok(outcome, 'Unsafe capacitor replacement must be deferred');
+      assert.equal(auditProject(targetDir).counts.critical, 2);
+      assert.deepEqual(computeProjectDigest(targetDir), computeProjectDigest(path.join(examplesRoot, '01_ldo_dcdc_overvoltage')));
+      return 'MANUAL_REVIEW_REQUIRED (original 100uF retained)';
+    },
+  },
+  {
+    id: 'Case-01B',
+    folder: '01b_feedback_only',
     mode: 'fix',
     minPowerTrackWidthMil: undefined,
     verify: (agentRes, targetDir) => {
@@ -92,7 +108,11 @@ const BENCHMARK_CASES = [
       assert.equal(agentRes.ok, true, agentRes.error);
       const fixCalls = agentRes.toolCalls.filter((t) => t.toolName === 'apply_atomic_autofix');
       assert.ok(fixCalls.length >= 1, 'Expected agent to attempt apply_atomic_autofix');
-      assert.equal(fixCalls[fixCalls.length - 1].output?.status, 'ROLLBACK_SAFE');
+      const lastFix = fixCalls[fixCalls.length - 1].output;
+      assert.equal(lastFix?.status, 'ROLLBACK_SAFE');
+      assert.equal(lastFix.gates?.allPassed, false, 'Expected failed verification gates');
+      assert.ok(lastFix.gates.pcbDrc?.passed === false || lastFix.gates.ratlines?.unroutedCount > 0,
+        'Expected an actual DRC or ratline failure');
       assert.equal(agentRes.byteIdenticalToInitial, true);
       assert.equal(agentRes.pinNetDiffFromInitialCount, 0);
       return `ROLLBACK_SAFE (byteIdentical=true, turns=${agentRes.turnsUsed})`;
@@ -106,12 +126,16 @@ const BENCHMARK_CASES = [
     verify: (agentRes) => {
       assert.equal(agentRes.ok, true, agentRes.error);
       assert.equal(agentRes.byteIdenticalToInitial, true);
-      const sawUnknown = agentRes.parsedVerdict.detectedCodes.includes('PART_SPEC_UNKNOWN');
-      assert.ok(sawUnknown, 'Expected PART_SPEC_UNKNOWN in tool output or parsedVerdict');
+      const sawUnknown = agentRes.toolCalls.some((t) => t.toolName === 'run_electrical_audit' &&
+        !t.isError && t.output?.findings?.some((f) => f.code === 'PART_SPEC_UNKNOWN'));
+      assert.ok(sawUnknown, 'Expected PART_SPEC_UNKNOWN in actual audit output');
       return `AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)`;
     },
   },
 ];
+
+const expectedIds = BENCHMARK_CASES.map(c => c.id);
+const verified = rec => isVerifiedRun(rec, expectedIds);
 
 function parseArgs(argv) {
   const opts = {
@@ -138,15 +162,19 @@ function parseArgs(argv) {
     else if (a === '--api-key' && argv[i + 1]) opts.apiKey = argv[++i];
     else if (a === '--cases' && argv[i + 1]) opts.casesArg = argv[++i];
     else if (a === '--out-dir' && argv[i + 1]) opts.outDir = path.resolve(argv[++i]);
+    else throw new Error('Unknown benchmark option or missing value');
   }
   return opts;
 }
 
 function getGitSha() {
   try {
+    const inputs = ['src', 'bin', 'examples', 'benchmarks/run_multi_model_bench.mjs', 'benchmarks/evidence.mjs'];
+    if (execFileSync('git', ['status', '--porcelain', '--', ...inputs],
+      { cwd: repoRoot, encoding: 'utf8' }).trim()) return 'dirty';
     const codeSha = execFileSync(
       'git',
-      ['log', '-n', '1', '--pretty=format:%h', '--', 'src', 'bin', 'examples'],
+      ['log', '-n', '1', '--pretty=format:%h', '--', ...inputs],
       { cwd: repoRoot, encoding: 'utf8' },
     ).trim();
     if (codeSha) return codeSha;
@@ -167,7 +195,9 @@ export function renderMultiModelMatrix(outDir) {
       if (!file.endsWith('.json')) continue;
       try {
         const parsed = JSON.parse(fs.readFileSync(path.join(logsDir, file), 'utf8'));
-        logRecords.push({ file, ...parsed });
+        if (parsed && typeof parsed.vendorName === 'string' && Array.isArray(parsed.cases)) {
+          logRecords.push({ ...parsed, file });
+        }
       } catch {
         // skip unreadable log
       }
@@ -178,15 +208,15 @@ export function renderMultiModelMatrix(outDir) {
   const byVendor = new Map();
   for (const rec of logRecords) {
     const key = (rec.vendorName || rec.providerId || rec.file).trim();
-    if (!byVendor.has(key)) byVendor.set(key, rec);
+    if (!byVendor.has(key) || verified(rec)) byVendor.set(key, rec);
   }
 
-  const verifiedVendors = Array.from(byVendor.values()).filter((r) => r.allPassed);
+  const verifiedVendors = Array.from(byVendor.values()).filter(verified);
   const uniqueCommits = Array.from(
     new Set(verifiedVendors.map((r) => r.gitCommit).filter(Boolean)),
   );
   const versionConsistency =
-    uniqueCommits.length <= 1
+    uniqueCommits.length === 0 ? '尚无完整记录' : uniqueCommits.length === 1
       ? `✅ 一致（提交 \`${uniqueCommits[0] ?? getGitSha()}\`）`
       : `⚠️ 存在跨版本记录（${uniqueCommits.map((c) => `\`${c}\``).join(', ')}），封板前须统一重跑`;
 
@@ -195,7 +225,7 @@ export function renderMultiModelMatrix(outDir) {
     '',
     '> **统计规则**：严格遵守赛事规范，使用**同一代码版本**与**同一组标准测试工程（`examples/01..05b`）**验证不同大模型厂商；仅真实实测通过且保留完整日志的厂商计入通过数量，同一厂商仅计 1 次。',
     '',
-    `- **实测已通过厂商数**：**${verifiedVendors.length}** / 目标 **≥ 10 家**（当前代码内置 **${MODEL_VENDOR_PRESETS.length} 家**厂商协议适配）`,
+    `- **实测已通过厂商数**：**${uniqueCommits.length === 1 ? verifiedVendors.length : 0}** / 目标 **≥ 10 家**（当前代码内置 **${MODEL_VENDOR_PRESETS.length} 家**厂商协议适配）`,
     `- **同版本一致性核验**：${versionConsistency}`,
     `- **最近更新时间**：${new Date().toISOString()}`,
     '',
@@ -213,10 +243,10 @@ export function renderMultiModelMatrix(outDir) {
     lines.push('| --- | --- | --- | --- | --- | --- | --- |');
     let idx = 1;
     for (const rec of byVendor.values()) {
-      const passedCount = (rec.cases || []).filter((c) => c.passed).length;
+      const passedCount = (rec.cases || []).filter((c) => c?.passed === true).length;
       const totalCount = (rec.cases || []).length;
       lines.push(
-        `| ${idx++} | **${rec.vendorName}** | \`${rec.reportedModelVersion || rec.configuredModel}\` | \`${rec.protocol}\` (\`${rec.via}\`) | \`${rec.gitCommit}\` | **${passedCount}/${totalCount}** (${rec.allPassed ? 'PASS' : 'PARTIAL'}) | [\`logs/${rec.file}\`](./logs/${rec.file}) |`,
+        `| ${idx++} | **${rec.vendorName}** | \`${rec.reportedModelVersion || rec.configuredModel}\` | \`${rec.protocol}\` (\`${rec.via}\`) | \`${rec.gitCommit}\` | **${passedCount}/${totalCount}** (${verified(rec) ? 'PASS' : 'PARTIAL'}) | [\`logs/${rec.file}\`](./logs/${rec.file}) |`,
       );
     }
     lines.push('');
@@ -230,7 +260,7 @@ export function renderMultiModelMatrix(outDir) {
   for (const s of statuses) {
     const logged = byVendor.get(s.vendorName);
     const stateText = logged
-      ? logged.allPassed
+      ? verified(logged)
         ? `✅ VERIFIED (${logged.reportedModelVersion || logged.configuredModel})`
         : '⚠️ PARTIAL'
       : `⏳ ${s.status}`;
@@ -295,7 +325,7 @@ async function runBench() {
     for (const r of ready) targetProviders.push(r.id);
     if (targetProviders.length === 0) {
       console.log('No direct or gateway LLM API keys configured in environment / .env. Nothing executed.');
-      renderMultiModelMatrix(opts.outDir);
+      process.exitCode = 1;
       return;
     }
   } else if (opts.providersArg) {
@@ -306,6 +336,13 @@ async function runBench() {
     return;
   }
 
+  if (opts.casesArg !== 'all') {
+    const requested = opts.casesArg.split(',').map(id => id.trim().toLowerCase());
+    if (new Set(requested).size !== requested.length ||
+        requested.some(id => !expectedIds.some(expected => expected.toLowerCase() === id))) {
+      throw new Error('Unknown or duplicate case ID. Expected: ' + expectedIds.join(', '));
+    }
+  }
   const selectedCases =
     opts.casesArg === 'all'
       ? BENCHMARK_CASES
@@ -316,6 +353,10 @@ async function runBench() {
             .includes(c.id.toLowerCase()),
         );
 
+  if (selectedCases.length === 0) throw new Error('No matching benchmark cases');
+  if (selectedCases.length !== expectedIds.length) {
+    opts.outDir = path.join(opts.outDir, 'subsets', selectedCases.map(c => c.id).join('_'));
+  }
   const logsDir = path.join(opts.outDir, 'logs');
   fs.mkdirSync(logsDir, { recursive: true });
   const gitCommit = getGitSha();

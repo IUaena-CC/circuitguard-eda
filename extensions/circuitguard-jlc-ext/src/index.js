@@ -9,7 +9,7 @@ const DEFAULT_CONFIG = {
   sidecarUrl: 'http://127.0.0.1:18432',
   token: '',
   provider: '',
-  safeCopyMode: false,
+  safeCopyMode: true,
   autoSyncSelection: true,
 };
 
@@ -72,7 +72,7 @@ function readStoredConfig(api) {
     if (api.sys_Storage && typeof api.sys_Storage.getExtensionUserConfig === 'function') {
       const saved = api.sys_Storage.getExtensionUserConfig(CONFIG_STORAGE_KEY);
       if (saved && typeof saved === 'object') {
-        return { ...DEFAULT_CONFIG, ...saved };
+        return { ...DEFAULT_CONFIG, ...saved, safeCopyMode: saved.safeCopyMode !== false };
       }
     }
   } catch {
@@ -238,36 +238,6 @@ async function collectEditorContext(api) {
   };
 }
 
-async function saveActiveDocuments(api) {
-  let schSaved = false;
-  let pcbSaved = false;
-  try {
-    if (api.sch_Document && typeof api.sch_Document.save === 'function') {
-      await api.sch_Document.save();
-      schSaved = true;
-    }
-  } catch {
-    schSaved = false;
-  }
-  try {
-    if (api.pcb_Document && typeof api.pcb_Document.save === 'function') {
-      await api.pcb_Document.save();
-      pcbSaved = true;
-    }
-  } catch {
-    pcbSaved = false;
-  }
-  try {
-    const cur = await api.dmt_Project.getCurrentProjectInfo();
-    if (cur && cur.uuid && api.sch_SourceDocument && typeof api.sch_SourceDocument.waitForPersistReady === 'function') {
-      await api.sch_SourceDocument.waitForPersistReady({ projectId: cur.uuid, timeoutMs: 15000 });
-    }
-  } catch {
-    // ignore
-  }
-  return { schSaved, pcbSaved };
-}
-
 async function focusFindingOnCanvas(api, payload) {
   const domain = payload && payload.domain === 'pcb' ? 'pcb' : 'sch';
   const designators = Array.isArray(payload?.designators) ? payload.designators.filter(Boolean) : [];
@@ -276,7 +246,7 @@ async function focusFindingOnCanvas(api, payload) {
 
   if (domain === 'sch') {
     const pages = (await api.dmt_Schematic.getAllSchematicPagesInfo()) || [];
-    if (!pages.length) return { ok: false, error: '当前工程无原理图页' };
+    if (pages.length !== 1) return { ok: false, error: '自动定位需要唯一原理图页' };
     const tabId = await api.dmt_EditorControl.openDocument(pages[0].uuid);
     if (tabId) {
       try {
@@ -323,7 +293,7 @@ async function focusFindingOnCanvas(api, payload) {
   }
 
   const pcbs = (await api.dmt_Pcb.getAllPcbsInfo()) || [];
-  if (!pcbs.length) return { ok: false, error: '当前工程无 PCB 文档' };
+  if (pcbs.length !== 1) return { ok: false, error: '自动定位需要唯一 PCB 文档' };
   const tabId = await api.dmt_EditorControl.openDocument(pcbs[0].uuid);
   if (tabId) {
     try {
@@ -403,7 +373,7 @@ async function highlightAllFindings(api, payload) {
   const schShapes = dedupeMarkerShapes(findings, 'sch');
   try {
     const pages = (await api.dmt_Schematic.getAllSchematicPagesInfo()) || [];
-    if (pages.length > 0) {
+    if (pages.length === 1) {
       const tabId = await api.dmt_EditorControl.openDocument(pages[0].uuid);
       await api.dmt_EditorControl.removeIndicatorMarkers(tabId);
       if (schShapes.length > 0) {
@@ -418,7 +388,7 @@ async function highlightAllFindings(api, payload) {
   const pcbShapes = dedupeMarkerShapes(findings, 'pcb');
   try {
     const pcbs = (await api.dmt_Pcb.getAllPcbsInfo()) || [];
-    if (pcbs.length > 0) {
+    if (pcbs.length === 1) {
       const tabId = await api.dmt_EditorControl.openDocument(pcbs[0].uuid);
       await api.dmt_EditorControl.removeIndicatorMarkers(tabId);
       if (pcbShapes.length > 0) {
@@ -521,7 +491,6 @@ export function ensureInitialized() {
     return { ok: true };
   });
   api.sys_MessageBus.rpcService('cg:getEditorContext', () => collectEditorContext(api));
-  api.sys_MessageBus.rpcService('cg:saveActiveDocuments', () => saveActiveDocuments(api));
   api.sys_MessageBus.rpcService('cg:focusFinding', (payload) => focusFindingOnCanvas(api, payload));
   api.sys_MessageBus.rpcService('cg:highlightFindings', (payload) => highlightAllFindings(api, payload));
   api.sys_MessageBus.rpcService('cg:clearHighlights', () => clearAllHighlights(api));

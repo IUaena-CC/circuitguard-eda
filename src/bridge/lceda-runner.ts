@@ -181,7 +181,32 @@ export class LcedaRunner {
       args.push('--path', resolved.replace(/\\/g, '/'));
     }
     if (headless) args.push('--headless', 'true');
-    return this.execCli(args);
+    const opened = this.execCli<{ sessionId: string; renderId: number; path: string; headless: boolean }>(args);
+    const sid = opened.value?.sessionId;
+    if (!opened.ok || !sid || !headless || !projectPath) return opened;
+
+    // The renderer can reload during startup and discard an in-flight mutation.
+    // Probe from Node so only read-only calls can race that reload.
+    const deadline = Date.now() + 45_000;
+    let ready = false;
+    try {
+      while (Date.now() < deadline) {
+        const probe = this.invoke<boolean>(sid, `
+          const project = await eda.dmt_Project.getCurrentProjectInfo();
+          return Boolean(project?.uuid && await eda.dmt_Project.waitForReady(project.uuid, 3000));
+        `, 6000);
+        if (probe.ok && probe.value === true) {
+          ready = true;
+          return opened;
+        }
+        if (!probe.ok && !/TIMEOUT|NOT_READY/.test(probe.error?.code ?? '')) break;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400);
+      }
+      return { ok: false, error: { code: 'PROJECT_NOT_READY', message: 'Headless EDA project readiness was not confirmed' } };
+    } finally {
+      // Cleanup is handled by the caller after a successful handoff.
+      if (!ready) this.closeSession(sid, true);
+    }
   }
 
   closeSession(sessionId: string, destroy = false): CliEnvelope<{

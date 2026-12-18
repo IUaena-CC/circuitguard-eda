@@ -213,7 +213,11 @@ test('circuitguard-mcp JSONL stdio exposes all 12 tools and handles live tool ca
     });
     const planData = JSON.parse(planCall.result.content[0].text);
     assert.equal(planData.dryRun, true);
-    assert.equal(planData.plannedActions.length, 2);
+    assert.equal(planData.statusPreview, 'MANUAL_REVIEW_REQUIRED');
+    assert.equal(planData.wouldModifyFiles, false);
+    assert.equal(planData.plannedActions.length, 0);
+    assert.deepEqual(planData.manualOrInfoFindings.map((f) => f.code).sort(),
+      ['CAP_DERATING_VIOLATION', 'PWR_FB_OVER_VOLTAGE']);
 
     const diffCall = await rpc(6, 'tools/call', {
       name: 'diff_project_netlists',

@@ -1,3 +1,4 @@
+import { copyProjectToEmptyDir } from '../fixer/working-copy.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -140,20 +141,6 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
     throw new Error('Request body must be a JSON object');
   }
   return parsed as Record<string, unknown>;
-}
-
-function copyDirCleanSync(srcDir: string, dstDir: string): void {
-  fs.rmSync(dstDir, { recursive: true, force: true });
-  fs.mkdirSync(dstDir, { recursive: true });
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    const s = path.join(srcDir, entry.name);
-    const d = path.join(dstDir, entry.name);
-    if (entry.isDirectory()) {
-      copyDirCleanSync(s, d);
-    } else {
-      fs.copyFileSync(s, d);
-    }
-  }
 }
 
 function pickRecommendedProviderId(): string | null {
@@ -432,6 +419,8 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             id: p.id,
             vendorName: p.vendorName,
             status: p.status,
+            via: p.status === 'GATEWAY_OPENROUTER_READY' ? 'openrouter'
+              : p.status === 'GATEWAY_SILICONFLOW_READY' ? 'siliconflow' : 'direct',
             defaultModel: p.defaultModel,
           })),
           activeLocks: Array.from(projectLocks.entries()).map(([dir, lock]) => ({
@@ -728,18 +717,21 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
           sendJson(res, 400, { ok: false, error: 'projectPath is required' }, originCheck.corsOrigin);
           return;
         }
+        if (body.workingCopyDir !== undefined &&
+            (typeof body.workingCopyDir !== 'string' || !body.workingCopyDir.trim())) {
+          sendJson(res, 400, { ok: false, error: 'Invalid workingCopyDir' }, originCheck.corsOrigin);
+          return;
+        }
         const sourceDir = resolveEprj3Project(projectPath).projectDir;
         let targetDir = sourceDir;
         if (typeof body.workingCopyDir === 'string' && body.workingCopyDir.trim()) {
           targetDir = path.resolve(body.workingCopyDir.trim());
-          copyDirCleanSync(sourceDir, targetDir);
         } else if (body.safeCopyMode === true) {
           targetDir = path.join(
             os.tmpdir(),
             'circuitguard-sidecar-copies',
             `${path.basename(sourceDir)}-${Date.now()}`,
           );
-          copyDirCleanSync(sourceDir, targetDir);
         }
 
         const lockKey = normalizeFsPath(targetDir);
@@ -755,6 +747,11 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             originCheck.corsOrigin,
           );
           return;
+        }
+
+        // A conflicting request must return 409 before it can touch the destination.
+        if (body.workingCopyDir !== undefined || body.safeCopyMode === true) {
+          copyProjectToEmptyDir(sourceDir, targetDir);
         }
 
         const jobId = crypto.randomUUID();
@@ -855,11 +852,22 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
           typeof body.provider === 'string' && body.provider.trim()
             ? body.provider.trim()
             : pickRecommendedProviderId() ?? 'openai';
+        const via = body.via;
+        if (via !== undefined && via !== 'direct' && via !== 'openrouter' && via !== 'siliconflow') {
+          sendJson(res, 400, { ok: false, error: 'Invalid provider route' }, originCheck.corsOrigin);
+          return;
+        }
         const providerCfg = resolveProviderConfig({
+          via: via === 'direct' ? undefined : via,
           provider: requestedProvider,
           model: typeof body.model === 'string' && body.model.trim() ? body.model.trim() : undefined,
         });
 
+        if (body.workingCopyDir !== undefined &&
+            (typeof body.workingCopyDir !== 'string' || !body.workingCopyDir.trim())) {
+          sendJson(res, 400, { ok: false, error: 'Invalid workingCopyDir' }, originCheck.corsOrigin);
+          return;
+        }
         const sourceDir = resolveEprj3Project(projectPath).projectDir;
         let workingCopyDir: string | undefined;
         if (typeof body.workingCopyDir === 'string' && body.workingCopyDir.trim()) {
@@ -925,6 +933,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
                     mode,
                     prompt,
                     providerId: providerCfg.providerId,
+                    via: providerCfg.via === 'direct' ? undefined : providerCfg.via,
                     model: providerCfg.model,
                     workingCopyDir,
                     reuseSessionId,
@@ -982,6 +991,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             status: 'running',
             mode,
             provider: providerCfg.providerId,
+            via: providerCfg.via,
             model: providerCfg.model,
             projectDir: effectiveTargetDir,
           },

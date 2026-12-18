@@ -194,7 +194,7 @@
         <div class="kpi"><div class="kpi-val">15 电气 + 8 工艺</div><div class="kpi-lbl">68 类芯片 + IPC-2221 + PCB 几何评分</div></div>
         <div class="kpi"><div class="kpi-val">12 Tools</div><div class="kpi-lbl">CLI + stdio MCP + SKILL.md + 悬浮窗</div></div>
         <div class="kpi"><div class="kpi-val">45 / 45</div><div class="kpi-lbl">离线全栈单元测试 · PASS</div></div>
-        <div class="kpi"><div class="kpi-val">0 依赖</div><div class="kpi-lbl">纯 Node.js ≥ 22 零运行时依赖</div></div>
+        <div class="kpi"><div class="kpi-val">0 依赖</div><div class="kpi-lbl">纯 Node.js 22.18+ / 24 LTS 零运行时依赖</div></div>
       </div>
     </header>
 
@@ -286,7 +286,7 @@
       <div class="metrics-bar" style="margin-top: 14px;">
         <div class="metric-box"><strong>真实 Type-C 隐患检出</strong><code>USB-Hub-2.0</code> 中 <code>USBC1.B5 (CC2)</code> 电阻 <code>R2</code> 缺阻值与料号，触发 <code>TYPEC_MISSING_CC_PD</code>（<a href="./reports/usbhub_audit.html" target="_blank" rel="noopener">HTML 报告</a>）</div>
         <div class="metric-box"><strong>.epro2 压缩包直读 + 消歧</strong>零解压解析立创官方 292 器件 <code>.epro2</code>（识别 <code>FUSB303BTMX</code>），并解决 SPI 复用误报</div>
-        <div class="metric-box"><strong>A1 多宿主真机实测</strong>Claude Code <code>v2.1.312</code> 挂载 12 工具 MCP 将 Case-01 <code>critical</code> 由 2 降至 0（<code>R1: 33kΩ→100kΩ</code>）</div>
+        <div class="metric-box"><strong>A1 旧版宿主记录</strong>Claude Code <code>v2.1.312</code> 挂载 12 工具 MCP 将 Case-01 <code>critical</code> 由 2 降至 0（<code>R1: 33kΩ→100kΩ</code>）</div>
       </div>
     </section>
 
@@ -319,7 +319,7 @@
     <section>
       <div class="sec-head">
         <h2>六、30 秒本地验证、Skill 安装与 MCP 接入</h2>
-        <span class="sec-desc">Node.js ≥ 22 + 嘉立创 EDA 专业版 v4.1.118+</span>
+        <span class="sec-desc">Node.js 22.18+ / 24 LTS + 嘉立创 EDA 专业版 v4.1.118+</span>
       </div>
       <div class="guard-grid">
         <div class="card">
@@ -359,14 +359,14 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     const CASES = [
       {
         id: 'case01',
-        tab: 'Case-01 · 电源树过压 & 电容降额',
+        tab: 'Case-01 · 人工复核（旧版截图）',
         title: 'Case-01：SY8089 反馈分压过压（4.81V 击穿 3.3V MCU）+ 6.3V 电容降额倒挂',
         beforePill: '修复前：2 Critical（PWR_FB_OVER_VOLTAGE + CAP_DERATING_VIOLATION）',
-        afterPill: '修复后：FIXED_VERIFIED（5 门禁全绿，0 Critical，Unique ID 100% 保留）',
+        afterPill: '旧版修复截图已作废。当前版本保留原板并提示人工复核',
         metrics: [
-          ['输出电压矫正', '4.81V (烧 MCU) → 3.30V ±2%（调换 R1/R2 为立创基础库精密电阻）'],
-          ['输入电容升级', 'C1 6.3V 0805 → 25V 耐压立创基础库电容（原位保 Unique ID 替换）'],
-          ['五重门禁核验', 'formatValidate ✅ · SCH ERC=0 ✅ · PCB DRC=0 ✅ · 飞线=0 ✅ · 网表等价 ✅'],
+          ['反馈电压', '计算值 4.81 V，仍需调整。独立 Case-01B 验证调阻方案'],
+          ['输入电容', 'C1 为 100 µF / 6.3 V / 1206，没有满足条件的候选'],
+          ['当前结果', 'MANUAL_REVIEW_REQUIRED，保留两项严重问题，文件不变'],
         ],
       },
       {

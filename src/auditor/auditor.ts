@@ -1,3 +1,4 @@
+import { matchCapacitor } from '../specs/capacitor-match.ts';
 import { buildHardwareSemanticGraph, getNetTraceWidthStats, getPadDistance } from '../parser/index.ts';
 import type { HardwareSemanticGraph, HsgSchematicPin } from '../parser/types.ts';
 import { enrichHsgSpecs } from '../specs/enricher.ts';
@@ -163,7 +164,7 @@ export function auditHardwareGraph(
           pcbMarkers,
           autoFixable: true,
           remediation: {
-            summary: `保持下偏置 ${fb.rBotDesignator}=${fb.rBotOhms}Ω，将上偏置 ${fb.rTopDesignator} 原位替换为约 ${idealRTop}Ω（如 45.3kΩ），使输出回落至 ${vTarget}V ±2%。`,
+            summary: `若保持 ${fb.rBotDesignator}=${fb.rBotOhms}Ω，目标 ${vTarget}V 对应的 ${fb.rTopDesignator} 理论值约 ${idealRTop}Ω。采用其他阻值组合时需重新计算并校核误差。`,
             suggestedAction: {
               action: 'replace_feedback_resistor',
               regulator: fb.regulatorDesignator,
@@ -204,7 +205,7 @@ export function auditHardwareGraph(
           pcbMarkers,
           autoFixable: true,
           remediation: {
-            summary: `保持下偏置 ${fb.rBotDesignator}=${fb.rBotOhms}Ω，将上偏置 ${fb.rTopDesignator} 原位替换为约 ${idealRTop}Ω，使 ${rail.net} 抬升至 ${vTarget}V ±2%。`,
+            summary: `若保持 ${fb.rBotDesignator}=${fb.rBotOhms}Ω，目标 ${vTarget}V 对应的 ${fb.rTopDesignator} 理论值约 ${idealRTop}Ω。采用其他阻值组合时需重新计算并校核误差。`,
             suggestedAction: {
               action: 'replace_feedback_resistor',
               regulator: fb.regulatorDesignator,
@@ -662,29 +663,34 @@ export function auditHardwareGraph(
     const minSafeCrit = round2(rail.voltageV * 1.25);
     const minSafeWarn = round2(rail.voltageV * 1.5);
     if (cap.ratedVoltageV < minSafeCrit) {
+      const minRecommendedRatedV = Math.max(25, Math.ceil(minSafeWarn));
+      const candidate = matchCapacitor(cap, minRecommendedRatedV);
       const mPcb = makePcbCompMarker(cap);
       pushFinding({
         code: 'CAP_DERATING_VIOLATION',
         severity: 'critical',
         category: 'derating_polarity',
         title: `电容耐压严重不足/倒挂击穿风险 (${cap.designator})`,
-        message: `${cap.designator} 跨接在 ${railNet} (${rail.voltageV}V) 与 GND 之间，实测额定耐压仅 ${cap.ratedVoltageV}V，低于 1.25x 安全门槛 ${minSafeCrit}V（建议 ≥1.5x 即 ${minSafeWarn}V）。`,
+        message: `${cap.designator} 跨接在 ${railNet} (${rail.voltageV}V) 与 GND 之间，标称耐压为 ${cap.ratedVoltageV}V，低于 1.25x 安全门槛 ${minSafeCrit}V（建议 ≥1.5x 即 ${minSafeWarn}V）。`,
         mathEvidence: `V_rated(${cap.designator}) = ${cap.ratedVoltageV}V < 1.25 × V_rail(${rail.voltageV}V) = ${minSafeCrit}V`,
         components: [cap.designator],
         nets: [railNet],
         schematicMarkers: [makeSchMarker(cap)],
         pcbMarkers: mPcb ? [mPcb] : [],
-        autoFixable: true,
-        remediation: {
-          summary: `原位保 Unique ID 将 ${cap.designator} 替换为耐压 ≥25V 的同封装立创基础库电容（如 0805 10uF 25V C15850 或 0603 100nF 50V C14663）。`,
+        autoFixable: Boolean(candidate),
+        remediation: candidate ? {
+          summary: `以同容量、同封装的 ${candidate.id}（${candidate.volts} V）替换 ${cap.designator}。需另核实直流偏压和纹波。`,
           suggestedAction: {
             action: 'replace_higher_voltage_cap',
             designator: cap.designator,
             railNet,
             railVoltageV: rail.voltageV,
             currentRatedV: cap.ratedVoltageV,
-            minRecommendedRatedV: Math.max(25, Math.ceil(minSafeWarn)),
+            minRecommendedRatedV,
+            lcscPart: candidate.id,
           },
+        } : {
+          summary: `${cap.designator} 无同容量（${cap.source.value ?? '未知'}）、同封装（${cap.packageName ?? '未知'}）且耐压 ≥${minRecommendedRatedV} V 的已知候选，请人工复核。`,
         },
       });
     } else if (cap.ratedVoltageV < minSafeWarn) {

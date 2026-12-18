@@ -68,8 +68,8 @@ test('M5 Visual Audit: generates highlighted canvas screenshots and Markdown/JSO
   });
 });
 
-test('Case-01 Auto-Fix: tunes feedback resistors to 3.3V ±2%, upgrades C1 keeping Unique ID, passes 5 gates', async () => {
-  await withTempBenchmarkCopy('01_ldo_dcdc_overvoltage', async (tmpDir) => {
+test('Case-01B: tune feedback to 3.3V ±2% with no change to capacitors or copper', async () => {
+  await withTempBenchmarkCopy('01b_feedback_only', async (tmpDir) => {
     const pre = auditProject(tmpDir);
     const c1Uid = pre.hsg.componentsByDesignator['C1']?.uniqueId;
     const r1Uid = pre.hsg.componentsByDesignator['R1']?.uniqueId;
@@ -79,6 +79,9 @@ test('Case-01 Auto-Fix: tunes feedback resistors to 3.3V ±2%, upgrades C1 keepi
     const res = await autoFixProject(tmpDir, { runner });
     assert.equal(res.status, 'FIXED_VERIFIED', res.rollbackReason);
     assert.ok(res.gates?.allPassed);
+    assert.equal(res.gates.netlistAndSemantic.crossDomainDiffCount, 0);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedChanges, []);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedGeometry, []);
     assert.equal(res.gates.formatValidate.passed, true);
     assert.equal(res.gates.schErc.passed, true);
     assert.equal(res.gates.pcbDrc.passed, true);
@@ -89,6 +92,13 @@ test('Case-01 Auto-Fix: tunes feedback resistors to 3.3V ±2%, upgrades C1 keepi
     const vdd = res.postAudit.rails['VDD_MCU']?.voltageV;
     assert.ok(vdd !== null && vdd >= 3.234 && vdd <= 3.366, `Expected VDD_MCU ~3.3V, got ${vdd}`);
 
+    assert.deepEqual(res.gates.netlistAndSemantic.routeNets, []);
+    assert.equal(res.pinNetDiffFromInitialCount, 0);
+    const prior = pre.enrichedComponents.find(c => c.designator === 'C1');
+    const restored = res.postAudit.enrichedComponents.find(c => c.designator === 'C1');
+    assert.equal(prior.lcscPart, 'C29823');
+    assert.equal(restored.lcscPart, prior.lcscPart);
+    assert.equal(restored.capacitanceFarads, prior.capacitanceFarads);
     // Verify Unique IDs preserved across in-place replacement
     assert.equal(res.postAudit.hsg.componentsByDesignator['C1']?.uniqueId, c1Uid);
     assert.equal(res.postAudit.hsg.componentsByDesignator['R1']?.uniqueId, r1Uid);
@@ -101,6 +111,9 @@ test('Case-02 Auto-Fix: adds Type-C CC 5.1k & I2C 4.7k resistors, widens VBUS >=
     const res = await autoFixProject(tmpDir, { runner });
     assert.equal(res.status, 'FIXED_VERIFIED', res.rollbackReason);
     assert.ok(res.gates?.allPassed);
+    assert.equal(res.gates.netlistAndSemantic.crossDomainDiffCount, 0);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedChanges, []);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedGeometry, []);
     assert.equal(res.postAudit.counts.critical, 0);
     assert.equal(
       res.postAudit.hsg.summary.componentCount,
@@ -117,8 +130,13 @@ test('Case-03 Auto-Fix: inserts 5V->3.3V divider, swaps Q1 S/D, moves C3 <= 4mm 
     const res = await autoFixProject(tmpDir, { runner });
     assert.equal(res.status, 'FIXED_VERIFIED', res.rollbackReason);
     assert.ok(res.gates?.allPassed);
+    assert.equal(res.gates.netlistAndSemantic.crossDomainDiffCount, 0);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedChanges, []);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedGeometry, []);
     assert.equal(res.postAudit.counts.critical, 0);
 
+    assert.ok(!res.gates.netlistAndSemantic.routeNets.some(n => n.startsWith('I2C_')));
+    assert.equal(res.postAudit.hsg.componentsByDesignator.Q1.pcb.pads.length, 3);
     const dist = getPadDistance(
       res.postAudit.hsg,
       { designator: 'U3', padNumber: '4' },
@@ -146,10 +164,12 @@ test('Case-04 Guardrail: clean reference board BREATH-555 executes zero writes (
 test('Case-05A Rollback Guardrail: impossible 45mil power width rolls back byte-for-byte (ROLLBACK_SAFE)', async () => {
   await withTempBenchmarkCopy('05a_conflict_rollback', async (tmpDir) => {
     const digestBefore = computeProjectDigest(tmpDir).rootSha256;
-    const res = await autoFixProject(tmpDir, { runner });
+    const res = await autoFixProject(tmpDir, { runner, auditOptions: { minPowerTrackWidthMil: 45 } });
     const digestAfter = computeProjectDigest(tmpDir).rootSha256;
 
     assert.equal(res.status, 'ROLLBACK_SAFE');
+    assert.ok(res.gates?.pcbDrc.violations.length > 0 || res.gates?.ratlines.unroutedCount > 0, res.rollbackReason);
+    assert.deepEqual(res.gates.netlistAndSemantic.unexpectedGeometry, []);
     assert.ok(res.rollbackReason && !res.rollbackReason.includes('EXECUTION_ERROR'), res.rollbackReason);
     assert.ok(res.gates && res.gates.allPassed === false);
     assert.equal(res.byteIdenticalToInitial, true);
@@ -174,5 +194,47 @@ test('Case-05B Guardrail: UNKNOWN proprietary ASIC causes zero hallucinated edit
     assert.equal(res.digestAfter, digestAfter);
     assert.equal(digestBefore, digestAfter);
     assert.ok(res.postAudit.findings.some((f) => f.code === 'PART_SPEC_UNKNOWN' && f.severity === 'info'));
+  });
+});
+
+test('Case-01C: reject incompatible symbols and restore source bytes on this EDA library', async () => {
+  await withTempBenchmarkCopy('01c_symbol_mismatch', async (tmpDir) => {
+    const before = computeProjectDigest(tmpDir);
+    const res = await autoFixProject(tmpDir, { runner });
+    assert.equal(res.status, 'ROLLBACK_SAFE', res.rollbackReason);
+    assert.match(res.rollbackReason, /C1.*REPLACE_REJECTED/);
+    assert.equal(res.pinNetDiffFromInitialCount, 0);
+    assert.deepEqual(computeProjectDigest(tmpDir), before);
+  });
+});
+
+test('Live two-board project: preserve every byte, without selecting the first board', async () => {
+  await withTempBenchmarkCopy('01b_feedback_only', async (tmpDir) => {
+    const opened = runner.open(tmpDir, true);
+    assert.ok(opened.ok, JSON.stringify(opened.error));
+    const sid = opened.value.sessionId;
+    try {
+      const result = runner.invoke(sid, `
+        let cur;
+        for (let i = 0; i < 30; i++) {
+          cur = await eda.dmt_Project.getCurrentProjectInfo();
+          if (cur?.uuid) break;
+          await new Promise(r => eda.sys_Timer.setTimeoutTimer('ready-' + i, 1000, r));
+        }
+        if (!(await eda.dmt_Project.waitForReady(cur.uuid, 30000))) throw new Error('Not ready');
+        if (!(await eda.dmt_Board.createBoard())) throw new Error('Could not create second board');
+        await eda.dmt_Project.waitForReady(cur.uuid, 30000);
+        return (await eda.dmt_Board.getAllBoardsInfo()).length;
+      `, 100000);
+      assert.equal(result.value, 2, JSON.stringify(result.error));
+    } finally {
+      assert.equal(runner.closeSession(sid, true).ok, true);
+    }
+    const before = computeProjectDigest(tmpDir);
+    const res = await autoFixProject(tmpDir, { runner: {} });
+    assert.equal(res.status, 'MANUAL_REVIEW_REQUIRED');
+    assert.match(res.manualReviewReasons[0], /唯一板/);
+    assert.deepEqual(res.appliedFixes, []);
+    assert.deepEqual(computeProjectDigest(tmpDir), before);
   });
 });

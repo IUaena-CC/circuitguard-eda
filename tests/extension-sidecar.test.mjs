@@ -106,8 +106,8 @@ test('Pitfall #3: autoFixProject reuses open GUI session, flushes before snapsho
         value: { ok: true, summary: { error: 0, warning: 0, info: 0, byCode: {} }, problems: [] },
       }),
       invoke: (sid, code) => {
-        calls.invocations.push({ sid, snippet: code.slice(0, 140) });
-        if (code.includes('waitForPersistReady') && code.includes('sch_Document.save')) {
+        calls.invocations.push({ sid, snippet: code });
+        if (!code.includes('beginCommandGroup') && code.includes('waitForPersistReady') && code.includes('sch_Document.save')) {
           // Simulate flushing unsaved comment edit to disk before snapshot if desired
           return { ok: true, value: true };
         }
@@ -115,7 +115,8 @@ test('Pitfall #3: autoFixProject reuses open GUI session, flushes before snapsho
           // Simulate a mutation touching pcb1.epcb2 on disk before failing Gate 3 DRC
           const pcbFile = path.join(tmpDir, 'pcb', 'pcb1.epcb2');
           fs.appendFileSync(pcbFile, '\n', 'utf8');
-          return { ok: true, value: { groupId: 'grp-1', routeStatus: { finished: true } } };
+          calls.mutated = true;
+          return { ok: true, value: { groupId: 'grp-1', routeStatus: { state: 'completed' } } };
         }
         if (code.includes('pcb_Drc.check')) {
           return {
@@ -125,7 +126,7 @@ test('Pitfall #3: autoFixProject reuses open GUI session, flushes before snapsho
               pcbPassed: false,
               pcbViolations: [{ name: 'Connection Error' }],
               unroutedCount: 2,
-              netlistSelfDiffCount: 0,
+              repourOk: true,
             },
           };
         }
@@ -146,6 +147,7 @@ test('Pitfall #3: autoFixProject reuses open GUI session, flushes before snapsho
     assert.equal(res.byteIdenticalToInitial, true);
     assert.equal(res.digestBefore, res.digestAfter);
     assert.equal(res.pinNetDiffFromInitialCount, 0);
+    assert.equal(calls.mutated, true, 'The mock must actually modify the copied PCB before rollback');
     assert.equal(calls.openCount, 0, 'Must NOT open duplicate headless session when GUI session matches');
     assert.equal(calls.closeCount, 0, 'Must NEVER close user open GUI session');
     assert.ok(calls.invocations[0].snippet.includes('sch_Document.save'), 'First invocation must flush GUI edits before snapshot');
@@ -162,6 +164,8 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
   const prevAppId = process.env.JLC_OPEN_APP_ID;
   const prevAcc = process.env.JLC_OPEN_ACCESS_KEY;
   const prevSec = process.env.JLC_OPEN_SECRET_KEY;
+  const prevGatewayKey = process.env.OPENROUTER_API_KEY;
+  const prevGatewayBase = process.env.OPENROUTER_BASE_URL;
   const prevOpenAiKey = process.env.OPENAI_API_KEY;
   const prevOpenAiBase = process.env.OPENAI_BASE_URL;
 
@@ -218,6 +222,8 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
   process.env.JLC_OPEN_APP_ID = 'mock_app';
   process.env.JLC_OPEN_ACCESS_KEY = 'mock_ak';
   process.env.JLC_OPEN_SECRET_KEY = 'mock_sk';
+  process.env.OPENROUTER_API_KEY = 'mock-gateway';
+  process.env.OPENROUTER_BASE_URL = 'http://127.0.0.1:' + jlcPort + '/slow-llm';
   process.env.OPENAI_API_KEY = 'mock-openai-test-key';
   process.env.OPENAI_BASE_URL = `http://127.0.0.1:${jlcPort}/slow-llm`;
 
@@ -364,12 +370,14 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
       body: JSON.stringify({
         projectPath: tmpCopy,
         mode: 'fix',
-        provider: 'openai',
+        provider: 'openai', via: 'openrouter',
         prompt: 'Check board and finish cleanly.',
       }),
     });
     assert.equal(agentStartResp.status, 202);
     const agentStartJson = await agentStartResp.json();
+    assert.equal(agentStartJson.via, 'openrouter');
+    assert.equal(agentStartJson.model, 'openai/gpt-4.1-mini');
     await slowLlmEnteredPromise;
 
     const conflictResp = await fetch(`${sidecar.url}/api/fix`, {
@@ -378,6 +386,14 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
       body: JSON.stringify({ projectPath: tmpCopy }),
     });
     assert.equal(conflictResp.status, 409);
+    const copyConflict = await fetch(`${sidecar.url}/api/fix`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CircuitGuard-Token': token },
+      body: JSON.stringify({ projectPath: case02, workingCopyDir: tmpCopy }),
+    });
+    assert.equal(copyConflict.status, 409);
+    assert.deepEqual(fs.readdirSync(tmpCopy).filter((f) => f.endsWith('.eprj3')),
+      fs.readdirSync(path.join(REPO_ROOT, 'examples', '04_clean_reference_board')).filter((f) => f.endsWith('.eprj3')));
 
     releaseSlowLlm?.();
     let finalJob = null;
@@ -412,6 +428,10 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
     else process.env.JLC_OPEN_ACCESS_KEY = prevAcc;
     if (prevSec === undefined) delete process.env.JLC_OPEN_SECRET_KEY;
     else process.env.JLC_OPEN_SECRET_KEY = prevSec;
+    if (prevGatewayKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = prevGatewayKey;
+    if (prevGatewayBase === undefined) delete process.env.OPENROUTER_BASE_URL;
+    else process.env.OPENROUTER_BASE_URL = prevGatewayBase;
     if (prevOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = prevOpenAiKey;
     if (prevOpenAiBase === undefined) delete process.env.OPENAI_BASE_URL;
@@ -552,6 +572,7 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
 
   const ext = sandbox.edaEsbuildExportName;
   ext.activate();
+  assert.equal((await rpcHandlers.get('cg:getConfig')()).safeCopyMode, true);
   assert.ok(rpcHandlers.has('cg:probeSidecar'));
   assert.ok(rpcHandlers.has('cg:focusFinding'));
   assert.ok(rpcHandlers.has('cg:highlightFindings'));

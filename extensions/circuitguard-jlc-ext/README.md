@@ -2,6 +2,8 @@
 
 本扩展将 CircuitGuard 的 **跨手册防烧板体检 · 原理图/PCB 双向飞镜定位 · AI 对话与五重门禁事务修图 · 嘉立创开放平台实时报价/SMT 库存核验** 直接嵌入嘉立创 EDA 专业版悬浮小窗中。
 
+默认开启隔离试修，使用已保存的工程文件。先在编辑器保存所需变更。多板、多图页或关联缺失的工程仅供审查。`MANUAL_REVIEW_REQUIRED` 表示仍需人工决定，`ROLLBACK_SAFE` 表示本次修改已撤回。升级时请同时使用本地重新打包的扩展和同一份源码启动的 Sidecar。
+
 ## 快速上手（3 步）
 
 1. **启动本机 Sidecar 服务**（在 `circuitguard-eda` 仓库根目录）：
@@ -27,3 +29,7 @@
 | `PERMISSION_DENIED` | 未开启扩展外部交互权限 | 扩展管理器 → 勾选「允许外部交互权限」→ 点击小窗内「重新检测」 |
 | `SIDECAR_OFFLINE` | 本地 Sidecar 服务未启动 | 运行 `npm run serve` 或双击 `start-circuitguard-sidecar.cmd` |
 | `AUTH_MISMATCH` | 本地启用了 `CIRCUITGUARD_SIDECAR_TOKEN` | 点击小窗右上角「设置」，填入一致的访问令牌 |
+
+### 模型路由与副本
+
+首次使用默认勾选副本模式。升级会保留已有设置，执行前请核对勾选状态。小窗按健康检查显示直连或 OpenRouter、SiliconFlow 网关，实际任务使用所选路由。只向本地服务发送路由名，密钥由本机服务读取。

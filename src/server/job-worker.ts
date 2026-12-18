@@ -25,6 +25,7 @@ export type SidecarWorkerTask =
       mode: 'audit' | 'fix';
       prompt: string;
       providerId: string;
+      via?: 'openrouter' | 'siliconflow';
       model?: string;
       workingCopyDir?: string;
       reuseSessionId?: string;
@@ -73,6 +74,7 @@ export async function runWorkerMain(): Promise<void> {
   if (task.kind === 'agent_chat') {
     const provider = resolveProviderConfig({
       provider: task.providerId,
+      via: task.via,
       model: task.model,
     });
     const result = await runCircuitGuardAgent({

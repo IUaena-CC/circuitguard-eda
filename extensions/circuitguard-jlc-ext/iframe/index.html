@@ -174,8 +174,8 @@
         </div>
       </div>
       <label class="toggle-row">
-        <input id="cfg-safe-copy" type="checkbox" />
-        <span>试修隔离模式（开启后先复制到临时副本修改，不改动原工程；关闭则复用当前 GUI 窗口并受快照回滚保护）</span>
+        <input id="cfg-safe-copy" type="checkbox" checked />
+        <span>在临时副本中试修（读取上次保存的内容）。关闭后将直接修改原工程。</span>
       </label>
       <label class="toggle-row">
         <input id="cfg-auto-sync" type="checkbox" checked />
@@ -369,7 +369,7 @@
           sidecarUrl: hasEda ? 'http://127.0.0.1:18432' : window.location.origin,
           token: '',
           provider: '',
-          safeCopyMode: false,
+          safeCopyMode: true,
           autoSyncSelection: true,
         },
         health: null,
@@ -462,10 +462,6 @@
             demoProjects: res.demoProjects || [],
             matchedSession: (res.sessions || []).find((s) => s.projectDir) || null,
           };
-        },
-        async saveActiveDocs() {
-          if (!hasEda) return { schSaved: false, pcbSaved: false };
-          return await edaApi.sys_MessageBus.rpcCall('cg:saveActiveDocuments');
         },
         async focusFinding(payload) {
           if (!hasEda) {
@@ -632,7 +628,7 @@
           const sel = el(selectId);
           const prev = sel.value || rec;
           sel.innerHTML = optionsSource
-            .map((p) => `<option value="${esc(p.id)}">${esc(p.vendorName)} (${esc(p.id)})</option>`)
+            .map((p) => `<option value="${esc(p.id)}" data-via="${esc(p.via || 'direct')}">${esc(p.vendorName)} (${esc(p.via || p.id)})</option>`)
             .join('');
           if (optionsSource.some((p) => p.id === prev)) {
             sel.value = prev;
@@ -887,9 +883,6 @@
         btn.disabled = true;
         btn.textContent = '体检中...';
         try {
-          if (state.matchedSessionId && !state.config.safeCopyMode) {
-            await Bridge.saveActiveDocs();
-          }
           const minPwr = Number(el('cfg-min-pwr').value);
           const includePcbCraftFindings = Boolean(el('chk-pcb-craft') && el('chk-pcb-craft').checked);
           const data = await Bridge.api('/api/audit', 'POST', {
@@ -919,14 +912,14 @@
         const gates = res.gates;
         const board = el('gates-board');
         if (!gates) {
-          board.innerHTML = `<div class="empty">${res.status === 'NO_CHANGES_NEEDED' ? '零致命缺陷，无需修改（保持零改动）。' : `未执行到五重门禁：${esc(res.rollbackReason || '中断')}`}</div>`;
+          board.innerHTML = `<div class="empty">${res.status === 'NO_CHANGES_NEEDED' ? '零致命缺陷，无需修改（保持零改动）。' : `未执行到五重门禁：${esc(res.manualReviewReasons?.join(' / ') || res.rollbackReason || '中断')}`}</div>`;
         } else {
           const rows = [
             ['Gate 1 · formatValidate (--lenient)', gates.formatValidate?.passed, `${(gates.formatValidate?.details || []).length} 个源文件`],
             ['Gate 2 · SCH 原理图 ERC', gates.schErc?.passed, `Errors=${gates.schErc?.errorCount ?? 0}`],
-            ['Gate 3 · PCB 版图 DRC', gates.pcbDrc?.passed, `Violations=${(gates.pcbDrc?.violations || []).length}${gates.pcbDrc?.repourOk === false ? ' · 覆铜重建跳过' : ' · 覆铜重建✓'}`],
+            ['Gate 3 · PCB 版图 DRC', gates.pcbDrc?.passed, `Violations=${(gates.pcbDrc?.violations || []).length}${gates.pcbDrc?.repourOk === true ? ' · 覆铜重建✓' : ' · 覆铜重建未确认'}`],
             ['Gate 4 · PCB 未连飞线 Ratlines', gates.ratlines?.passed, `Unrouted=${gates.ratlines?.unroutedCount ?? 0}`],
-            ['Gate 5 · HSG 网表与语义复审', gates.netlistAndSemantic?.passed, `Critical=${gates.netlistAndSemantic?.remainingCriticalCount ?? 0}, SelfDiff=${gates.netlistAndSemantic?.netlistSelfDiffCount ?? 0}`],
+            ['Gate 5 · HSG 网表与语义复审', gates.netlistAndSemantic?.passed, `Critical=${gates.netlistAndSemantic?.remainingCriticalCount ?? 0}, 跨域差异=${gates.netlistAndSemantic?.crossDomainDiffCount ?? '未核实'}，越界布线=${(gates.netlistAndSemantic?.unexpectedGeometry || []).join(', ') || '无'}`],
           ];
           board.innerHTML = rows
             .map(
@@ -946,6 +939,7 @@
             状态：<span class="badge ${res.status === 'FIXED_VERIFIED' ? 'ok' : isRollback ? 'warning' : 'info'}">${esc(res.status)}</span>
             ${res.sessionReused ? ' <span class="badge ok">已复用 GUI 会话</span>' : ''}
           </div>
+          <div class="sha"><b>实际处理目录</b> ${esc(res.projectDir || "—")}</div>
           <div class="sha"><b>修复前 SHA-256:</b> ${esc(res.digestBefore || '—')}</div>
           <div class="sha"><b>完成后 SHA-256:</b> ${esc(res.digestAfter || '—')}</div>
           <div style="margin-top:4px;font-size:12px;">
@@ -1021,14 +1015,12 @@
         const btn = el('btn-send-agent');
         btn.disabled = true;
         try {
-          if (mode === 'fix' && state.matchedSessionId && !state.config.safeCopyMode) {
-            await Bridge.saveActiveDocs();
-          }
           const start = await Bridge.api('/api/agent/chat', 'POST', {
             projectPath: state.projectPath,
             prompt,
             mode,
             provider,
+            via: el('agent-provider').selectedOptions[0]?.dataset.via,
             safeCopyMode: Boolean(state.config.safeCopyMode),
             reuseSessionId: state.config.safeCopyMode ? undefined : state.matchedSessionId || undefined,
             autoReuseGuiSession: !state.config.safeCopyMode,
@@ -1095,9 +1087,6 @@
         appendTimeline('发起一键事务修图...');
         const minPwr = Number(el('cfg-min-pwr').value);
         try {
-          if (state.matchedSessionId && !state.config.safeCopyMode) {
-            await Bridge.saveActiveDocs();
-          }
           const start = await Bridge.api('/api/fix', 'POST', {
             projectPath: state.projectPath,
             safeCopyMode: Boolean(state.config.safeCopyMode),
@@ -1118,7 +1107,8 @@
           for (const ev of job.events || []) onEv(ev);
           if (job.result) {
             renderGatesAndProof(job.result);
-            await runAudit(true);
+            if (state.config.safeCopyMode) appendTimeline('结果保存在副本目录，当前画布仍为原工程。');
+            else await runAudit(true);
           } else if (job.error) {
             appendTimeline(`事务修图失败: ${job.error}`);
           }

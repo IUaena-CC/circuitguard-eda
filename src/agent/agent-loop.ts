@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import { copyProjectToEmptyDir } from '../fixer/working-copy.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -67,25 +69,12 @@ export interface AgentRunResult {
   error?: string;
 }
 
-function copyDirCleanSync(srcDir: string, dstDir: string): void {
-  fs.rmSync(dstDir, { recursive: true, force: true });
-  fs.mkdirSync(dstDir, { recursive: true });
-  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
-    const s = path.join(srcDir, entry.name);
-    const d = path.join(dstDir, entry.name);
-    if (entry.isDirectory()) {
-      copyDirCleanSync(s, d);
-    } else {
-      fs.copyFileSync(s, d);
-    }
-  }
-}
-
 function sanitizeToolArgs(
   toolName: string,
   rawArgs: Record<string, unknown>,
   targetDir: string,
   options: RunAgentOptions,
+  reportId: string,
 ): Record<string, unknown> {
   const args = { ...rawArgs };
   const resolveInsideTarget = (candidate: unknown): string => {
@@ -101,11 +90,6 @@ function sanitizeToolArgs(
     return targetDir;
   };
 
-  const isInsideTarget = (candidatePath: string): boolean => {
-    const resolved = path.resolve(candidatePath);
-    return resolved === targetDir || resolved.startsWith(targetDir + path.sep);
-  };
-
   if (
     toolName === 'inspect_project_hsg' ||
     toolName === 'query_lcsc_specs' ||
@@ -118,9 +102,12 @@ function sanitizeToolArgs(
   ) {
     args.projectPath = resolveInsideTarget(args.projectPath);
     if (toolName === 'apply_atomic_autofix') {
-      if ('workingCopyDir' in args) {
-        delete args.workingCopyDir;
-      }
+      // Do not let a model select a nested project (or bypass board checks).
+      args.projectPath = targetDir;
+      // Only the caller may choose the working copy and live session.
+      delete args.workingCopyDir;
+      delete args.reuseSessionId;
+      delete args.autoReuseGuiSession;
       if (!options.workingCopyDir) {
         if (options.reuseSessionId) {
           args.reuseSessionId = options.reuseSessionId;
@@ -132,18 +119,15 @@ function sanitizeToolArgs(
     }
   }
   if (toolName === 'export_visual_audit_report') {
-    const fallbackOut = path.join(os.tmpdir(), 'circuitguard-agent-reports', path.basename(targetDir));
-    if (typeof args.outDir !== 'string' || !args.outDir.trim() || isInsideTarget(args.outDir)) {
-      args.outDir = fallbackOut;
-    }
+    args.outDir = path.join(os.tmpdir(), 'circuitguard-agent-reports', reportId);
   }
-  if (toolName === 'inspect_project_hsg' && typeof args.outPath === 'string' && args.outPath.trim()) {
-    if (isInsideTarget(args.outPath)) {
-      args.outPath = path.join(os.tmpdir(), 'circuitguard-agent-reports', path.basename(args.outPath));
-    }
-  }
+  if (toolName === 'inspect_project_hsg') delete args.outPath;
   if (toolName === 'query_lcsc_specs' && (options.mode ?? 'audit') === 'audit') {
     args.saveCache = false;
+  }
+  if (toolName === 'extract_datasheet_constraints' && args.projectPath !== undefined) {
+    if ((options.mode ?? 'audit') === 'audit') delete args.projectPath;
+    else args.projectPath = targetDir;
   }
   if (toolName === 'diff_project_netlists') {
     args.projectPathA = resolveInsideTarget(args.projectPathA);
@@ -241,8 +225,10 @@ function extractParsedVerdict(
         }
       }
     }
-    if (typeof obj.status === 'string') {
-      inferredStatus = obj.status;
+    if (t.toolName === 'apply_atomic_autofix') {
+      inferredStatus = !t.isError && typeof obj.status === 'string' ? obj.status : 'EXECUTION_ERROR';
+    } else if (!inferredStatus && obj.statusPreview === 'MANUAL_REVIEW_REQUIRED') {
+      inferredStatus = 'MANUAL_REVIEW_REQUIRED';
     }
   }
 
@@ -267,15 +253,10 @@ function extractParsedVerdict(
   }
 
   return {
-    finalStatus:
-      typeof parsedFromJson?.finalStatus === 'string'
-        ? parsedFromJson.finalStatus
-        : inferredStatus,
+    // Tool outcomes and measured digests take precedence over model claims.
+    finalStatus: inferredStatus ?? (parsedFromJson?.finalStatus === 'AUDIT_COMPLETE' ? 'AUDIT_COMPLETE' : null),
     detectedCodes: Array.from(detectedSet),
-    byteIdentical:
-      typeof parsedFromJson?.byteIdentical === 'boolean'
-        ? parsedFromJson.byteIdentical
-        : byteIdentical,
+    byteIdentical,
   };
 }
 
@@ -286,13 +267,15 @@ function extractParsedVerdict(
 export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<AgentRunResult> {
   const startedAt = performance.now();
   const mode = options.mode ?? 'audit';
+  const reportId = crypto.randomUUID();
   const maxTurns = options.maxTurns ?? 8;
 
   const sourceManifest = resolveEprj3Project(options.projectPath);
   let targetDir = sourceManifest.projectDir;
-  if (options.workingCopyDir) {
+  if (options.workingCopyDir !== undefined) {
+    if (!options.workingCopyDir.trim()) throw new Error('Invalid workingCopyDir');
     const absCopy = path.resolve(options.workingCopyDir);
-    copyDirCleanSync(sourceManifest.projectDir, absCopy);
+    copyProjectToEmptyDir(sourceManifest.projectDir, absCopy);
     targetDir = absCopy;
   }
 
@@ -306,7 +289,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
       : CIRCUITGUARD_TOOLS
   ).map((t) => ({
     ...t,
-    execute: async (rawArgs) => t.execute(sanitizeToolArgs(t.name, rawArgs, targetDir, options)),
+    execute: async (rawArgs) => t.execute(sanitizeToolArgs(t.name, rawArgs, targetDir, options, reportId)),
   }));
 
   const overrideNotes: string[] = [];
@@ -327,11 +310,12 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
     '1. Always inspect / audit using the provided deterministic tools before reaching any engineering conclusion.',
     '2. Zero Parameter Hallucination: if a component has specStatus="UNKNOWN" (PART_SPEC_UNKNOWN), never invent datasheet limits; report it honestly as requiring manual datasheet confirmation.',
     '3. Clean Baseline Preservation: if run_electrical_audit shows critical=0 and autoFixable=0, do NOT modify files; verify byte identity.',
-    '4. Transactional Repair & Byte-Exact Rollback: in "fix" mode, when critical auto-fixable findings exist, call apply_atomic_autofix. If it returns status="ROLLBACK_SAFE", trust the 5-gate guardrail, confirm byteIdenticalToInitial=true, and explain the physical layout conflict clearly.',
+    '4. Transactional Repair & Byte-Exact Rollback: in "fix" mode, when critical auto-fixable findings exist, call apply_atomic_autofix. If it returns status="ROLLBACK_SAFE", report the measured byte identity and rollbackReason. Distinguish execution failures from verified layout conflicts.',
+    'If a critical finding requires manual review, report MANUAL_REVIEW_REQUIRED and the reasons. Do not retry the same fix.',
     '5. Tool Efficiency: apply_atomic_autofix already executes all 5 verification gates internally; do not call redundant verify_five_gates or export_visual_audit_report unless explicitly requested.',
     '',
     'After completing tool calls, respond concisely with engineering evidence and end with a ```json``` summary block containing:',
-    '{"finalStatus": "FIXED_VERIFIED|NO_CHANGES_NEEDED|ROLLBACK_SAFE|AUDIT_COMPLETE", "detectedCodes": ["..."], "byteIdentical": true|false}',
+    '{"finalStatus": "FIXED_VERIFIED|NO_CHANGES_NEEDED|ROLLBACK_SAFE|MANUAL_REVIEW_REQUIRED|AUDIT_COMPLETE", "detectedCodes": ["..."], "byteIdentical": true|false}',
   ]
     .filter(Boolean)
     .join('\n');
@@ -396,7 +380,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
 
       for (const tc of resp.toolCalls) {
         const tool = sessionTools.find((t) => t.name === tc.name);
-        const sanitizedArgs = sanitizeToolArgs(tc.name, tc.arguments, targetDir, options);
+        const sanitizedArgs = sanitizeToolArgs(tc.name, tc.arguments, targetDir, options, reportId);
         emitEvent({
           type: 'tool_start',
           turn,
@@ -424,7 +408,7 @@ export async function runCircuitGuardAgent(options: RunAgentOptions): Promise<Ag
         toolTraces.push({
           turn,
           toolName: tc.name,
-          args: tc.arguments,
+          args: sanitizedArgs,
           durationMs,
           isError,
           output,
