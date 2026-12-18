@@ -11,7 +11,7 @@
 
 | 优先级 | 风险与处理 | 复核方式 |
 | --- | --- | --- |
-| P0 | 小窗初始设置可能写原图。默认使用副本，保留明确保存的用户设置。无头工程启动时先确认就绪，失败则关闭新会话。 | `npm test`（全量 `85` 项）检查小窗配置、事务、跨板保护和回滚 |
+| P0 | 小窗初始设置可能写原图。默认使用副本，保留明确保存的用户设置。无头工程启动时先确认就绪，失败则关闭新会话。 | `npm test`（全量 `88` 项）检查小窗配置、事务、跨板保护和回滚 |
 | P1 | 首关原先使用 `--lenient` 宽松校验。现版 `0780eaf` 首关已改严格 `format validate`，并按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 与现有空串 `preferenceConfig`。 | `npm run verify:strict` 核验 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)） |
 | P1 | 网关就绪后后台仍走直连。小窗显示并传递路由，Sidecar 和 Worker 分别解析。 | `npm run test:offline` 使用本地模拟服务 |
 | P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight` |
@@ -36,9 +36,9 @@
 | **M5** | 核心 | **8%** | 画布原位可视化高亮与图文审计报告生成 | 1. 自动调用 `DMT_EditorControl.generateIndicatorMarkers` 在原理图（`0.01inch`）和 PCB（`mil`）画布上按红（Critical）/橙（Warn）生成高亮定位框并支持一键清除；<br>2. 导出包含问题根因、计算公式、整改建议及定位截图（`getPngFile` / `getCurrentRenderedAreaImage`）的 Markdown + JSON 报告。 | 运行带 `--highlight --export-report` 参数的审计命令：<br>① 编辑器画布成功渲染高亮标记且 `generateIndicatorMarkers` 返回 `true`；<br>② 本地生成非空 `audit_report.md`、`audit_report.json` 及原理图/PCB PNG 截图。 |
 | **M6** | 核心 | **15%** | 限定修改范围 | 先核对唯一板、原理图、图页和 PCB 的 UUID。按计划保留器件 ID，按目标网络重连，锁定图元和其他网络保持原样。 | Case-01 保留原始 100 µF。Case-01B 仅调反馈。Case-02、03 检查网络、器件位置和铜线变化。多板禁止自动写入。 |
 | **M7** | 核心 | **10%** | 五重验证与回滚 | 严格格式校验（首关已关闭 `--lenient`）、原理图 ERC、覆铜重建与 PCB DRC、飞线、跨域连接及语义审查。缺少结果即停止。 | `npm run verify:strict` 确认 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)）；Case-01B、02、03 的五关必须全部通过；Case-01C 由编辑器拒绝，Case-05A 必须有真实 DRC 违例或飞线，两者均要求原始文件 SHA-256 与引脚网络保持一致。 |
-| **M8** | 核心 | **5%** | 开源交付规范与可复现基准案例集 | GitHub 公开仓库包含完整中文 `README.md`、本验收表、保留参赛话题、一键安装指引、≥ 5 个独立 `.eprj3` 测试工程及自动化测试脚本，且有从立项开始的连续开发 Commit/PR 记录。 | 克隆仓库执行 `npm ci && npm run test:offline`，安装并启动 EDA 后执行 `npm run verify:strict`、`npm test`（`85` 项）与 `npm run verify-cases`：<br>① 至少 **5 个测试案例全部可一键运行**（现含 8 套基准工程）；<br>② README 命令与实际 CLI 输出完全一致。 |
+| **M8** | 核心 | **5%** | 开源交付规范与可复现基准案例集 | GitHub 公开仓库包含完整中文 `README.md`、本验收表、保留参赛话题、一键安装指引、≥ 5 个独立 `.eprj3` 测试工程及自动化测试脚本，且有从立项开始的连续开发 Commit/PR 记录。 | 克隆仓库执行 `npm ci && npm run test:offline`，安装并启动 EDA 后执行 `npm run verify:strict`、`npm test`（`88` 项）与 `npm run verify-cases`：<br>① 至少 **5 个测试案例全部可一键运行**（现含 8 套基准工程）；<br>② README 命令与实际 CLI 输出完全一致。 |
 | **A1** | 进阶 | **8%** | 三位一体多生态封装（CLI + MCP + `SKILL.md`） | 除独立命令行 `circuitguard` 外，同时封装标准 `circuitguard-mcp`（stdio）以及符合规范的 `SKILL.md`（支持被 Claude Code / Antigravity / Trae / 嘉立创专用 Agent 等宿主直接调用）。 | ① MCP 客户端成功列举并调用全部 12 个审查修复 Tool；<br>② 在至少 2 个不同 Agent 宿主中通过 `SKILL.md` 自然语言触发全闭环通过（注：[历史宿主报告](HOST_INTEGRATION_REPORT.md)中的 Case-01 自动换料记录属旧版，现版已改人工复核）。 |
-| **A2** | 进阶 | **7%** | 多模型厂商横向兼容性实测验证 | 使用**同一代码版本**与**同一组标准测试案例（历史旧版 `8b3455d` 为 6 例；当前 `0780eaf` 跑分为 7 例，另有 01C 仅做本地回滚测试）**，横向接入并实测国内外主流大模型厂商（目标 **≥ 10 家**），每家记录模型准确名称+版本号、运行命令、日志与通过率。 | **现版 `0780eaf` 状态：未达成（`9/11` < 10）**。11 厂商 × 7 场景首轮通过 `40/77`（日志见 [`benchmarks/0780eaf/first/`](../benchmarks/0780eaf/first/)），Gemini 与 Qwen 返回 HTTP 403（0/7，未复测），其余 8 家仅对首轮 EDA 失败项复测，复测后通过 `63/77`、完整通过厂商 `9/11`（首轮与复测分列，详见 [`benchmarks/0780eaf/README.md`](../benchmarks/0780eaf/README.md)）。[`benchmarks/multi_model_matrix.md`](../benchmarks/multi_model_matrix.md) 与 `benchmarks/logs/` 仅保留 `8b3455d` 历史 6 例存档，不计入本版。 |
+| **A2** | 进阶 | **7%** | 多模型厂商横向兼容性实测验证 | 使用**同一代码版本**与**同一组标准测试案例（历史旧版 `8b3455d` 为 6 例；当前 `0780eaf` 跑分为 7 例，另有 01C 仅做本地回滚测试）**，横向接入并实测国内外主流大模型厂商（目标 **≥ 10 家**），每家记录模型准确名称+版本号、运行命令、日志与通过率。 | **A2 已达项目目标**。按模型开发厂商去重，12 家中 10 家在同一版 `0780eaf` 上累计通过全部 7 个场景。DeepSeek 和小米 MiMo 首轮全过，另 8 家复测补齐。Gemini 和 Qwen 均因 HTTP 403 受阻。 首轮 47/84，复测新增 23 项，累计 70/84。[逐厂商日志与命令](../benchmarks/0780eaf/README.md) |
 
 ---
 
@@ -62,7 +62,7 @@
 
 - [x] **赛期内新建公开仓库**：GitHub 从第 1 周起保持真实连续 Commit/PR，不临近截止日一次性传成品。
 - [x] **必需文档完备**：仓库包含中文 `README.md`、本《目标验收表》、安装步骤、运行命令、各案例预期结果与 `0780eaf` 本地安全验证说明。
-- [x] **严格格式校验与全量测试（`0780eaf`）**：五重门禁首关已改严格 `format validate`，按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 和现有空串 `preferenceConfig`；`npm run verify:strict` 已通过 **8 工程 24 源文件（0 错误、19 警告）**（[`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)），全量测试 `85` 项。
-- [ ] **现版多模型实测（A2 ≥ 10 未达成）**：基于 `0780eaf` 对 11 家厂商 × 7 场景实测，首轮通过 `40/77`（日志见 [`benchmarks/0780eaf/first/`](../benchmarks/0780eaf/first/)），Google Gemini 与 Alibaba Qwen 返回 HTTP 403（0/7，未复测），其余 8 家仅对首轮 EDA 失败项复测，复测后通过 `63/77`、完整通过厂商 `9/11`（首轮与复测分列，汇总见 [`benchmarks/0780eaf/README.md`](../benchmarks/0780eaf/README.md)）。旧版 `8b3455d` 的 11 家 66/66 日志保留在 `benchmarks/logs/` 仅作历史存档，不计入本版。
+- [x] **严格格式校验与全量测试（`0780eaf`）**：五重门禁首关已改严格 `format validate`，按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 和现有空串 `preferenceConfig`；`npm run verify:strict` 已通过 **8 工程 24 源文件（0 错误、19 警告）**（[`docs/reports/strict-0780eaf.json`](reports/strict-0780eaf.json)），全量测试 `88` 项。
+- [x] **A2 累计 10 家全过**。运行 `node scripts/check-release-evidence.mjs`，应得到 `complete=10`、`passed=70`、`total=84`。历史版 `8b3455d` 不计入。
 - [x] **历史演示视频与旧发布包标注**：B 站演示视频 [BV1NwCbz2EjN](https://www.bilibili.com/video/BV1NwCbz2EjN/)（`02:18`，1080p）与 `v0.2.3 .eext` 发布包均已明确标注为历史版本，**当前尚未发布新版安装包或新视频**。
 - [ ] **提交前复核统一参赛话题**：`README.md` 与视频简介完整保留官方规定参赛话题 `#嘉立创EDA AI生态热身赛`（提交前再复核活动页最新话题字符串）。

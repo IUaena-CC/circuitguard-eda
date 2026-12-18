@@ -227,7 +227,7 @@ async function main() {
     return;
   }
 
-  banner(`CircuitGuard 新版参赛演示脚手架 (${SOURCE_COMMIT} · 8工程24源文件 · 11厂商x7用例)`);
+  banner(`CircuitGuard 新版参赛演示脚手架 (${SOURCE_COMMIT} · 8工程24源文件 · 多厂商x7用例)`);
   logSafe(`Mode: ${isDryRun ? 'DRY-RUN (offline only)' : isAuto ? 'AUTO-RUN' : 'INTERACTIVE'}`);
 
   verifyFixturesOffline();
@@ -360,7 +360,7 @@ async function main() {
     assert.deepEqual(computeProjectDigest(c5bDir), before5b);
     logSafe(`[Case-05B] ${a5b.findings.map((f) => `${f.code} [${f.severity}] -> ${f.title}`).join(' | ')}`);
 
-    await waitEnter('Scene 5: 11 厂商 x 7 用例多模型发布证据核验');
+    await waitEnter('Scene 5: 多厂商 x 7 用例多模型发布证据核验');
     banner(`Scene 5 / 6: ${SOURCE_COMMIT} 多模型实测证据 (首轮/复测分列 · Gemini/Qwen 403)`);
     inspectReleaseEvidence({ allowMissing: false });
 

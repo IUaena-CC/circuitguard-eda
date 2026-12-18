@@ -1,6 +1,6 @@
 
 ============================================================================
-  CircuitGuard 新版参赛演示脚手架 (0780eaf · 8工程24源文件 · 11厂商x7用例)
+  CircuitGuard 新版参赛演示脚手架 (0780eaf · 8工程24源文件 · 多厂商x7用例)
 ============================================================================
 Mode: AUTO-RUN
 [Fixture OK] Case-01 (01_ldo_dcdc_overvoltage): sources=3, parts=11, counts={"critical":2,"warning":0,"info":0}
@@ -19,7 +19,7 @@ Mode: AUTO-RUN
   Scene 1 / 6: 8 工程 24 源文件严格验证 (0错误19警告) + doctor + Case-04
 ============================================================================
 [verify:strict] passed=true, projects=8, files=24, errors=0, warnings=19
-[doctor] binary=lceda-pro, connected=true, bridge=4.1.123.e61f456f, mode=HALF_OFFLINE, activeSessions=0
+[doctor] binary=lceda-pro, connected=true, bridge=4.1.123.e61f456f, mode=HALF_OFFLINE, activeSessions=1
 [Case-04] status=NO_CHANGES_NEEDED, byteIdentical=true, pinNetDiff=0
 
 [Scene Ready] Scene 2: Case-01 保留 100uF 人工复核 + Case-01B 单独调反馈五关通过
@@ -46,12 +46,12 @@ Case-01 report -> <tmpDir>\case01_report\audit_report.md (schMarkers=5, pcbMarke
 ============================================================================
 [Case-05B] PART_SPEC_UNKNOWN [info] -> 未收录器件参数降级标注 (U1: CUSTOM_ASIC_X1)
 
-[Scene Ready] Scene 5: 11 厂商 x 7 用例多模型发布证据核验
+[Scene Ready] Scene 5: 多厂商 x 7 用例多模型发布证据核验
 
 ============================================================================
   Scene 5 / 6: 0780eaf 多模型实测证据 (首轮/复测分列 · Gemini/Qwen 403)
 ============================================================================
-[Evidence] revision=0780eaf | 首轮=40/77 | 复测累计=63/77 | 满分厂商=9/11
+[Evidence] revision=0780eaf | 首轮=47/84 | 复测累计=70/84 | 满分厂商=10/12
   - Anthropic (claude-sonnet-5-5, anthropic/custom-endpoint): 首轮 3/7, 复测累计 7/7 (+4)
   - DeepSeek (deepseek-flash, openai-compatible/direct): 首轮 7/7, 复测累计 7/7 (+0)
   - Google (gemini-4-carbon, gemini/custom-endpoint): 首轮 0/7, 复测累计 0/7 (+0) | HTTP 403 blocked
@@ -62,6 +62,7 @@ Case-01 report -> <tmpDir>\case01_report\audit_report.md (schMarkers=5, pcbMarke
   - Alibaba Qwen (qwen4-max, openai-compatible/custom-endpoint): 首轮 0/7, 复测累计 0/7 (+0) | HTTP 403 blocked
   - StepFun (step-5, openai-compatible/custom-endpoint): 首轮 3/7, 复测累计 7/7 (+4)
   - xAI Grok (grok-4.7, openai-compatible/custom-endpoint): 首轮 5/7, 复测累计 7/7 (+2)
+  - xiaomi (mimo-v2.6-pro, openai-compatible/direct): 首轮 7/7, 复测累计 7/7 (+0)
   - Zhipu GLM (glm-5.4, openai-compatible/custom-endpoint): 首轮 5/7, 复测累计 7/7 (+2)
 
 [Scene Ready] Scene 6: 提交合规预检 (scripts/preflight-check.mjs)
@@ -73,7 +74,7 @@ Case-01 report -> <tmpDir>\case01_report\audit_report.md (schMarkers=5, pcbMarke
 | --- | --- | --- |
 | Required deliverables | PASS | 14/14 present & non-empty |
 | Competition hashtags | PASS | Official topic and project tag verified in README.md & PROPOSAL.md |
-| Secret & gitignore hygiene | PASS | 221 tracked files scanned cleanly |
+| Secret & gitignore hygiene | PASS | 235 tracked files scanned cleanly |
 | Benchmark .eprj3 fixtures | PASS | 8 projects parsed cleanly |
 | Specs DB & 12-Tool registry | PASS | 68 datasheet families, 12 MCP/CLI tools |
 | Historical logs (not current validation) | PASS | 11 verified vendor(s) (Anthropic, DeepSeek, Google, Tencent Hunyuan, Moonshot Kimi, MiniMax, OpenAI, Alibaba Qwen, StepFun, xAI Grok, Zhipu GLM); commit=8b3455d |

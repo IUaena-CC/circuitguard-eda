@@ -9,6 +9,7 @@ import {
   DEFAULT_EXPECTED_CASES,
   DEFAULT_PROVIDER_IDS,
   DEFAULT_REVISION,
+  OPTIONAL_PROVIDER_IDS,
   parseCliArgs,
   verifyReleaseEvidence,
   verifyReleaseEvidenceRecords,
@@ -16,15 +17,130 @@ import {
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const REAL_FIRST_DIR = path.join(REPO_ROOT, 'benchmarks', DEFAULT_REVISION, 'first');
+const REAL_RETEST_DIR = path.join(REPO_ROOT, 'benchmarks', DEFAULT_REVISION, 'retest');
 const CHECK_SCRIPT = path.join(REPO_ROOT, 'scripts', 'check-release-evidence.mjs');
 
-function loadRealFirstLogs() {
+function loadRealFirstLogs(ids = DEFAULT_PROVIDER_IDS) {
   const firstLogs = {};
-  for (const id of DEFAULT_PROVIDER_IDS) {
+  for (const id of ids) {
     const filePath = path.join(REAL_FIRST_DIR, `${id}.json`);
     firstLogs[id] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   }
   return firstLogs;
+}
+
+function loadRealHistoricalBaseline() {
+  const firstLogs = loadRealFirstLogs(DEFAULT_PROVIDER_IDS);
+  const retestLogs = {};
+  for (const id of DEFAULT_PROVIDER_IDS) {
+    const filePath = path.join(REAL_RETEST_DIR, `${id}.json`);
+    if (fs.existsSync(filePath)) {
+      retestLogs[id] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    }
+  }
+  return { firstLogs, retestLogs };
+}
+
+function computeExpectedStats(firstLogs, retestLogs = {}, ids = Object.keys(firstLogs)) {
+  const caseCount = DEFAULT_EXPECTED_CASES.length;
+  let firstPass = 0;
+  let passed = 0;
+  let complete = 0;
+
+  for (const id of ids) {
+    const first = firstLogs[id];
+    const failed = first.cases.filter((entry) => !entry.passed);
+    const blocked =
+      failed.length === caseCount &&
+      failed.every((entry) => entry.toolCalls.length === 0 && /\bHTTP\s*403\b/i.test(entry.summary));
+    const fp = caseCount - failed.length;
+    const retry = !blocked && failed.length > 0 ? retestLogs[id] : null;
+    const rec = retry ? retry.cases.filter((entry) => entry.passed).length : 0;
+    const p = fp + rec;
+    firstPass += fp;
+    passed += p;
+    if (!blocked && p === caseCount) complete += 1;
+  }
+
+  return {
+    firstPass,
+    passed,
+    total: ids.length * caseCount,
+    complete,
+    providerCount: ids.length,
+  };
+}
+
+function buildXiaomiLogs(firstLogs, { failedCaseIds = [], model = 'mimo-v2.6-pro' } = {}) {
+  const failedSet = new Set(failedCaseIds);
+  const baseCases = firstLogs.deepseek.cases.map((entry) => {
+    const clone = structuredClone(entry);
+    clone.reportedModelVersion = model;
+    if (failedSet.has(clone.caseId)) {
+      clone.passed = false;
+      clone.summary = 'Transient EDA probe timeout';
+      clone.toolCalls = [
+        {
+          turn: 1,
+          toolName: 'run_electrical_audit',
+          args: { projectPath: '<projectDir>' },
+          durationMs: 12,
+          isError: false,
+        },
+        {
+          turn: 2,
+          toolName: 'apply_atomic_autofix',
+          args: { projectPath: '<projectDir>' },
+          durationMs: 45000,
+          isError: true,
+        },
+      ];
+      clone.turnsUsed = 2;
+    }
+    return clone;
+  });
+
+  const first = {
+    timestamp: '2026-12-18T14:00:00.000Z',
+    gitCommit: DEFAULT_REVISION,
+    command: `node benchmarks/run_multi_model_bench.mjs --provider xiaomi --model ${model} --cases ${DEFAULT_EXPECTED_CASES.join(',')}`,
+    providerId: 'xiaomi',
+    toolScope: 'isolated-benchmark',
+    vendorName: 'xiaomi',
+    protocol: 'openai-compatible',
+    via: 'direct',
+    configuredModel: model,
+    reportedModelVersion: model,
+    allPassed: failedCaseIds.length === 0,
+    cases: baseCases,
+  };
+
+  if (failedCaseIds.length === 0) {
+    return { first, retest: null };
+  }
+
+  const orderedFailed = DEFAULT_EXPECTED_CASES.filter((id) => failedSet.has(id));
+  const retest = {
+    timestamp: '2026-12-18T14:05:00.000Z',
+    gitCommit: DEFAULT_REVISION,
+    command: `node benchmarks/run_multi_model_bench.mjs --provider xiaomi --model ${model} --cases ${orderedFailed.join(',')}`,
+    providerId: 'xiaomi',
+    toolScope: 'isolated-benchmark',
+    vendorName: 'xiaomi',
+    protocol: 'openai-compatible',
+    via: 'direct',
+    configuredModel: model,
+    reportedModelVersion: model,
+    allPassed: true,
+    cases: orderedFailed.map((caseId) => {
+      const tpl = firstLogs.deepseek.cases.find((c) => c.caseId === caseId);
+      const clone = structuredClone(tpl);
+      clone.reportedModelVersion = model;
+      return clone;
+    }),
+  };
+
+  return { first, retest };
 }
 
 function buildValidRetestLogs(firstLogs) {
@@ -136,13 +252,14 @@ test('accepts real first-round logs paired with valid retests in memory and pres
     'complete',
     'results',
   ]);
-  assert.equal(summary.revision, '0780eaf');
+  const expectedStats = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
+  assert.equal(summary.revision, DEFAULT_REVISION);
   assert.deepEqual(summary.expected, [...DEFAULT_EXPECTED_CASES]);
-  assert.equal(summary.firstPass, 40);
-  assert.equal(summary.passed, 63);
-  assert.equal(summary.total, 77);
-  assert.equal(summary.complete, 9);
-  assert.equal(summary.results.length, 11);
+  assert.equal(summary.firstPass, expectedStats.firstPass);
+  assert.equal(summary.passed, expectedStats.passed);
+  assert.equal(summary.total, expectedStats.total);
+  assert.equal(summary.complete, expectedStats.complete);
+  assert.equal(summary.results.length, expectedStats.providerCount);
 
   for (const row of summary.results) {
     assert.deepEqual(Object.keys(row), [
@@ -207,14 +324,17 @@ test('accepts real first-round logs paired with valid retests in memory and pres
 
 test('verifies temporary archive via verifyReleaseEvidence and CLI entrypoint without touching repo', () => {
   const { firstLogs, retestLogs } = makeFixture();
+  const expectedStats = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
   withTempArchive(firstLogs, retestLogs, (tmpDir) => {
     const summaryFromApi = verifyReleaseEvidence({
       root: tmpDir,
       revision: DEFAULT_REVISION,
     });
-    assert.equal(summaryFromApi.complete, 9);
-    assert.equal(summaryFromApi.firstPass, 40);
-    assert.equal(summaryFromApi.passed, 63);
+    assert.equal(summaryFromApi.complete, expectedStats.complete);
+    assert.equal(summaryFromApi.firstPass, expectedStats.firstPass);
+    assert.equal(summaryFromApi.passed, expectedStats.passed);
+    assert.equal(summaryFromApi.total, expectedStats.total);
+    assert.equal(summaryFromApi.results.length, expectedStats.providerCount);
 
     const stdout = execFileSync(
       process.execPath,
@@ -228,6 +348,7 @@ test('verifies temporary archive via verifyReleaseEvidence and CLI entrypoint wi
 
 test('handles honest partial retest recovery without counting incomplete provider as complete', () => {
   const { firstLogs, retestLogs } = makeFixture();
+  const baseline = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
   // Suppose hunyuan's retest for Case-02 still fails honestly
   const failedCase = retestLogs.hunyuan.cases[0];
   failedCase.passed = false;
@@ -255,8 +376,8 @@ test('handles honest partial retest recovery without counting incomplete provide
   assert.equal(hunyuan.firstPass, 6);
   assert.equal(hunyuan.recovered, 0);
   assert.equal(hunyuan.passed, 6);
-  assert.equal(summary.passed, 62);
-  assert.equal(summary.complete, 8);
+  assert.equal(summary.passed, baseline.passed - 1);
+  assert.equal(summary.complete, baseline.complete - 1);
 });
 
 test('accepts alternative valid tool evidence for Case-01 (MANUAL_REVIEW_REQUIRED) and Case-04 (NO_CHANGES_NEEDED)', () => {
@@ -293,8 +414,10 @@ test('accepts alternative valid tool evidence for Case-01 (MANUAL_REVIEW_REQUIRE
     },
   ];
 
+  const baseline = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
   const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
-  assert.equal(summary.complete, 9);
+  assert.equal(summary.complete, baseline.complete);
+  assert.equal(summary.passed, baseline.passed);
 });
 
 test('rejects splicing across git revisions, models, protocols, routes, timestamps, or duplicate vendors', () => {
@@ -632,6 +755,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
   // Partial 403 with retest that also hits HTTP 403 -> honestly recorded as incomplete (not complete)
   {
     const { firstLogs, retestLogs } = makeFixture();
+    const baseline = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
     const failingCase = retestLogs.hunyuan.cases[0];
     failingCase.passed = false;
     failingCase.toolCalls = [];
@@ -643,7 +767,8 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     const hunyuan = summary.results.find((r) => r.id === 'hunyuan');
     assert.equal(hunyuan.blocked, false);
     assert.equal(hunyuan.passed, 6);
-    assert.equal(summary.complete, 8);
+    assert.equal(summary.passed, baseline.passed - 1);
+    assert.equal(summary.complete, baseline.complete - 1);
   }
 });
 
@@ -851,4 +976,290 @@ test('CLI exits non-zero with clear error on missing retest, malformed JSON, or 
 
   // Unknown CLI flag
   assert.throws(() => parseCliArgs(['--unknown-flag']), /Unknown CLI option/);
+});
+
+test('verifies real repository archive and real 11-vendor historical baseline without hardcoded totals', () => {
+  // 1. Real original 11-vendor historical baseline (real first + real retest logs, without xiaomi)
+  const historical = loadRealHistoricalBaseline();
+  const historicalExpected = computeExpectedStats(
+    historical.firstLogs,
+    historical.retestLogs,
+    DEFAULT_PROVIDER_IDS,
+  );
+  withTempArchive(historical.firstLogs, historical.retestLogs, (tmpDir) => {
+    const summary = verifyReleaseEvidence({ root: tmpDir, revision: DEFAULT_REVISION });
+    assert.deepEqual(
+      summary.results.map((r) => r.id),
+      [...DEFAULT_PROVIDER_IDS],
+    );
+    assert.equal(summary.firstPass, historicalExpected.firstPass);
+    assert.equal(summary.passed, historicalExpected.passed);
+    assert.equal(summary.total, historicalExpected.total);
+    assert.equal(summary.complete, historicalExpected.complete);
+  });
+
+  // 2. Real current repository archive (auto-detects optional xiaomi presence without hardcoded counts)
+  const presentOptional = OPTIONAL_PROVIDER_IDS.filter((id) =>
+    fs.existsSync(path.join(REAL_FIRST_DIR, `${id}.json`)),
+  );
+  const expectedIds = [...DEFAULT_PROVIDER_IDS, ...presentOptional].sort((a, b) => a.localeCompare(b));
+  const realSummary = verifyReleaseEvidence();
+  assert.equal(realSummary.revision, DEFAULT_REVISION);
+  assert.deepEqual(realSummary.expected, [...DEFAULT_EXPECTED_CASES]);
+  assert.deepEqual(
+    realSummary.results.map((r) => r.id),
+    expectedIds,
+  );
+  assert.equal(realSummary.total, realSummary.results.length * realSummary.expected.length);
+  assert.equal(
+    realSummary.firstPass,
+    realSummary.results.reduce((sum, r) => sum + r.firstPass, 0),
+  );
+  assert.equal(
+    realSummary.passed,
+    realSummary.results.reduce((sum, r) => sum + r.passed, 0),
+  );
+  assert.equal(
+    realSummary.complete,
+    realSummary.results.filter((r) => !r.blocked && r.passed === realSummary.expected.length).length,
+  );
+});
+
+test('auto-detects in-memory xiaomi extension (7/7 first pass and retest recovery) with unchanged summary schema', () => {
+  // Full 7/7 first-round pass (providerId=vendorName=xiaomi, protocol=openai-compatible, via=direct)
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const baseSummary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const { first } = buildXiaomiLogs(firstLogs);
+    firstLogs.xiaomi = first;
+
+    const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    assert.deepEqual(Object.keys(summary), Object.keys(baseSummary));
+    assert.equal(summary.results.length, baseSummary.results.length + 1);
+    assert.equal(summary.total, baseSummary.total + DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.firstPass, baseSummary.firstPass + DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.passed, baseSummary.passed + DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.complete, baseSummary.complete + 1);
+
+    const xiaomiRow = summary.results.find((r) => r.id === 'xiaomi');
+    assert.deepEqual(xiaomiRow, {
+      id: 'xiaomi',
+      vendor: 'xiaomi',
+      model: 'mimo-v2.6-pro',
+      protocol: 'openai-compatible',
+      route: 'direct',
+      blocked: false,
+      firstPass: DEFAULT_EXPECTED_CASES.length,
+      recovered: 0,
+      passed: DEFAULT_EXPECTED_CASES.length,
+    });
+
+    // Temp archive + CLI auto-detection
+    withTempArchive(firstLogs, retestLogs, (tmpDir) => {
+      const apiSummary = verifyReleaseEvidence({ root: tmpDir });
+      assert.deepEqual(apiSummary, summary);
+      const cliOut = execFileSync(process.execPath, [CHECK_SCRIPT, '--root', tmpDir], {
+        encoding: 'utf8',
+      });
+      assert.deepEqual(JSON.parse(cliOut), summary);
+    });
+  }
+
+  // Partial first-round pass + valid retest recovery for xiaomi
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const baseSummary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const { first, retest } = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02', 'Case-03'] });
+    firstLogs.xiaomi = first;
+    retestLogs.xiaomi = retest;
+
+    const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const xiaomiRow = summary.results.find((r) => r.id === 'xiaomi');
+    assert.equal(xiaomiRow.firstPass, DEFAULT_EXPECTED_CASES.length - 2);
+    assert.equal(xiaomiRow.recovered, 2);
+    assert.equal(xiaomiRow.passed, DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.firstPass, baseSummary.firstPass + DEFAULT_EXPECTED_CASES.length - 2);
+    assert.equal(summary.passed, baseSummary.passed + DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.complete, baseSummary.complete + 1);
+  }
+});
+
+test('rejects xiaomi duplicates, model impersonation, mixed versions, and invalid xiaomi retests', () => {
+  // Duplicate xiaomi in explicit ids (exact & case variant)
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    firstLogs.xiaomi = buildXiaomiLogs(firstLogs).first;
+    assert.throws(
+      () =>
+        verifyReleaseEvidenceRecords({
+          ids: [...DEFAULT_PROVIDER_IDS, 'xiaomi', 'xiaomi'],
+          firstLogs,
+          retestLogs,
+        }),
+      /Duplicate entry "xiaomi" in ids/,
+    );
+    assert.throws(
+      () =>
+        verifyReleaseEvidenceRecords({
+          ids: [...DEFAULT_PROVIDER_IDS, 'xiaomi', 'XIAOMI'],
+          firstLogs,
+          retestLogs,
+        }),
+      /Duplicate entry "XIAOMI" in ids/,
+    );
+  }
+
+  // Extra xiaomi alias file/entry alongside xiaomi
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    firstLogs.xiaomi = buildXiaomiLogs(firstLogs).first;
+    firstLogs.mimo = { ...structuredClone(firstLogs.xiaomi), providerId: 'mimo' };
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /Unexpected first-round log\(s\) not in expected provider list: mimo/,
+    );
+  }
+
+  // Duplicate xiaomi vendor across two providers (alias normalization)
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    firstLogs.xiaomi = buildXiaomiLogs(firstLogs).first;
+    firstLogs.xai.vendorName = 'Xiaomi MiMo';
+    retestLogs.xai.vendorName = 'Xiaomi MiMo';
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /Duplicate vendorName/,
+    );
+  }
+
+  // Model impersonation: xiaomi configured as mimo-v2.6-pro but reporting another vendor's model
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first } = buildXiaomiLogs(firstLogs);
+    first.reportedModelVersion = 'hy4';
+    for (const c of first.cases) c.reportedModelVersion = 'hy4';
+    firstLogs.xiaomi = first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/first\] reportedModelVersion "hy4" does not match provider "xiaomi"/,
+    );
+  }
+
+  // Model impersonation: xiaomi configured and reported as deepseek
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first } = buildXiaomiLogs(firstLogs, { model: 'deepseek-chat' });
+    first.reportedModelVersion = 'deepseek-flash';
+    for (const c of first.cases) c.reportedModelVersion = 'deepseek-flash';
+    firstLogs.xiaomi = first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/first\] configuredModel "deepseek-chat" does not match provider "xiaomi"/,
+    );
+  }
+
+  // Model impersonation: single case spliced to another model inside xiaomi log
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first } = buildXiaomiLogs(firstLogs);
+    first.cases[0].reportedModelVersion = 'hy4';
+    firstLogs.xiaomi = first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/first\/Case-01\] Model mismatch on passed case/,
+    );
+  }
+
+  // Model impersonation: xiaomi vendorName spoofing another vendor
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first } = buildXiaomiLogs(firstLogs);
+    first.vendorName = 'Tencent Hunyuan';
+    firstLogs.xiaomi = first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/first\] vendorName mismatch for provider "xiaomi"/,
+    );
+  }
+
+  // Model impersonation: xiaomi command --model contradicts configuredModel
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first } = buildXiaomiLogs(firstLogs);
+    first.command = first.command.replace('mimo-v2.6-pro', 'mimo-v2-flash');
+    firstLogs.xiaomi = first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/first\] command --model mismatch/,
+    );
+  }
+
+  // Model impersonation: xiaomi retest switches model version
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first, retest } = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] });
+    retest.reportedModelVersion = 'mimo-v2-flash';
+    for (const c of retest.cases) c.reportedModelVersion = 'mimo-v2-flash';
+    firstLogs.xiaomi = first;
+    retestLogs.xiaomi = retest;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/retest\] Cross-phase mismatch for "reportedModelVersion"/,
+    );
+  }
+
+  // Mixed git revision in xiaomi first & retest
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first } = buildXiaomiLogs(firstLogs);
+    first.gitCommit = '8b3455d';
+    firstLogs.xiaomi = first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/first\] gitCommit mismatch/,
+    );
+  }
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { first, retest } = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] });
+    retest.gitCommit = '8b3455d';
+    firstLogs.xiaomi = first;
+    retestLogs.xiaomi = retest;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /\[xiaomi\/retest\] gitCommit mismatch/,
+    );
+  }
+
+  // Orphan retest/xiaomi.json without first/xiaomi.json
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    const { retest } = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] });
+    retestLogs.xiaomi = retest;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /Unexpected retest log\(s\) not in expected provider list: xiaomi/,
+    );
+  }
+
+  // Unexpected retest when xiaomi already passed 7/7 in first
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    firstLogs.xiaomi = buildXiaomiLogs(firstLogs).first;
+    retestLogs.xiaomi = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] }).retest;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /Unexpected retest log for provider "xiaomi" which already passed/,
+    );
+  }
+
+  // Missing retest when xiaomi has first-round non-403 failure
+  {
+    const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
+    firstLogs.xiaomi = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] }).first;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      /Missing retest log for provider "xiaomi"/,
+    );
+  }
 });

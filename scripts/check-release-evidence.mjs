@@ -19,6 +19,7 @@ export const DEFAULT_PROVIDER_IDS = Object.freeze([
   'xai',
   'zhipu',
 ]);
+export const OPTIONAL_PROVIDER_IDS = Object.freeze(['xiaomi']);
 export const DEFAULT_EXPECTED_CASES = Object.freeze([
   'Case-01',
   'Case-01B',
@@ -46,6 +47,21 @@ export const CASE_SPECS = Object.freeze({
 
 const GIT_COMMIT_RE = /^[0-9a-f]{7,40}$/i;
 const HTTP_403_RE = /\bHTTP\s*403\b/i;
+const XIAOMI_VENDOR_RE = /^(?:xiaomi(?:[\s_-]*mimo)?|mimo|小米.*)$/i;
+const PROVIDER_MODEL_PATTERNS = Object.freeze({
+  anthropic: /^(?:anthropic\/)?claude(?:[-_.\s\d]|$)/i,
+  deepseek: /^(?:deepseek\/)?deepseek(?:[-_.\s\d]|$)/i,
+  gemini: /^(?:google\/)?gemini(?:[-_.\s\d]|$)/i,
+  hunyuan: /^(?:tencent\/)?(?:hunyuan|hy\d)(?:[-_.\s\d]|$)/i,
+  kimi: /^(?:moonshot(?:ai)?\/)?(?:kimi|moonshot)(?:[-_.\s\d]|$)/i,
+  minimax: /^(?:minimax\/)?minimax(?:[-_.\s\d]|$)/i,
+  openai: /^(?:openai\/)?(?:gpt|o[134])(?:[-_.\s\d]|$)/i,
+  qwen: /^(?:qwen\/)?qwen(?:[-_.\s\d]|$)/i,
+  stepfun: /^(?:stepfun\/)?step(?:[-_.\s\d]|$)/i,
+  xai: /^(?:x-?ai\/)?grok(?:[-_.\s\d]|$)/i,
+  xiaomi: /^(?:xiaomi[\/_-])?mimo(?:[-_.\s\d]|$)/i,
+  zhipu: /^(?:(?:zhipu|thudm)\/)?(?:glm|chatglm)(?:[-_.\s\d]|$)/i,
+});
 const ALLOWED_TOOL_SET = new Set(ALLOWED_BENCHMARK_TOOLS);
 const CROSS_PHASE_FIELDS = Object.freeze([
   'gitCommit',
@@ -99,7 +115,12 @@ function toRecordMap(input, label) {
   return out;
 }
 
-function validateUniqueStringList(list, label) {
+function canonicalVendorKey(vendorName) {
+  const normalized = vendorName.trim().toLowerCase().replace(/\s+/g, ' ');
+  return XIAOMI_VENDOR_RE.test(normalized) ? 'xiaomi' : normalized;
+}
+
+function validateUniqueStringList(list, label, { caseInsensitive = false } = {}) {
   if (!Array.isArray(list) || list.length === 0) {
     fail(`${label} must be a non-empty array of strings`);
   }
@@ -109,11 +130,25 @@ function validateUniqueStringList(list, label) {
     if (!isNonEmptyString(item)) {
       fail(`${label}[${i}] must be a non-empty string`);
     }
-    if (seen.has(item)) {
+    const key = caseInsensitive ? item.trim().toLowerCase() : item;
+    if (seen.has(key)) {
       fail(`Duplicate entry "${item}" in ${label}`);
     }
-    seen.add(item);
+    seen.add(key);
   }
+}
+
+function resolveProviderIds(ids, firstMap) {
+  if (ids !== undefined) {
+    return ids;
+  }
+  const resolved = [...DEFAULT_PROVIDER_IDS];
+  for (const optionalId of OPTIONAL_PROVIDER_IDS) {
+    if (firstMap.has(optionalId) && !resolved.includes(optionalId)) {
+      resolved.push(optionalId);
+    }
+  }
+  return resolved.sort((a, b) => a.localeCompare(b));
 }
 
 function extractCliFlagValue(command, flag) {
@@ -445,6 +480,24 @@ function validateLog({ log, firstLog, id, phase, revision, scope, expected }) {
     }
   }
 
+  if (id === 'xiaomi' && !XIAOMI_VENDOR_RE.test(log.vendorName.trim())) {
+    fail(`${prefix} vendorName mismatch for provider "xiaomi": got ${JSON.stringify(log.vendorName)}`);
+  }
+
+  const modelPattern = PROVIDER_MODEL_PATTERNS[id];
+  if (modelPattern) {
+    if (!modelPattern.test(log.configuredModel.trim())) {
+      fail(
+        `${prefix} configuredModel ${JSON.stringify(log.configuredModel)} does not match provider "${id}" (model impersonation is forbidden)`,
+      );
+    }
+    if (!modelPattern.test(log.reportedModelVersion.trim())) {
+      fail(
+        `${prefix} reportedModelVersion ${JSON.stringify(log.reportedModelVersion)} does not match provider "${id}" (model impersonation is forbidden)`,
+      );
+    }
+  }
+
   validateCaseList(log, id, phase, scope);
   validateCommand(log, id, phase, scope);
 
@@ -540,7 +593,7 @@ function validateLog({ log, firstLog, id, phase, revision, scope, expected }) {
 
 export function verifyReleaseEvidenceRecords({
   revision = DEFAULT_REVISION,
-  ids = DEFAULT_PROVIDER_IDS,
+  ids,
   expected = DEFAULT_EXPECTED_CASES,
   firstLogs,
   retestLogs = {},
@@ -548,12 +601,13 @@ export function verifyReleaseEvidenceRecords({
   if (typeof revision !== 'string' || !GIT_COMMIT_RE.test(revision)) {
     fail(`Invalid revision ${JSON.stringify(revision)}: expected 7-40 hex git commit SHA`);
   }
-  validateUniqueStringList(ids, 'ids');
   validateUniqueStringList(expected, 'expected');
 
   const firstMap = toRecordMap(firstLogs, 'firstLogs');
   const retestMap = toRecordMap(retestLogs, 'retestLogs');
-  const idSet = new Set(ids);
+  const resolvedIds = resolveProviderIds(ids, firstMap);
+  validateUniqueStringList(resolvedIds, 'ids', { caseInsensitive: true });
+  const idSet = new Set(resolvedIds);
 
   const extraFirstIds = [...firstMap.keys()].filter((id) => !idSet.has(id));
   if (extraFirstIds.length > 0) {
@@ -566,9 +620,10 @@ export function verifyReleaseEvidenceRecords({
   }
 
   const vendorOwners = new Map();
+  const modelOwners = new Map();
   const results = [];
 
-  for (const id of ids) {
+  for (const id of resolvedIds) {
     if (!firstMap.has(id)) {
       fail(`Missing first-round log for provider "${id}"`);
     }
@@ -583,13 +638,21 @@ export function verifyReleaseEvidenceRecords({
       expected,
     });
 
-    const normalizedVendor = first.vendorName.trim().toLowerCase();
+    const normalizedVendor = canonicalVendorKey(first.vendorName);
     if (vendorOwners.has(normalizedVendor)) {
       fail(
         `Duplicate vendorName "${first.vendorName}" across providers "${vendorOwners.get(normalizedVendor)}" and "${id}"`,
       );
     }
     vendorOwners.set(normalizedVendor, id);
+
+    const normalizedModel = first.reportedModelVersion.trim().toLowerCase();
+    if (modelOwners.has(normalizedModel)) {
+      fail(
+        `Duplicate reportedModelVersion "${first.reportedModelVersion}" across providers "${modelOwners.get(normalizedModel)}" and "${id}"`,
+      );
+    }
+    modelOwners.set(normalizedModel, id);
 
     const failed = first.cases.filter((entry) => !entry.passed);
     const blocked =
@@ -710,7 +773,7 @@ function loadPhaseDirectory(dirPath, phase, required) {
 export function verifyReleaseEvidence({
   root,
   revision = DEFAULT_REVISION,
-  ids = DEFAULT_PROVIDER_IDS,
+  ids,
   expected = DEFAULT_EXPECTED_CASES,
 } = {}) {
   const archiveRoot = root
