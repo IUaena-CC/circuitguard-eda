@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "turns": 2,
+  "tokenUsage": {
+    "promptTokens": 5889,
+    "completionTokens": 451,
+    "totalTokens": 6340
+  },
+  "byteIdentical": true,
+  "parsedVerdict": {
+    "finalStatus": "AUDIT_COMPLETE",
+    "detectedCodes": [
+      "PWR_FB_OVER_VOLTAGE"
+    ],
+    "byteIdentical": true
+  },
+  "toolCalls": [
+    {
+      "toolName": "run_electrical_audit",
+      "isError": false
+    }
+  ]
+}

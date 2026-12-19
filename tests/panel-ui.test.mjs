@@ -1205,3 +1205,42 @@ test('AI final response cleans Markdown noise into plain text without innerHTML 
   assert.ok(aiEl.textContent.includes('C1 | 过压 | 换 16V'));
   assert.ok(aiEl.textContent.includes('<script>alert(1)</script>'));
 });
+
+test('All providers not ready: shows no-model hint, blocks agent/quick send without network, keeps config dropdown, recovers on ready', async () => {
+  let ready = false;
+  const rpcs = [];
+  const bus = createMockBus(async (topic, payload) => {
+    rpcs.push(topic === 'cg:sidecarFetch' ? payload.path : topic);
+    if (topic === 'cg:getConfig') return { sidecarUrl: 'http://127.0.0.1:18432', token: '', safeCopyMode: true, autoSyncSelection: true };
+    if (topic === 'cg:probeSidecar') {
+      const h = makeReadyHealth();
+      if (!ready) h.providers = [{ id: 'openai', vendorName: 'OpenAI', status: 'NOT_CONFIGURED', via: 'direct' }];
+      return { state: 'READY', health: h };
+    }
+    if (topic === 'cg:getEditorContext') return makeEditorContext();
+    if (topic === 'cg:connectWs') return { ok: true };
+    throw new Error(`Unexpected RPC: ${topic} ${JSON.stringify(payload)}`);
+  });
+  const ui = createPanelHarness({ eda: { sys_MessageBus: bus } });
+  await ui.clock.advanceBy(50);
+
+  const msg = '未配置可用模型，请在本机 .env 配置并重启 Sidecar / 刷新';
+  assert.ok(ui.el('agent-llm-hint').textContent.includes(msg));
+  assert.ok(!ui.el('agent-provider').innerHTML.includes('OpenAI (direct)'));
+  assert.ok(ui.el('cfg-provider').innerHTML.includes('OpenAI'), 'config dropdown still allows saving preference');
+  assert.equal(ui.el('btn-send-agent').disabled, true);
+
+  const before = rpcs.length;
+  ui.el('agent-prompt').value = '审计';
+  ui.el('btn-send-agent').click();
+  await ui.clock.advanceBy(50);
+  assert.ok(!rpcs.slice(before).includes('/api/agent/chat'), 'no agent request sent');
+
+  ready = true;
+  ui.el('btn-refresh-ctx').click();
+  await ui.clock.advanceBy(50);
+  assert.equal(ui.el('agent-llm-hint').classList.contains('hidden'), true);
+  assert.equal(ui.el('agent-provider').disabled, false);
+  assert.equal(ui.el('btn-send-agent').disabled, false);
+  assert.ok(ui.el('agent-provider').innerHTML.includes('OpenAI'));
+});

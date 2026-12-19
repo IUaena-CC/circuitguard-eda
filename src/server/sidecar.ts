@@ -128,6 +128,40 @@ function isAllowedOrigin(origin: string | undefined): { allowed: boolean; corsOr
   return { allowed: false, corsOrigin: '' };
 }
 
+function isOpaqueOrigin(origin: string | undefined): boolean {
+  if (!origin) return false;
+  const t = origin.trim().toLowerCase();
+  return (
+    t === 'null' ||
+    t.startsWith('file:') ||
+    t.startsWith('app:') ||
+    t.startsWith('capacitor:') ||
+    t.startsWith('chrome-extension:') ||
+    t.startsWith('vscode-webview:')
+  );
+}
+
+function isLoopbackHostName(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return h === 'localhost' || h === '::1' || h === '127.0.0.1' || /^127(\.\d{1,3}){3}$/.test(h);
+}
+
+function isHostHeaderAllowed(hostHeader: string | undefined, boundHost: string, port: number): boolean {
+  // Only DNS-rebinding-protect loopback binds; non-loopback binds require a token.
+  if (!isLoopbackHostName(boundHost)) return true;
+  if (!hostHeader) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(`http://${hostHeader.trim()}`);
+  } catch {
+    return false;
+  }
+  if (parsed.port && Number(parsed.port) !== port) return false;
+  if (!parsed.port && port !== 80) return false;
+  const name = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return isLoopbackHostName(name) || name === boundHost.toLowerCase().replace(/^\[|\]$/g, '');
+}
+
 function setCorsHeaders(res: ServerResponse, corsOrigin: string): void {
   res.setHeader('Access-Control-Allow-Origin', corsOrigin || '*');
   res.setHeader('Vary', 'Origin');
@@ -413,6 +447,12 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
     options.port ??
     (process.env.CIRCUITGUARD_SIDECAR_PORT ? Number(process.env.CIRCUITGUARD_SIDECAR_PORT) : DEFAULT_SIDE_CAR_PORT);
   const expectedToken = (options.token ?? process.env.CIRCUITGUARD_SIDECAR_TOKEN ?? '').trim();
+  if (!isLoopbackHostName(host) && !expectedToken) {
+    throw new Error(
+      `Refusing to bind CircuitGuard Sidecar to non-loopback host "${host}" without an explicit token (--token / CIRCUITGUARD_SIDECAR_TOKEN).`,
+    );
+  }
+  let boundPort = 0;
   const useWorker = !options.runner;
   const runner = options.runner ?? new LcedaRunner({ timeoutMs: 180_000 });
 
@@ -493,6 +533,11 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
     const originCheck = isAllowedOrigin(originHeader);
 
+    if (!isHostHeaderAllowed(req.headers.host, host, boundPort)) {
+      sendJson(res, 403, { ok: false, error: 'Forbidden host for CircuitGuard Sidecar' }, '');
+      return;
+    }
+
     if (!originCheck.allowed) {
       sendJson(res, 403, { ok: false, error: 'Forbidden origin for CircuitGuard Sidecar' });
       return;
@@ -506,7 +551,10 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
     }
 
     const providedToken = extractRequestToken(req, reqUrl);
-    const authenticated = !expectedToken || providedToken === expectedToken;
+    // Opaque origins (null/file/app/...) are never trusted without a configured, matching token.
+    const opaqueOrigin = isOpaqueOrigin(originHeader);
+    const authenticated = expectedToken ? providedToken === expectedToken : !opaqueOrigin;
+    const authRequired = Boolean(expectedToken) || opaqueOrigin;
 
     if (req.method === 'GET' && reqUrl.pathname === '/api/health') {
       if (!authenticated) {
@@ -517,7 +565,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             ok: true,
             service: 'circuitguard-sidecar',
             version: SIDECAR_VERSION,
-            authRequired: true,
+            authRequired,
             authenticated: false,
           },
           originCheck.corsOrigin,
@@ -1501,8 +1549,14 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
   wsHub = attachWebSocketServer(server, '/ws', (req) => {
     const reqUrl = new URL(req.url ?? '/', `http://${host}`);
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+    if (!isHostHeaderAllowed(req.headers.host, host, boundPort)) {
+      return { ok: false, status: 403, reason: 'Forbidden Host' };
+    }
     if (!isAllowedOrigin(originHeader).allowed) {
       return { ok: false, status: 403, reason: 'Forbidden Origin' };
+    }
+    if (!expectedToken && isOpaqueOrigin(originHeader)) {
+      return { ok: false, status: 401, reason: 'Unauthorized' };
     }
     if (expectedToken && extractRequestToken(req, reqUrl) !== expectedToken) {
       return { ok: false, status: 401, reason: 'Unauthorized' };
@@ -1520,6 +1574,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
 
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : requestedPort;
+  boundPort = actualPort;
   const baseUrl = `http://${host}:${actualPort}`;
   const wsUrl = `ws://${host}:${actualPort}/ws`;
   const previewUrl = `${baseUrl}/preview`;

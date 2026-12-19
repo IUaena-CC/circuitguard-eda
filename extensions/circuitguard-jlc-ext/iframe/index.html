@@ -304,6 +304,7 @@
             </select>
             <select id="agent-provider" title="选择在线大模型"></select>
           </div>
+          <div id="agent-llm-hint" class="hidden" style="color:#fbbf24;font-size:12px;"></div>
           <textarea id="agent-prompt" rows="2" placeholder="输入指令，例如：帮我检查 Type-C CC 与 VBUS 载流宽度并自动修复..."></textarea>
           <div class="composer-row" style="justify-content:flex-end;">
             <button class="btn primary" id="btn-send-agent">发送给 AI Agent</button>
@@ -446,6 +447,7 @@
         },
         configLoaded: false,
         health: null,
+        llmUnavailable: false,
         probeState: 'CHECKING',
         editorContext: null,
         projectPath: '',
@@ -938,6 +940,13 @@
         if (retryBtn) retryBtn.addEventListener('click', () => refreshStatusAndContext());
       }
 
+      const NO_LLM_MSG = '未配置可用模型，请在本机 .env 配置并重启 Sidecar / 刷新';
+
+      function syncAgentControls() {
+        const busy = Boolean(state.activeAgentRun && !state.activeAgentRun.finished);
+        setAgentPromptControlsDisabled(busy || state.llmUnavailable);
+      }
+
       function populateProviderDropdowns(health) {
         const list = Array.isArray(health?.providers) ? health.providers : [];
         const ready = list.filter(
@@ -947,6 +956,10 @@
             p.status === 'GATEWAY_SILICONFLOW_READY',
         );
         const optionsSource = ready.length > 0 ? ready : list;
+        state.llmUnavailable = list.length > 0 && ready.length === 0;
+        const hint = el('agent-llm-hint');
+        hint.textContent = state.llmUnavailable ? NO_LLM_MSG : '';
+        hint.classList.toggle('hidden', !state.llmUnavailable);
         const rec = state.config.provider || health?.recommendedProvider || (optionsSource[0]?.id || 'qwen');
 
         for (const selectId of ['cfg-provider', 'agent-provider']) {
@@ -961,6 +974,13 @@
             sel.value = rec;
           }
         }
+        if (state.llmUnavailable) {
+          // 配置下拉保留全部以便保存偏好；Agent 下拉仅显示不可用占位
+          el('agent-provider').innerHTML = `<option value="" data-via="">${esc(NO_LLM_MSG)}</option>`;
+          el('agent-provider').value = '';
+        }
+        el('agent-provider').disabled = Boolean(state.llmUnavailable);
+        syncAgentControls();
       }
 
       function populateProjectSelector(ctx) {
@@ -1785,6 +1805,10 @@
           return;
         }
         if (state.activeAgentRun && !state.activeAgentRun.finished) return;
+        if (state.llmUnavailable) {
+          appendChatMsg('tool', NO_LLM_MSG);
+          return;
+        }
         const prompt = (overridePrompt || el('agent-prompt').value || '').trim();
         if (!prompt) return;
         const mode = (overrideMode || el('agent-mode').value || 'audit') === 'fix' ? 'fix' : 'audit';
@@ -1975,7 +1999,7 @@
           if (state.activeAgentRun === run) {
             state.activeAgentRun = null;
           }
-          setAgentPromptControlsDisabled(false);
+          syncAgentControls();
         }
       }
 
