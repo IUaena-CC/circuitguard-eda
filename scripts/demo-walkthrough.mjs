@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,8 +14,11 @@ import {
 } from '../src/index.ts';
 import { copyProjectToEmptyDir } from '../src/fixer/working-copy.ts';
 
-const SOURCE_COMMIT = '0780eaf';
+// Immutable multi-model benchmark archive baseline (not the current workspace source revision).
+const EVIDENCE_ARCHIVE_REVISION = '0780eaf';
 const TARGET_SOURCE_EXTENSIONS = new Set(['.esch2', '.epcb2', '.epan2']);
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const KNOWN_BLANK_PNG_SHA256 = 'ffcd78369b96679a50ddf0aaf9c18353418082f97efb4c0dc2147d9ec0e0197d';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const examplesRoot = path.join(repoRoot, 'examples');
@@ -22,7 +26,7 @@ const cliBin = path.join(repoRoot, 'bin', 'circuitguard.mjs');
 const strictScript = path.join(repoRoot, 'scripts', 'check-strict.mjs');
 const preflightScript = path.join(repoRoot, 'scripts', 'preflight-check.mjs');
 const releaseEvidenceScript = path.join(repoRoot, 'scripts', 'check-release-evidence.mjs');
-const releaseReadmePath = path.join(repoRoot, 'benchmarks', SOURCE_COMMIT, 'README.md');
+const releaseReadmePath = path.join(repoRoot, 'benchmarks', EVIDENCE_ARCHIVE_REVISION, 'README.md');
 
 const BENCHMARK_FIXTURES = [
   { id: 'Case-01', folder: '01_ldo_dcdc_overvoltage', critical: 2, codes: ['PWR_FB_OVER_VOLTAGE', 'CAP_DERATING_VIOLATION'], c1Value: '100uF' },
@@ -178,6 +182,22 @@ function runNodeJson(scriptPath, scriptArgs = []) {
   return JSON.parse(stdout);
 }
 
+function assertValidNonBlankPng(pngPath, label) {
+  assert.ok(typeof pngPath === 'string' && pngPath.length > 0 && fs.existsSync(pngPath), `Expected ${label} PNG file`);
+  const data = fs.readFileSync(pngPath);
+  assert.ok(data.length >= 24, `${label} PNG is too small (${data.length} bytes)`);
+  assert.ok(data.subarray(0, 8).equals(PNG_SIGNATURE), `${label} PNG missing valid PNG signature`);
+  assert.equal(data.readUInt32BE(8), 13, `${label} PNG invalid IHDR length`);
+  assert.equal(data.subarray(12, 16).toString('ascii'), 'IHDR', `${label} PNG missing IHDR header`);
+  assert.ok(data.readUInt32BE(16) > 0 && data.readUInt32BE(20) > 0, `${label} PNG must have positive dimensions`);
+  const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+  assert.notEqual(
+    sha256,
+    KNOWN_BLANK_PNG_SHA256,
+    `${label} PNG matches known blank capture SHA256 (${KNOWN_BLANK_PNG_SHA256})`,
+  );
+}
+
 function inspectReleaseEvidence({ allowMissing }) {
   if (!fs.existsSync(releaseEvidenceScript)) {
     if (allowMissing) {
@@ -187,7 +207,7 @@ function inspectReleaseEvidence({ allowMissing }) {
     assert.fail('Missing scripts/check-release-evidence.mjs');
   }
   if (!allowMissing) {
-    assert.ok(fs.existsSync(releaseReadmePath), `Missing benchmarks/${SOURCE_COMMIT}/README.md`);
+    assert.ok(fs.existsSync(releaseReadmePath), `Missing benchmarks/${EVIDENCE_ARCHIVE_REVISION}/README.md`);
   }
 
   const data = runNodeJson(releaseEvidenceScript);
@@ -219,15 +239,15 @@ function inspectReleaseEvidence({ allowMissing }) {
 
 async function main() {
   if (showHelp) {
-    logSafe(`CircuitGuard 新版参赛演示脚本 (${SOURCE_COMMIT})
+    logSafe(`CircuitGuard 新版参赛演示脚本（运行当前源码 · 多模型归档基线: ${EVIDENCE_ARCHIVE_REVISION}）
 用法:
-  node scripts/demo-walkthrough.mjs --dry-run   离线预检（校验 8 工程 24 源文件、离线断言与证据接口，不启动 EDA/模型）
+  node scripts/demo-walkthrough.mjs --dry-run   离线预检（校验 8 工程 24 源文件、离线断言与多模型归档基线 ${EVIDENCE_ARCHIVE_REVISION} 证据接口，不启动 EDA/模型）
   node scripts/demo-walkthrough.mjs             交互式真机录屏演示（按 Enter 逐幕推进）
   node scripts/demo-walkthrough.mjs --auto      连续自动真机录屏演示`);
     return;
   }
 
-  banner(`CircuitGuard 新版参赛演示脚手架 (${SOURCE_COMMIT} · 8工程24源文件 · 多厂商x7用例)`);
+  banner(`CircuitGuard 新版参赛演示脚手架 (当前源码 · 8工程24源文件 · 多模型归档基线 ${EVIDENCE_ARCHIVE_REVISION} · 多厂商x7用例)`);
   logSafe(`Mode: ${isDryRun ? 'DRY-RUN (offline only)' : isAuto ? 'AUTO-RUN' : 'INTERACTIVE'}`);
 
   verifyFixturesOffline();
@@ -291,6 +311,10 @@ async function main() {
       timeoutMs: 240_000,
     });
     assert.ok(vis01.markdownPath && fs.existsSync(vis01.markdownPath), 'Expected visual report markdown');
+    assert.equal(vis01.schematicMarkersHighlighted, 5, 'Expected 5 schematic markers in Case-01 visual report');
+    assert.equal(vis01.pcbMarkersHighlighted, 5, 'Expected 5 PCB markers in Case-01 visual report');
+    assertValidNonBlankPng(vis01.schematicPngPath, 'Case-01 schematic');
+    assertValidNonBlankPng(vis01.pcbPngPath, 'Case-01 PCB');
     logSafe(
       `Case-01 report -> ${vis01.markdownPath} (schMarkers=${vis01.schematicMarkersHighlighted}, pcbMarkers=${vis01.pcbMarkersHighlighted})`,
     );
@@ -360,8 +384,8 @@ async function main() {
     assert.deepEqual(computeProjectDigest(c5bDir), before5b);
     logSafe(`[Case-05B] ${a5b.findings.map((f) => `${f.code} [${f.severity}] -> ${f.title}`).join(' | ')}`);
 
-    await waitEnter('Scene 5: 多厂商 x 7 用例多模型发布证据核验');
-    banner(`Scene 5 / 6: ${SOURCE_COMMIT} 多模型实测证据 (首轮/复测分列 · Gemini/Qwen 403)`);
+    await waitEnter(`Scene 5: 多模型归档基线 (${EVIDENCE_ARCHIVE_REVISION}) 多厂商 x 7 用例发布证据核验`);
+    banner(`Scene 5 / 6: 多模型归档基线 ${EVIDENCE_ARCHIVE_REVISION} 实测证据 (首轮/复测分列 · Gemini/Qwen 403)`);
     inspectReleaseEvidence({ allowMissing: false });
 
     await waitEnter('Scene 6: 提交合规预检 (scripts/preflight-check.mjs)');

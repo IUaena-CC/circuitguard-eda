@@ -183,17 +183,18 @@ export function exportVisualAuditReport(
   const schShapes = collectMarkerShapes(result, 'sch');
   const pcbShapes = collectMarkerShapes(result, 'pcb');
   const color = resolveMarkerColor(result);
+  const expectPcb =
+    pcbShapes.length > 0 ||
+    result.hsg.boardOutlines.length > 0 ||
+    result.hsg.summary.pcbTrackCount > 0 ||
+    result.hsg.components.some((c) => c.pcb !== null);
 
-  let ownSessionId: string | null = null;
-  let sid = options.sessionId;
-  if (!sid) {
-    const openRes = runner.open(projectPathOrDir, true);
-    if (!openRes.ok || !openRes.value?.sessionId) {
-      throw new Error(`Failed to open JLCEDA session for visual report: ${JSON.stringify(openRes.error)}`);
-    }
-    sid = openRes.value.sessionId;
-    ownSessionId = sid;
-  }
+  const targetPaths = resolveProjectSessionPaths(projectPathOrDir);
+  const { sid, ownSessionId } = acquireProjectSession(runner, projectPathOrDir, targetPaths, {
+    sessionId: options.sessionId,
+    headless: true,
+    purpose: 'visual report',
+  });
 
   let schHighlighted = 0;
   let pcbHighlighted = 0;
@@ -209,6 +210,10 @@ const pcbShapes = ${JSON.stringify(pcbShapes)};
 const color = ${JSON.stringify(color)};
 const keepMarkers = ${JSON.stringify(keepMarkers)};
 const captureScreenshots = ${JSON.stringify(captureScreenshots)};
+const expectPcb = ${JSON.stringify(expectPcb)};
+const ACTIVATE_SETTLE_MS = 500;
+const FRAME_INTERVAL_MS = 450;
+const MAX_STABLE_ATTEMPTS = 6;
 
 await eda.dmt_Project.getReadyState();
 const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('vis-' + Math.random(), ms, r));
@@ -240,71 +245,152 @@ const blobToBase64 = async (blob) => {
   });
 };
 
-let schOk = false;
-let schHighlighted = 0;
-let schPngBase64 = null;
-const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-if (pages?.length > 1) throw new Error('Ambiguous schematic page for highlighting');
-if (pages?.length === 1) {
-  const schTab = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
-  if (schTab) {
-    await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
-    await eda.dmt_EditorControl.activateDocument(schTab);
-    await eda.dmt_EditorControl.zoomToAllPrimitives(schTab);
-    await eda.dmt_EditorControl.removeIndicatorMarkers(schTab);
-    if (schShapes.length > 0) {
-      schOk = await eda.dmt_EditorControl.generateIndicatorMarkers(schShapes, color, 3, false, schTab);
-      if (schOk) schHighlighted = schShapes.length;
-    } else {
-      schOk = true;
-    }
-    await sleep(350);
-    if (captureScreenshots) {
-      const img = await eda.dmt_EditorControl.getCurrentRenderedAreaImage(schTab);
-      schPngBase64 = await blobToBase64(img);
-    }
-    if (!keepMarkers) {
-      await eda.dmt_EditorControl.removeIndicatorMarkers(schTab);
-    }
+const captureFrame = async (tabId, label) => {
+  const img = await eda.dmt_EditorControl.getCurrentRenderedAreaImage(tabId);
+  const b64 = await blobToBase64(img);
+  if (!b64 || typeof b64 !== 'string') {
+    throw new Error('Failed to capture non-empty screenshot for ' + label);
   }
-}
+  return b64;
+};
 
-let pcbOk = false;
-let pcbHighlighted = 0;
-let pcbPngBase64 = null;
-const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-if (pcbs?.length > 1) throw new Error('Ambiguous PCB for highlighting');
-if (pcbs?.length === 1) {
-  const pcbTab = await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
-  if (pcbTab) {
-    await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000);
-    await eda.dmt_EditorControl.activateDocument(pcbTab);
-    await eda.dmt_EditorControl.zoomToAllPrimitives(pcbTab);
-    await eda.dmt_EditorControl.removeIndicatorMarkers(pcbTab);
-    if (pcbShapes.length > 0) {
-      pcbOk = await eda.dmt_EditorControl.generateIndicatorMarkers(pcbShapes, color, 8, false, pcbTab);
-      if (pcbOk) pcbHighlighted = pcbShapes.length;
-    } else {
-      pcbOk = true;
+const captureStableFrame = async (tabId, label, baselineB64) => {
+  await sleep(FRAME_INTERVAL_MS);
+  await captureFrame(tabId, label + ' warmup');
+
+  let prev = null;
+  let sawDiffFromBaseline = baselineB64 === null;
+  for (let attempt = 1; attempt <= MAX_STABLE_ATTEMPTS; attempt++) {
+    await sleep(FRAME_INTERVAL_MS);
+    const cur = await captureFrame(tabId, label);
+    if (baselineB64 !== null && cur === baselineB64) {
+      prev = null;
+      continue;
     }
-    await sleep(350);
+    sawDiffFromBaseline = true;
+    if (prev !== null && cur === prev) {
+      return cur;
+    }
+    prev = cur;
+  }
+
+  if (baselineB64 !== null && !sawDiffFromBaseline) {
+    throw new Error(
+      'Annotated ' + label + ' screenshot stayed identical to unmarked baseline after ' +
+      MAX_STABLE_ATTEMPTS + ' attempts',
+    );
+  }
+  throw new Error(
+    'Captured ' + label + ' screenshot did not stabilize across consecutive frames within ' +
+    MAX_STABLE_ATTEMPTS + ' attempts',
+  );
+};
+
+const captureDomain = async ({ label, docUuid, readyTimeoutMs, shapes, lineWidth }) => {
+  const tab = await eda.dmt_EditorControl.openDocument(docUuid);
+  if (!tab) throw new Error('Failed to open ' + label + ' document');
+
+  let markersAttempted = false;
+  let primaryError = null;
+  let cleanupError = null;
+  let highlighted = 0;
+  let pngBase64 = null;
+
+  try {
+    const ready = await eda.dmt_EditorControl.waitForDocumentReady(tab, readyTimeoutMs);
+    if (!ready) throw new Error('Timed out waiting for ' + label + ' document ready');
+
+    const activated = await eda.dmt_EditorControl.activateDocument(tab);
+    if (activated === false) throw new Error('Failed to activate ' + label + ' document');
+    await sleep(ACTIVATE_SETTLE_MS);
+
+    const preCleared = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
+    if (preCleared === false) throw new Error('Failed to clear existing indicator markers on ' + label);
+
+    const zoomed = await eda.dmt_EditorControl.zoomToAllPrimitives(tab);
+    if (zoomed === false) throw new Error('Failed to zoom ' + label + ' canvas to all primitives');
+
+    let baselinePng = null;
     if (captureScreenshots) {
-      const img = await eda.dmt_EditorControl.getCurrentRenderedAreaImage(pcbTab);
-      pcbPngBase64 = await blobToBase64(img);
+      baselinePng = await captureStableFrame(tab, label + ' baseline', null);
     }
-    if (!keepMarkers) {
-      await eda.dmt_EditorControl.removeIndicatorMarkers(pcbTab);
+
+    if (shapes.length > 0) {
+      markersAttempted = true;
+      const genOk = await eda.dmt_EditorControl.generateIndicatorMarkers(
+        shapes,
+        color,
+        lineWidth,
+        false,
+        tab,
+      );
+      if (genOk !== true) {
+        throw new Error('generateIndicatorMarkers failed on ' + label + ': ' + JSON.stringify(genOk));
+      }
+      highlighted = shapes.length;
+      if (captureScreenshots) {
+        pngBase64 = await captureStableFrame(tab, label + ' annotated', baselinePng);
+      }
+    } else if (captureScreenshots) {
+      pngBase64 = baselinePng;
+    }
+
+    return { ok: true, highlighted, pngBase64 };
+  } catch (err) {
+    primaryError = err;
+    throw err;
+  } finally {
+    if (!keepMarkers && markersAttempted) {
+      try {
+        const removed = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
+        if (removed === false) {
+          cleanupError = new Error('Failed to remove indicator markers after capture on ' + label);
+        }
+      } catch (err) {
+        cleanupError = err;
+      }
+    }
+    if (!primaryError && cleanupError) {
+      throw cleanupError;
     }
   }
+};
+
+const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+if (!Array.isArray(pages) || pages.length === 0) {
+  throw new Error('No schematic page found for visual audit');
+}
+if (pages.length > 1) throw new Error('Ambiguous schematic page for highlighting');
+const schRes = await captureDomain({
+  label: 'sch',
+  docUuid: pages[0].uuid,
+  readyTimeoutMs: 30000,
+  shapes: schShapes,
+  lineWidth: 3,
+});
+
+const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+if (Array.isArray(pcbs) && pcbs.length > 1) throw new Error('Ambiguous PCB for highlighting');
+let pcbRes = { ok: true, highlighted: 0, pngBase64: null };
+if (Array.isArray(pcbs) && pcbs.length === 1) {
+  pcbRes = await captureDomain({
+    label: 'pcb',
+    docUuid: pcbs[0].uuid,
+    readyTimeoutMs: 60000,
+    shapes: pcbShapes,
+    lineWidth: 8,
+  });
+} else if (expectPcb) {
+  throw new Error('No PCB document found for visual audit');
 }
 
 return {
-  schOk,
-  schHighlighted,
-  schPngBase64,
-  pcbOk,
-  pcbHighlighted,
-  pcbPngBase64,
+  schOk: schRes.ok,
+  schHighlighted: schRes.highlighted,
+  schPngBase64: schRes.pngBase64,
+  pcbOk: pcbRes.ok,
+  pcbHighlighted: pcbRes.highlighted,
+  pcbPngBase64: pcbRes.pngBase64,
 };
 `;
 
@@ -315,24 +401,50 @@ return {
       pcbOk: boolean;
       pcbHighlighted: number;
       pcbPngBase64: string | null;
-    }>(sid, remoteCode, options.timeoutMs ?? 90_000);
+    }>(sid, remoteCode, options.timeoutMs ?? 120_000);
 
     if (!invRes.ok || !invRes.value) {
       throw new Error(`Visual audit capture failed: ${JSON.stringify(invRes.error)}`);
     }
 
+    if (invRes.value.schOk !== true || invRes.value.schHighlighted !== schShapes.length) {
+      throw new Error(
+        `Schematic highlight/capture validation failed (schOk=${String(invRes.value.schOk)}, highlighted=${String(invRes.value.schHighlighted)}, expected=${schShapes.length})`,
+      );
+    }
+    if (expectPcb && (invRes.value.pcbOk !== true || invRes.value.pcbHighlighted !== pcbShapes.length)) {
+      throw new Error(
+        `PCB highlight/capture validation failed (pcbOk=${String(invRes.value.pcbOk)}, highlighted=${String(invRes.value.pcbHighlighted)}, expected=${pcbShapes.length})`,
+      );
+    }
+
     schHighlighted = invRes.value.schHighlighted;
     pcbHighlighted = invRes.value.pcbHighlighted;
 
-    if (invRes.value.schPngBase64) {
+    if (captureScreenshots) {
+      const schBuf =
+        typeof invRes.value.schPngBase64 === 'string' && invRes.value.schPngBase64.length > 0
+          ? Buffer.from(invRes.value.schPngBase64, 'base64')
+          : null;
+      if (!schBuf || schBuf.length === 0) {
+        throw new Error('Visual audit capture returned empty schematic PNG data');
+      }
       schPngBase64 = invRes.value.schPngBase64;
       schematicPngPath = path.join(outDir, 'schematic_annotated.png');
-      fs.writeFileSync(schematicPngPath, Buffer.from(invRes.value.schPngBase64, 'base64'));
-    }
-    if (invRes.value.pcbPngBase64) {
-      pcbPngBase64 = invRes.value.pcbPngBase64;
-      pcbPngPath = path.join(outDir, 'pcb_annotated.png');
-      fs.writeFileSync(pcbPngPath, Buffer.from(invRes.value.pcbPngBase64, 'base64'));
+      fs.writeFileSync(schematicPngPath, schBuf);
+
+      if (expectPcb || invRes.value.pcbPngBase64) {
+        const pcbBuf =
+          typeof invRes.value.pcbPngBase64 === 'string' && invRes.value.pcbPngBase64.length > 0
+            ? Buffer.from(invRes.value.pcbPngBase64, 'base64')
+            : null;
+        if (!pcbBuf || pcbBuf.length === 0) {
+          throw new Error('Visual audit capture returned empty PCB PNG data');
+        }
+        pcbPngBase64 = invRes.value.pcbPngBase64;
+        pcbPngPath = path.join(outDir, 'pcb_annotated.png');
+        fs.writeFileSync(pcbPngPath, pcbBuf);
+      }
     }
   } finally {
     if (ownSessionId) {
@@ -397,17 +509,65 @@ return {
 
 function normalizeEprj3Path(p: string | null | undefined): string {
   if (!p) return '';
-  return path.resolve(p).replace(/\\/g, '/').toLowerCase();
+  return path.resolve(p).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
 }
 
-function findActiveSessionForProject(runner: LcedaRunner, eprj3Path: string): string | null {
-  const target = normalizeEprj3Path(eprj3Path);
+function resolveProjectSessionPaths(projectPathOrDir: string): string[] {
+  try {
+    const manifest = resolveEprj3Project(projectPathOrDir);
+    return [manifest.eprj3Path, manifest.projectDir];
+  } catch {
+    return [projectPathOrDir];
+  }
+}
+
+function findActiveSessionForProject(runner: LcedaRunner, targetPaths: string[]): string | null {
+  if (typeof runner.sessionList !== 'function') return null;
+  const normalizedTargets = new Set(targetPaths.map((p) => normalizeEprj3Path(p)).filter(Boolean));
   const sessions = runner.sessionList();
   if (!sessions.ok || !Array.isArray(sessions.value)) return null;
   const hit = sessions.value.find(
-    (s) => s.status !== 'closed' && normalizeEprj3Path(s.path) === target,
+    (s) => s.status !== 'closed' && normalizedTargets.has(normalizeEprj3Path(s.path)),
   );
   return hit?.sessionId ?? null;
+}
+
+function acquireProjectSession(
+  runner: LcedaRunner,
+  projectPathOrDir: string,
+  targetPaths: string[],
+  options: { sessionId?: string; headless: boolean; purpose: string },
+): { sid: string; ownSessionId: string | null; reusedExistingSession: boolean } {
+  const normalizedTargets = new Set(targetPaths.map((p) => normalizeEprj3Path(p)).filter(Boolean));
+  if (options.sessionId) {
+    if (typeof runner.sessionList === 'function') {
+      const sessions = runner.sessionList();
+      if (sessions.ok && Array.isArray(sessions.value)) {
+        const hit = sessions.value.find((s) => s.sessionId === options.sessionId);
+        if (hit && hit.path && !normalizedTargets.has(normalizeEprj3Path(hit.path))) {
+          throw new Error(
+            `Session ${options.sessionId} (${hit.path}) does not match project ${projectPathOrDir}`,
+          );
+        }
+      }
+    }
+    return { sid: options.sessionId, ownSessionId: null, reusedExistingSession: true };
+  }
+
+  const existingSid = findActiveSessionForProject(runner, targetPaths);
+  if (existingSid) {
+    return { sid: existingSid, ownSessionId: null, reusedExistingSession: true };
+  }
+
+  const opened = runner.open(projectPathOrDir, options.headless);
+  if (!opened.ok || !opened.value?.sessionId) {
+    throw new Error(`Failed to open JLCEDA session for ${options.purpose}: ${JSON.stringify(opened.error)}`);
+  }
+  return {
+    sid: opened.value.sessionId,
+    ownSessionId: opened.value.sessionId,
+    reusedExistingSession: false,
+  };
 }
 
 export interface ApplyCanvasMarkersOptions {
@@ -439,19 +599,16 @@ export function applyCanvasMarkers(
 ): ApplyCanvasMarkersResult {
   const domain = options.domain ?? 'both';
   const manifest = resolveEprj3Project(result.projectDir);
-  const existingSid = options.sessionId ?? findActiveSessionForProject(runner, manifest.eprj3Path);
-  const reusedExistingSession = Boolean(existingSid);
-
-  let sid = existingSid;
-  let ownSessionId: string | null = null;
-  if (!sid) {
-    const opened = runner.open(manifest.eprj3Path, options.headless ?? true);
-    if (!opened.ok || !opened.value?.sessionId) {
-      throw new Error(`Failed to open JLCEDA session for canvas highlight: ${JSON.stringify(opened.error)}`);
-    }
-    sid = opened.value.sessionId;
-    ownSessionId = sid;
-  }
+  const { sid, ownSessionId, reusedExistingSession } = acquireProjectSession(
+    runner,
+    manifest.eprj3Path,
+    [manifest.eprj3Path, manifest.projectDir],
+    {
+      sessionId: options.sessionId,
+      headless: options.headless ?? true,
+      purpose: 'canvas highlight',
+    },
+  );
 
   const schShapes = domain === 'pcb' ? [] : collectMarkerShapes(result, 'sch');
   const pcbShapes = domain === 'sch' ? [] : collectMarkerShapes(result, 'pcb');
@@ -479,46 +636,56 @@ if (!projInfo || !projInfo.uuid) {
   throw new Error('Timed out waiting for project to finish loading in highlight session');
 }
 
+const applyDomain = async ({ label, docUuid, readyTimeoutMs, shapes, lineWidth }) => {
+  const tab = await eda.dmt_EditorControl.openDocument(docUuid);
+  if (!tab) throw new Error('Failed to open ' + label + ' document');
+  const ready = await eda.dmt_EditorControl.waitForDocumentReady(tab, readyTimeoutMs);
+  if (!ready) throw new Error('Timed out waiting for ' + label + ' document ready');
+  const activated = await eda.dmt_EditorControl.activateDocument(tab);
+  if (activated === false) throw new Error('Failed to activate ' + label + ' document');
+  await sleep(500);
+  const preCleared = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
+  if (preCleared === false) throw new Error('Failed to clear existing indicator markers on ' + label);
+  if (shapes.length === 0) return { ok: true, highlighted: 0 };
+  const genOk = await eda.dmt_EditorControl.generateIndicatorMarkers(shapes, color, lineWidth, false, tab);
+  if (genOk !== true) {
+    throw new Error('generateIndicatorMarkers failed on ' + label + ': ' + JSON.stringify(genOk));
+  }
+  return { ok: true, highlighted: shapes.length };
+};
+
 let schOk = domain === 'pcb';
 let schHighlighted = 0;
 if (domain === 'both' || domain === 'sch') {
   const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
-  if (pages?.length > 1) throw new Error('Ambiguous schematic page for highlighting');
-if (pages?.length === 1) {
-    const schTab = await eda.dmt_EditorControl.openDocument(pages[0].uuid);
-    if (schTab) {
-      await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
-      await eda.dmt_EditorControl.activateDocument(schTab);
-      await eda.dmt_EditorControl.removeIndicatorMarkers(schTab);
-      if (schShapes.length > 0) {
-        schOk = Boolean(await eda.dmt_EditorControl.generateIndicatorMarkers(schShapes, color, 3, false, schTab));
-        if (schOk) schHighlighted = schShapes.length;
-      } else {
-        schOk = true;
-      }
-    }
-  }
+  if (!Array.isArray(pages) || pages.length === 0) throw new Error('No schematic page found for highlighting');
+  if (pages.length > 1) throw new Error('Ambiguous schematic page for highlighting');
+  const res = await applyDomain({
+    label: 'sch',
+    docUuid: pages[0].uuid,
+    readyTimeoutMs: 30000,
+    shapes: schShapes,
+    lineWidth: 3,
+  });
+  schOk = res.ok;
+  schHighlighted = res.highlighted;
 }
 
 let pcbOk = domain === 'sch';
 let pcbHighlighted = 0;
 if (domain === 'both' || domain === 'pcb') {
   const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
-  if (pcbs?.length > 1) throw new Error('Ambiguous PCB for highlighting');
-if (pcbs?.length === 1) {
-    const pcbTab = await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
-    if (pcbTab) {
-      await eda.dmt_EditorControl.waitForDocumentReady(pcbTab, 60000);
-      await eda.dmt_EditorControl.activateDocument(pcbTab);
-      await eda.dmt_EditorControl.removeIndicatorMarkers(pcbTab);
-      if (pcbShapes.length > 0) {
-        pcbOk = Boolean(await eda.dmt_EditorControl.generateIndicatorMarkers(pcbShapes, color, 8, false, pcbTab));
-        if (pcbOk) pcbHighlighted = pcbShapes.length;
-      } else {
-        pcbOk = true;
-      }
-    }
-  }
+  if (!Array.isArray(pcbs) || pcbs.length === 0) throw new Error('No PCB document found for highlighting');
+  if (pcbs.length > 1) throw new Error('Ambiguous PCB for highlighting');
+  const res = await applyDomain({
+    label: 'pcb',
+    docUuid: pcbs[0].uuid,
+    readyTimeoutMs: 60000,
+    shapes: pcbShapes,
+    lineWidth: 8,
+  });
+  pcbOk = res.ok;
+  pcbHighlighted = res.highlighted;
 }
 
 return { schOk, schHighlighted, pcbOk, pcbHighlighted };
@@ -532,6 +699,16 @@ return { schOk, schHighlighted, pcbOk, pcbHighlighted };
 
     if (!invRes.ok || !invRes.value) {
       throw new Error(`Canvas highlight failed: ${JSON.stringify(invRes.error)}`);
+    }
+    if ((domain === 'both' || domain === 'sch') && (invRes.value.schOk !== true || invRes.value.schHighlighted !== schShapes.length)) {
+      throw new Error(
+        `Schematic highlight validation failed (schOk=${String(invRes.value.schOk)}, highlighted=${String(invRes.value.schHighlighted)}, expected=${schShapes.length})`,
+      );
+    }
+    if ((domain === 'both' || domain === 'pcb') && (invRes.value.pcbOk !== true || invRes.value.pcbHighlighted !== pcbShapes.length)) {
+      throw new Error(
+        `PCB highlight validation failed (pcbOk=${String(invRes.value.pcbOk)}, highlighted=${String(invRes.value.pcbHighlighted)}, expected=${pcbShapes.length})`,
+      );
     }
 
     return {
@@ -567,9 +744,10 @@ export function clearCanvasMarkers(
   if (sessionId) {
     targets = active.filter((s) => s.sessionId === sessionId);
   } else if (projectPathOrDir) {
-    const manifest = resolveEprj3Project(projectPathOrDir);
-    const normTarget = normalizeEprj3Path(manifest.eprj3Path);
-    targets = active.filter((s) => normalizeEprj3Path(s.path) === normTarget);
+    const targetPaths = new Set(
+      resolveProjectSessionPaths(projectPathOrDir).map((p) => normalizeEprj3Path(p)).filter(Boolean),
+    );
+    targets = active.filter((s) => targetPaths.has(normalizeEprj3Path(s.path)));
   }
 
   if (targets.length === 0) {
@@ -588,11 +766,15 @@ if (pages) {
   for (const p of pages) {
     try {
       const tab = await eda.dmt_EditorControl.openDocument(p.uuid);
-      if (tab) {
+      if (!tab) {
+        schCleared = false;
+      } else {
         const r = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
         if (r === false) schCleared = false;
       }
-    } catch {}
+    } catch {
+      schCleared = false;
+    }
   }
 }
 const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
@@ -600,11 +782,15 @@ if (pcbs) {
   for (const b of pcbs) {
     try {
       const tab = await eda.dmt_EditorControl.openDocument(b.uuid);
-      if (tab) {
+      if (!tab) {
+        pcbCleared = false;
+      } else {
         const r = await eda.dmt_EditorControl.removeIndicatorMarkers(tab);
         if (r === false) pcbCleared = false;
       }
-    } catch {}
+    } catch {
+      pcbCleared = false;
+    }
   }
 }
 return { schCleared, pcbCleared };
@@ -616,6 +802,9 @@ return { schCleared, pcbCleared };
       clearedSessions.push(t.sessionId);
       if (!inv.value.schCleared) schCleared = false;
       if (!inv.value.pcbCleared) pcbCleared = false;
+    } else {
+      schCleared = false;
+      pcbCleared = false;
     }
   }
 
