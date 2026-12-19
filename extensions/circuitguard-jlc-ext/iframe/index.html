@@ -114,6 +114,19 @@
     .empty { padding: 14px; text-align: center; color: var(--muted); background: var(--card); border: 1px dashed var(--border); border-radius: 9px; font-size: 12px; }
     .hidden { display: none !important; }
     code { font-family: var(--mono); background: rgba(148, 163, 184, 0.12); padding: 1px 4px; border-radius: 3px; }
+    .progress-card { border-left: 3px solid var(--accent); background: var(--card-2); }
+    .progress-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .progress-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 600; color: #f8fafc; }
+    .progress-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .progress-sub { margin-top: 4px; font-family: var(--mono); font-size: 11px; color: var(--muted); word-break: break-word; }
+    .progress-tools { margin-top: 6px; margin-bottom: 0; }
+    .wait-hint { margin-top: 6px; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.1); color: #fcd34d; font-size: 11px; }
+    .progress-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 7px; flex-wrap: wrap; }
+    .progress-actions:empty { display: none; }
+    .badge.cancelled { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .chip.tool-running { color: #bae6fd; border-color: rgba(56, 189, 248, 0.5); cursor: default; }
+    .chip.tool-ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); cursor: default; }
+    .chip.tool-err { color: #fda4af; border-color: rgba(255, 59, 92, 0.45); cursor: default; }
   </style>
 </head>
 <body>
@@ -256,6 +269,23 @@
 
         <div id="plan-preview-card" class="card hidden"></div>
 
+        <div id="agent-progress-card" class="card progress-card hidden" aria-live="polite">
+          <div class="progress-head">
+            <div class="progress-title">
+              <span class="badge info" id="agent-prog-badge">运行中</span>
+              <span id="agent-prog-phase">准备启动...</span>
+            </div>
+            <span class="progress-meta" id="agent-prog-elapsed">0s</span>
+          </div>
+          <div class="progress-sub" id="agent-prog-sub"></div>
+          <div class="chips progress-tools hidden" id="agent-prog-tools"></div>
+          <div class="wait-hint hidden" id="agent-prog-wait"></div>
+          <div class="progress-actions">
+            <span class="muted hidden" id="agent-prog-safe-note" style="font-size:11px;">写任务安全保护：事务修图/五重门禁不支持中途强停，请等待完成或自动回滚。</span>
+            <button class="btn sm danger hidden" id="btn-cancel-agent" type="button">取消审计</button>
+          </div>
+        </div>
+
         <div class="chat-box" id="chat-feed">
           <div class="msg ai">你好，我是 <b>CircuitGuard AI 硬件审图助手</b>。你可以让我只读诊断当前工程的过压/载流/去耦/接口漏洞，也可以直接触发带 SHA-256 快照回滚保护的事务级自动修图。</div>
         </div>
@@ -332,6 +362,21 @@
 
       <!-- Tab 4: 5-Gate & Snapshot -->
       <section class="tab-pane" id="tab-gates">
+        <div id="fix-progress-card" class="card progress-card hidden" aria-live="polite">
+          <div class="progress-head">
+            <div class="progress-title">
+              <span class="badge info" id="fix-prog-badge">运行中</span>
+              <span id="fix-prog-phase">准备发起事务修图...</span>
+            </div>
+            <span class="progress-meta" id="fix-prog-elapsed">0s</span>
+          </div>
+          <div class="progress-sub" id="fix-prog-sub"></div>
+          <div class="wait-hint hidden" id="fix-prog-wait"></div>
+          <div class="progress-actions">
+            <span class="muted" style="font-size:11px;">写任务安全保护：事务修图/五重门禁不支持中途强停，请等待完成或自动回滚。</span>
+          </div>
+        </div>
+
         <div class="card">
           <div class="finding-title">实时五重门禁状态 (5-Gate Guardrail)</div>
           <div id="gates-board">
@@ -356,22 +401,50 @@
 
   <script>
     (function () {
-      const edaApi =
+      const getEdaApi = () =>
         (typeof eda !== 'undefined' && eda) ||
         (typeof window !== 'undefined' && window.eda) ||
         (typeof window !== 'undefined' && window.parent && window.parent.eda) ||
         null;
-      const hasEda = Boolean(edaApi && edaApi.sys_MessageBus);
+      const hasEdaBridge = () => {
+        const api = getEdaApi();
+        return Boolean(api && api.sys_MessageBus);
+      };
+      const hasEdaAtBoot = hasEdaBridge();
       const LOCAL_CFG_KEY = 'circuitguard_ext_cfg_v1';
+
+      const CFG_TIMEOUT_MS = 4000;
+      const PROBE_TIMEOUT_MS = 8000;
+      const CTX_TIMEOUT_MS = 8000;
+      const LOOKUP_TIMEOUT_MS = 10000;
+      const JOB_POLL_INTERVAL_MS = 1200;
+      const JOB_POLL_TIMEOUT_MS = 10000;
+      const CANCEL_TIMEOUT_MS = 8000;
+      const LONG_WAIT_THRESHOLD_MS = 15000;
+      const STARTUP_RETRY_DELAYS_MS = [800, 1600];
+      const CTX_RETRY_DELAYS_MS = [800];
+
+      const globalScope = typeof globalThis !== 'undefined' ? globalThis : window;
+      const runtime =
+        globalScope.__CG_PANEL_RUNTIME__ ||
+        (globalScope.__CG_PANEL_RUNTIME__ = {
+          bus: null,
+          subscribedTopics: new Set(),
+          subscriptionHandles: new Map(),
+          handlers: {},
+          cleanupRegistered: false,
+          activeCleanup: null,
+        });
 
       const state = {
         config: {
-          sidecarUrl: hasEda ? 'http://127.0.0.1:18432' : window.location.origin,
+          sidecarUrl: hasEdaAtBoot ? 'http://127.0.0.1:18432' : window.location.origin,
           token: '',
           provider: '',
           safeCopyMode: true,
           autoSyncSelection: true,
         },
+        configLoaded: false,
         health: null,
         probeState: 'CHECKING',
         editorContext: null,
@@ -384,6 +457,12 @@
         wsConnected: false,
         timeline: [],
         lastFixOrAgent: null,
+        refreshRunId: 0,
+        refreshRetryTimer: null,
+        refreshRetryCancel: null,
+        inspectRunId: 0,
+        activeAgentRun: null,
+        activeFixRun: null,
       };
 
       const el = (id) => document.getElementById(id);
@@ -394,10 +473,110 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
 
+      function formatElapsed(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        if (totalSec < 60) return `${totalSec}s`;
+        const min = Math.floor(totalSec / 60);
+        const sec = totalSec % 60;
+        return `${min}m ${String(sec).padStart(2, '0')}s`;
+      }
+
+      function withTimeout(promise, ms, label, onTimeout) {
+        let timer = null;
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          const finish = (fn, val) => {
+            if (settled) return;
+            settled = true;
+            if (timer !== null) clearTimeout(timer);
+            fn(val);
+          };
+          timer = setTimeout(() => {
+            if (typeof onTimeout === 'function') {
+              try {
+                onTimeout();
+              } catch {}
+            }
+            const err = new Error(`${label} 超时 (${Math.round(ms / 1000)}s)`);
+            err.code = 'TIMEOUT';
+            finish(reject, err);
+          }, ms);
+          Promise.resolve(promise).then(
+            (v) => finish(resolve, v),
+            (e) => finish(reject, e),
+          );
+        });
+      }
+
+      function cancelPendingRetry() {
+        if (state.refreshRetryTimer !== null) {
+          clearTimeout(state.refreshRetryTimer);
+          state.refreshRetryTimer = null;
+        }
+        if (typeof state.refreshRetryCancel === 'function') {
+          const cancelFn = state.refreshRetryCancel;
+          state.refreshRetryCancel = null;
+          cancelFn();
+        }
+      }
+
+      function waitRetryDelay(ms, runId) {
+        cancelPendingRetry();
+        return new Promise((resolve) => {
+          let settled = false;
+          const done = (keepGoing) => {
+            if (settled) return;
+            settled = true;
+            if (state.refreshRetryTimer !== null) {
+              clearTimeout(state.refreshRetryTimer);
+              state.refreshRetryTimer = null;
+            }
+            if (state.refreshRetryCancel === cancelFn) {
+              state.refreshRetryCancel = null;
+            }
+            resolve(keepGoing);
+          };
+          const cancelFn = () => done(false);
+          state.refreshRetryCancel = cancelFn;
+          state.refreshRetryTimer = setTimeout(() => done(runId === state.refreshRunId), ms);
+        });
+      }
+
+      function parseResponseText(text, ok, status) {
+        const trimmed = String(text ?? '').trim();
+        if (!trimmed) return { ok: Boolean(ok), status };
+        try {
+          return JSON.parse(trimmed);
+        } catch {
+          return { ok: false, error: trimmed || `HTTP ${status}` };
+        }
+      }
+
+      async function fetchJsonWithTimeout(url, init, timeoutMs, label) {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const reqInit = controller ? { ...init, signal: controller.signal } : init;
+        const task = (async () => {
+          const resp = await fetch(url, reqInit);
+          const text = typeof resp.text === 'function' ? await resp.text() : '';
+          return parseResponseText(text, resp.ok, resp.status);
+        })();
+        if (!timeoutMs || timeoutMs <= 0) return await task;
+        return await withTimeout(task, timeoutMs, label, () => {
+          try {
+            controller?.abort();
+          } catch {}
+        });
+      }
+
       const Bridge = {
-        async getConfig() {
-          if (hasEda) {
-            return await edaApi.sys_MessageBus.rpcCall('cg:getConfig');
+        async getConfig(options = {}) {
+          const timeoutMs = options.timeoutMs ?? CFG_TIMEOUT_MS;
+          if (hasEdaBridge()) {
+            return await withTimeout(
+              getEdaApi().sys_MessageBus.rpcCall('cg:getConfig'),
+              timeoutMs,
+              '读取插件配置 cg:getConfig',
+            );
           }
           try {
             const raw = localStorage.getItem(LOCAL_CFG_KEY);
@@ -406,9 +585,14 @@
             return state.config;
           }
         },
-        async setConfig(patch) {
-          if (hasEda) {
-            return await edaApi.sys_MessageBus.rpcCall('cg:setConfig', patch);
+        async setConfig(patch, options = {}) {
+          const timeoutMs = options.timeoutMs ?? CFG_TIMEOUT_MS;
+          if (hasEdaBridge()) {
+            return await withTimeout(
+              getEdaApi().sys_MessageBus.rpcCall('cg:setConfig', patch),
+              timeoutMs,
+              '保存插件配置 cg:setConfig',
+            );
           }
           const next = { ...state.config, ...patch };
           try {
@@ -416,26 +600,33 @@
           } catch {}
           return next;
         },
-        async probeSidecar() {
-          if (hasEda) {
-            return await edaApi.sys_MessageBus.rpcCall('cg:probeSidecar');
+        async probeSidecar(options = {}) {
+          const timeoutMs = options.timeoutMs ?? PROBE_TIMEOUT_MS;
+          if (hasEdaBridge()) {
+            return await withTimeout(
+              getEdaApi().sys_MessageBus.rpcCall('cg:probeSidecar'),
+              timeoutMs,
+              '检测 Sidecar 连接 cg:probeSidecar',
+            );
           }
+          const base = state.config.sidecarUrl.replace(/\/+$/, '');
+          const headers = state.config.token ? { 'X-CircuitGuard-Token': state.config.token } : {};
           try {
-            const base = state.config.sidecarUrl.replace(/\/+$/, '');
-            const headers = state.config.token ? { 'X-CircuitGuard-Token': state.config.token } : {};
-            const r = await fetch(`${base}/api/health`, { headers });
-            const d = await r.json();
-            if (d.authRequired && !d.authenticated) {
+            const d = await fetchJsonWithTimeout(`${base}/api/health`, { headers }, timeoutMs, '检测 Sidecar /api/health');
+            if (d && d.authRequired && !d.authenticated) {
               return { state: 'AUTH_MISMATCH', message: 'Token 不匹配' };
             }
             return { state: 'READY', health: d };
           } catch (e) {
+            if (e && e.code === 'TIMEOUT') throw e;
             return { state: 'SIDECAR_OFFLINE', message: String(e) };
           }
         },
-        async api(path, method = 'GET', body = undefined) {
-          if (hasEda) {
-            const res = await edaApi.sys_MessageBus.rpcCall('cg:sidecarFetch', { path, method, body });
+        async api(path, method = 'GET', body = undefined, options = {}) {
+          const timeoutMs = options.timeoutMs ?? 0;
+          if (hasEdaBridge()) {
+            const rpc = getEdaApi().sys_MessageBus.rpcCall('cg:sidecarFetch', { path, method, body });
+            const res = timeoutMs > 0 ? await withTimeout(rpc, timeoutMs, `${method} ${path}`) : await rpc;
             if (!res) throw new Error('Sidecar RPC empty response');
             if (res.error && res.status === 0) throw new Error(res.error.message || 'Sidecar offline');
             return res.data;
@@ -444,18 +635,27 @@
           const headers = {};
           if (body !== undefined) headers['Content-Type'] = 'application/json';
           if (state.config.token) headers['X-CircuitGuard-Token'] = state.config.token;
-          const resp = await fetch(`${base}${path}`, {
-            method,
-            headers,
-            body: body !== undefined ? JSON.stringify(body) : undefined,
-          });
-          return await resp.json();
+          return await fetchJsonWithTimeout(
+            `${base}${path}`,
+            {
+              method,
+              headers,
+              body: body !== undefined ? JSON.stringify(body) : undefined,
+            },
+            timeoutMs,
+            `${method} ${path}`,
+          );
         },
-        async getEditorContext() {
-          if (hasEda) {
-            return await edaApi.sys_MessageBus.rpcCall('cg:getEditorContext');
+        async getEditorContext(options = {}) {
+          const timeoutMs = options.timeoutMs ?? CTX_TIMEOUT_MS;
+          if (hasEdaBridge()) {
+            return await withTimeout(
+              getEdaApi().sys_MessageBus.rpcCall('cg:getEditorContext'),
+              timeoutMs,
+              '获取工程上下文 cg:getEditorContext',
+            );
           }
-          const res = await Bridge.api('/api/sessions', 'GET');
+          const res = await Bridge.api('/api/sessions', 'GET', undefined, { timeoutMs });
           return {
             currentProject: null,
             sessions: res.sessions || [],
@@ -464,23 +664,23 @@
           };
         },
         async focusFinding(payload) {
-          if (!hasEda) {
+          if (!hasEdaBridge()) {
             appendTimeline(`预览模式模拟飞镜定位: ${payload.domain.toUpperCase()} -> ${(payload.designators || []).join(', ')}`);
             return { ok: true, previewOnly: true };
           }
-          return await edaApi.sys_MessageBus.rpcCall('cg:focusFinding', payload);
+          return await getEdaApi().sys_MessageBus.rpcCall('cg:focusFinding', payload);
         },
         async highlightFindings(findings) {
-          if (!hasEda) return { ok: true, previewOnly: true };
-          return await edaApi.sys_MessageBus.rpcCall('cg:highlightFindings', { findings });
+          if (!hasEdaBridge()) return { ok: true, previewOnly: true };
+          return await getEdaApi().sys_MessageBus.rpcCall('cg:highlightFindings', { findings });
         },
         async clearHighlights() {
-          if (!hasEda) return { ok: true, previewOnly: true };
-          return await edaApi.sys_MessageBus.rpcCall('cg:clearHighlights');
+          if (!hasEdaBridge()) return { ok: true, previewOnly: true };
+          return await getEdaApi().sys_MessageBus.rpcCall('cg:clearHighlights');
         },
         connectWs() {
-          if (hasEda) {
-            edaApi.sys_MessageBus.rpcCall('cg:connectWs').catch(() => {});
+          if (hasEdaBridge()) {
+            Promise.resolve(getEdaApi().sys_MessageBus.rpcCall('cg:connectWs')).catch(() => {});
             return;
           }
           try {
@@ -507,6 +707,7 @@
       };
 
       const activeJobListeners = new Map();
+      const activeMonitorCleanups = new Set();
 
       function handleWsMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
@@ -516,25 +717,134 @@
         }
       }
 
-      if (hasEda) {
-        edaApi.sys_MessageBus.subscribe('cg:ws_event', (payload) => handleWsMessage(payload));
-        edaApi.sys_MessageBus.subscribe('cg:canvas_selected', (sel) => {
-          if (!state.config.autoSyncSelection) return;
-          const des = Array.isArray(sel?.designators) && sel.designators[0];
-          if (des && state.projectPath) {
-            inspectComponent(des);
+      function normalizeSelectedDesignator(sel) {
+        const raw = Array.isArray(sel?.designators) && sel.designators.length > 0
+          ? sel.designators[0]
+          : sel?.designator;
+        if (typeof raw === 'string') return raw.trim();
+        if (raw && typeof raw.designator === 'string') return raw.designator.trim();
+        return '';
+      }
+
+      function closeCompInspector() {
+        state.inspectRunId += 1;
+        const box = el('comp-inspector');
+        if (box) box.classList.add('hidden');
+      }
+
+      function handleCanvasSelected(sel) {
+        if (!state.config.autoSyncSelection) return;
+        const des = normalizeSelectedDesignator(sel);
+        if (!des) return;
+        switchTab('audit');
+        if (!state.projectPath) {
+          const box = el('comp-inspector');
+          box.classList.remove('hidden');
+          box.innerHTML = `<div class="finding-head"><div><b>画布联动快查：<code>${esc(des)}</code></b></div><button class="btn sm" id="btn-close-comp">关闭</button></div><div class="muted" style="font-size:11.5px;">已切回缺陷体检，请先在顶部选择或指定工程路径后再查询规格与立创实时库存。</div>`;
+          const closeBtn = document.getElementById('btn-close-comp');
+          if (closeBtn) closeBtn.addEventListener('click', closeCompInspector);
+          if (typeof box.scrollIntoView === 'function') {
+            try { box.scrollIntoView({ block: 'nearest' }); } catch {}
           }
+          return;
+        }
+        void inspectComponent(des);
+      }
+
+      function handleUiCommand(cmd) {
+        if (cmd?.command === 'quick_audit_highlight') {
+          switchTab('audit');
+          void runAudit(true);
+        } else if (cmd?.command === 'open_diagnostics') {
+          el('settings-drawer').classList.remove('hidden');
+          void refreshStatusAndContext();
+        }
+      }
+
+      function unsubscribeAllBus() {
+        const bus = runtime.bus;
+        for (const [topic, entry] of runtime.subscriptionHandles.entries()) {
+          try {
+            if (entry?.handle && typeof entry.handle.cancel === 'function') {
+              entry.handle.cancel();
+            } else if (bus && typeof bus.unsubscribe === 'function' && entry?.wrapper) {
+              bus.unsubscribe(topic, entry.wrapper);
+            }
+          } catch {}
+        }
+        runtime.subscriptionHandles.clear();
+        runtime.subscribedTopics.clear();
+      }
+
+      function ensureBusSubscriptions() {
+        if (!hasEdaBridge()) return;
+        const bus = getEdaApi().sys_MessageBus;
+        if (typeof bus.subscribe !== 'function') return;
+
+        if (runtime.bus && runtime.bus !== bus) {
+          unsubscribeAllBus();
+        }
+        runtime.bus = bus;
+
+        runtime.handlers['cg:ws_event'] = handleWsMessage;
+        runtime.handlers['cg:canvas_selected'] = handleCanvasSelected;
+        runtime.handlers['cg:ui_command'] = handleUiCommand;
+        runtime.handlers['cg:panel_probe'] = (payload) => {
+          if (typeof payload?.nonce === 'string' && payload.nonce.length <= 128) {
+            bus.publish('cg:panel_ack', { nonce: payload.nonce });
+          }
+        };
+
+        for (const topic of ['cg:ws_event', 'cg:canvas_selected', 'cg:ui_command', 'cg:panel_probe']) {
+          if (runtime.subscribedTopics.has(topic)) continue;
+          const wrapper = (payload) => {
+            const fn = runtime.handlers[topic];
+            if (typeof fn === 'function') fn(payload);
+          };
+          try {
+            const handle = bus.subscribe(topic, wrapper);
+            runtime.subscribedTopics.add(topic);
+            runtime.subscriptionHandles.set(topic, { handle, wrapper });
+          } catch {}
+        }
+      }
+
+      function cleanupPanelRuntime() {
+        cancelPendingRetry();
+        for (const fn of Array.from(activeMonitorCleanups)) {
+          try {
+            fn();
+          } catch {}
+        }
+        activeMonitorCleanups.clear();
+        activeJobListeners.clear();
+        if (state.activeAgentRun?.timer) {
+          clearInterval(state.activeAgentRun.timer);
+          state.activeAgentRun.timer = null;
+        }
+        if (state.activeFixRun?.timer) {
+          clearInterval(state.activeFixRun.timer);
+          state.activeFixRun.timer = null;
+        }
+        try {
+          if (state.wsClient) state.wsClient.close();
+        } catch {}
+        unsubscribeAllBus();
+      }
+
+      runtime.activeCleanup = cleanupPanelRuntime;
+      if (!runtime.cleanupRegistered && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        runtime.cleanupRegistered = true;
+        window.addEventListener('beforeunload', () => runtime.activeCleanup?.());
+        window.addEventListener('pagehide', (ev) => {
+          if (!ev || !ev.persisted) runtime.activeCleanup?.();
         });
-        edaApi.sys_MessageBus.subscribe('cg:ui_command', (cmd) => {
-          if (cmd?.command === 'quick_audit_highlight') {
-            switchTab('audit');
-            runAudit(true);
-          } else if (cmd?.command === 'open_diagnostics') {
-            el('settings-drawer').classList.remove('hidden');
-            refreshStatusAndContext();
-          }
+        window.addEventListener('pageshow', (ev) => {
+          if (ev && ev.persisted) ensureBusSubscriptions();
         });
       }
+
+      ensureBusSubscriptions();
 
       function switchTab(tabName) {
         document.querySelectorAll('.tab-btn').forEach((b) => {
@@ -570,14 +880,29 @@
           pill.classList.add('ready');
           const lcedaOk = probe.health?.lceda?.connected;
           pillTxt.textContent = lcedaOk ? '引擎+EDA就绪' : '引擎就绪';
-          el('mode-subtitle').textContent = hasEda
+          el('mode-subtitle').textContent = hasEdaBridge()
             ? `JLCEDA 插件模式 · ${probe.health?.lceda?.mode || 'HALF_OFFLINE'}`
             : `本地预览模式 · ${probe.health?.lceda?.mode || 'HALF_OFFLINE'}`;
           populateProviderDropdowns(probe.health);
           return;
         }
 
-        if (probe.state === 'PERMISSION_DENIED') {
+        if (probe.state === 'CONFIG_TIMEOUT' || probe.state === 'PROBE_TIMEOUT') {
+          const isConfig = probe.state === 'CONFIG_TIMEOUT';
+          pill.classList.add('crit');
+          pillTxt.textContent = isConfig ? '配置超时' : '检测超时';
+          el('mode-subtitle').textContent = isConfig ? '读取扩展配置未响应' : '连接检测未响应';
+          banner.className = 'diag-banner crit';
+          banner.innerHTML = `
+            <h4>${isConfig ? '读取扩展配置超时或无响应' : '检测 Sidecar 连接超时或无响应'}</h4>
+            <p style="margin:4px 0 6px;">${esc(probe.message || '宿主消息总线未及时返回。')}（已尝试 ${probe.attempts || 1} 次）</p>
+            <ol>
+              <li>刚升级/重载扩展时，宿主可能尚未就绪，请点击下方「手动重试」</li>
+              <li>若反复超时，请在扩展管理器重新启用插件或重启嘉立创 EDA</li>
+            </ol>
+            <button class="btn sm primary" id="btn-retry-probe">手动重试</button>
+          `;
+        } else if (probe.state === 'PERMISSION_DENIED') {
           pill.classList.add('crit');
           pillTxt.textContent = '需授权外部交互';
           banner.className = 'diag-banner crit';
@@ -673,23 +998,153 @@
 
       function syncSelectedProject() {
         const sel = el('project-select');
-        state.projectPath = sel.value || '';
+        const nextPath = sel.value || '';
+        if (nextPath !== state.projectPath) {
+          closeCompInspector();
+          const box = el('comp-inspector');
+          if (box) box.innerHTML = '';
+        }
+        state.projectPath = nextPath;
         const selectedOpt = sel.selectedOptions && sel.selectedOptions[0];
         state.matchedSessionId = selectedOpt ? selectedOpt.getAttribute('data-sid') || null : null;
       }
 
       el('project-select').addEventListener('change', syncSelectedProject);
 
-      async function refreshStatusAndContext() {
-        const probe = await Bridge.probeSidecar();
+      function syncConfigInputs() {
+        el('cfg-url').value = state.config.sidecarUrl;
+        el('cfg-token').value = state.config.token || '';
+        el('cfg-safe-copy').checked = Boolean(state.config.safeCopyMode);
+        el('cfg-auto-sync').checked = state.config.autoSyncSelection !== false;
+      }
+
+      function renderContextWarning(err) {
+        const banner = el('diag-banner');
+        banner.className = 'diag-banner';
+        banner.innerHTML = `
+          <h4>Sidecar 已就绪，但刷新工程列表失败</h4>
+          <p style="margin:4px 0 8px;">${esc(err?.message || String(err || '未知错误'))}。你仍可点击右侧「路径」手动指定工程，或点击下方手动重试。</p>
+          <button class="btn sm primary" id="btn-retry-probe">手动重试</button>
+        `;
+        const retryBtn = document.getElementById('btn-retry-probe');
+        if (retryBtn) retryBtn.addEventListener('click', () => refreshStatusAndContext());
+      }
+
+      async function loadConfigWithRetry(runId) {
+        const maxAttempts = STARTUP_RETRY_DELAYS_MS.length + 1;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (runId !== state.refreshRunId) return { ok: false, stale: true };
+          el('conn-pill').className = 'pill';
+          el('conn-text').textContent = attempt === 1 ? '检测中' : `重试中(${attempt}/${maxAttempts})`;
+          el('mode-subtitle').textContent =
+            attempt === 1 ? '正在读取扩展配置...' : `读取配置超时，正在重试 (${attempt}/${maxAttempts})...`;
+          try {
+            const cfg = await Bridge.getConfig();
+            if (runId !== state.refreshRunId) return { ok: false, stale: true };
+            if (cfg && typeof cfg === 'object') {
+              state.config = { ...state.config, ...cfg };
+            }
+            state.configLoaded = true;
+            syncConfigInputs();
+            return { ok: true };
+          } catch (e) {
+            lastErr = e;
+            appendTimeline(`读取配置失败(${attempt}/${maxAttempts}): ${e?.message || e}`);
+            if (attempt < maxAttempts) {
+              const keepGoing = await waitRetryDelay(STARTUP_RETRY_DELAYS_MS[attempt - 1], runId);
+              if (!keepGoing) return { ok: false, stale: true };
+            }
+          }
+        }
+        syncConfigInputs();
+        return { ok: false, error: lastErr, attempts: maxAttempts };
+      }
+
+      async function probeSidecarWithRetry(runId) {
+        const maxAttempts = STARTUP_RETRY_DELAYS_MS.length + 1;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (runId !== state.refreshRunId) return { stale: true };
+          el('conn-pill').className = 'pill';
+          el('conn-text').textContent = attempt === 1 ? '检测中' : `重试中(${attempt}/${maxAttempts})`;
+          el('mode-subtitle').textContent =
+            attempt === 1 ? '探测运行环境中...' : `连接检测未响应，正在重试 (${attempt}/${maxAttempts})...`;
+          try {
+            const probe = await Bridge.probeSidecar();
+            if (runId !== state.refreshRunId) return { stale: true };
+            return probe;
+          } catch (e) {
+            lastErr = e;
+            appendTimeline(`连接检测失败(${attempt}/${maxAttempts}): ${e?.message || e}`);
+            if (attempt < maxAttempts) {
+              const keepGoing = await waitRetryDelay(STARTUP_RETRY_DELAYS_MS[attempt - 1], runId);
+              if (!keepGoing) return { stale: true };
+            }
+          }
+        }
+        return {
+          state: 'PROBE_TIMEOUT',
+          message: lastErr?.message || String(lastErr || '检测超时'),
+          attempts: maxAttempts,
+        };
+      }
+
+      async function getEditorContextWithRetry(runId) {
+        const maxAttempts = CTX_RETRY_DELAYS_MS.length + 1;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          if (runId !== state.refreshRunId) return { ok: false, stale: true };
+          try {
+            const ctx = await Bridge.getEditorContext();
+            if (runId !== state.refreshRunId) return { ok: false, stale: true };
+            return { ok: true, ctx };
+          } catch (e) {
+            lastErr = e;
+            appendTimeline(`获取工程列表失败(${attempt}/${maxAttempts}): ${e?.message || e}`);
+            if (attempt < maxAttempts) {
+              const keepGoing = await waitRetryDelay(CTX_RETRY_DELAYS_MS[attempt - 1], runId);
+              if (!keepGoing) return { ok: false, stale: true };
+            }
+          }
+        }
+        return { ok: false, error: lastErr, attempts: maxAttempts };
+      }
+
+      async function refreshStatusAndContext(options = {}) {
+        ensureBusSubscriptions();
+        const runId = ++state.refreshRunId;
+        cancelPendingRetry();
+
+        const shouldLoadConfig = Boolean(options.loadConfig) || !state.configLoaded;
+        if (shouldLoadConfig) {
+          const cfgRes = await loadConfigWithRetry(runId);
+          if (cfgRes.stale) return;
+          if (!cfgRes.ok) {
+            renderConnBanner({
+              state: 'CONFIG_TIMEOUT',
+              message: cfgRes.error?.message || String(cfgRes.error || '读取配置超时'),
+              attempts: cfgRes.attempts,
+            });
+            return;
+          }
+        }
+
+        const probe = await probeSidecarWithRetry(runId);
+        if (probe.stale) return;
         renderConnBanner(probe);
         if (probe.state === 'READY') {
           Bridge.connectWs();
-          try {
-            const ctx = await Bridge.getEditorContext();
-            populateProjectSelector(ctx);
-          } catch (e) {
-            appendTimeline(`获取工程列表失败: ${e.message || e}`);
+          const ctxRes = await getEditorContextWithRetry(runId);
+          if (ctxRes.stale) return;
+          if (ctxRes.ok) {
+            populateProjectSelector(ctxRes.ctx);
+          } else {
+            const sel = el('project-select');
+            if (!state.projectPath && sel.options.length <= 1 && !sel.value) {
+              sel.innerHTML = '<option value="">获取工程列表超时（可重试或点右侧「路径」手动指定）</option>';
+            }
+            renderContextWarning(ctxRes.error);
           }
         }
       }
@@ -816,22 +1271,34 @@
 
       async function inspectComponent(designator) {
         if (!state.projectPath || !designator) return;
+        const reqProjectPath = state.projectPath;
+        const reqId = ++state.inspectRunId;
+        const isCurrent = () => reqId === state.inspectRunId && state.projectPath === reqProjectPath;
         const box = el('comp-inspector');
         box.classList.remove('hidden');
-        box.innerHTML = `<div class="muted">正在查询器件 <code>${esc(designator)}</code> 规格与立创实时库存...</div>`;
+        box.innerHTML = `<div class="muted">正在查询器件 <code>${esc(designator)}</code> 本地规格...</div>`;
+        if (typeof box.scrollIntoView === 'function') {
+          try { box.scrollIntoView({ block: 'nearest' }); } catch {}
+        }
+        const renderErr = (msg) => {
+          box.innerHTML = `<div class="finding-head"><div class="muted">${esc(msg)}</div><button class="btn sm" id="btn-close-comp">关闭</button></div>`;
+          const closeBtn = document.getElementById('btn-close-comp');
+          if (closeBtn) closeBtn.addEventListener('click', closeCompInspector);
+        };
         try {
           const d = await Bridge.api('/api/component-lookup', 'POST', {
-            projectPath: state.projectPath,
+            projectPath: reqProjectPath,
             designator,
-            includeLiveSmt: true,
-          });
-          if (!d.ok) {
-            box.innerHTML = `<div class="muted">未查到器件 ${esc(designator)}: ${esc(d.error)}</div>`;
+            includeLiveSmt: false,
+          }, { timeoutMs: LOOKUP_TIMEOUT_MS });
+          if (!isCurrent()) return;
+          if (!d || !d.ok || !d.component) {
+            renderErr(`未查到器件 ${designator}: ${d?.error || '无返回'}`);
             return;
           }
           const c = d.component;
           const sp = d.spec;
-          const smt = d.liveSmt;
+          const hasLcsc = /^C\d+$/i.test(String(c.lcscPart || '').trim());
           box.innerHTML = `
             <div class="finding-head">
               <div><b>画布联动快查：<code>${esc(c.designator)}</code></b> ${esc(c.mpn || c.value || '')}</div>
@@ -839,20 +1306,16 @@
             </div>
             <div class="muted" style="font-size:11.5px;margin-bottom:5px;">
               封装: ${esc(c.packageName || '—')} · LCSC: <code>${esc(c.lcscPart || '未标')}</code> · 规格状态: <b>${esc(sp?.specStatus || 'UNKNOWN')}</b>
-              ${sp?.ratedVoltageV ? ` · 耐压: <b>${sp.ratedVoltageV}V</b>` : ''}
+              ${sp?.ratedVoltageV !== undefined && sp?.ratedVoltageV !== null && sp?.ratedVoltageV !== '' ? ` · 耐压: <b>${esc(sp.ratedVoltageV)}V</b>` : ''}
               ${sp?.supplyRange ? ` · 供电: ${esc(sp.supplyRange)}` : ''}
             </div>
-            ${
-              smt
-                ? `<div class="math-box" style="color:#86efac;">SMT 实时库存: <b>${smt.stockNum}</b> · ${esc(smt.componentModel || '')} · ${esc(smt.paramTextAll || '')}</div>`
-                : ''
-            }
+            <div id="comp-live-smt" class="math-box muted">${hasLcsc ? 'SMT 实时库存：查询中...' : 'SMT 实时库存：未标注有效立创编号'}</div>
             <div class="btn-row" style="margin-bottom:0;">
               <button class="btn sm primary" id="btn-comp-fly-pcb">在 PCB 定位</button>
               <button class="btn sm primary" id="btn-comp-fly-sch">在原理图定位</button>
             </div>
           `;
-          document.getElementById('btn-close-comp').addEventListener('click', () => box.classList.add('hidden'));
+          document.getElementById('btn-close-comp').addEventListener('click', closeCompInspector);
           document.getElementById('btn-comp-fly-pcb').addEventListener('click', () =>
             Bridge.focusFinding({
               domain: 'pcb',
@@ -869,8 +1332,34 @@
               schMarker: c.schematic ? { x: c.schematic.x, y: c.schematic.y } : null,
             }),
           );
+          if (!hasLcsc) return;
+          const smtNode = document.getElementById('comp-live-smt');
+          if (!smtNode) return;
+          const isSmtCurrent = () => isCurrent() && !box.classList.contains('hidden') && document.getElementById('comp-live-smt') === smtNode;
+          try {
+            const live = await Bridge.api('/api/component-lookup', 'POST', {
+              projectPath: reqProjectPath,
+              designator: c.designator,
+              includeLiveSmt: true,
+            }, { timeoutMs: LOOKUP_TIMEOUT_MS });
+            if (!isSmtCurrent()) return;
+            const smt = live && live.ok ? live.liveSmt : null;
+            if (!smt) {
+              smtNode.className = 'math-box muted';
+              smtNode.textContent = 'SMT 实时库存：暂不可用';
+              return;
+            }
+            smtNode.className = 'math-box';
+            if (smtNode.style) smtNode.style.color = '#86efac';
+            smtNode.textContent = `SMT 实时库存: ${smt.stockNum ?? '—'}${smt.componentModel ? ` · ${smt.componentModel}` : ''}${smt.paramTextAll ? ` · ${smt.paramTextAll}` : ''}`;
+          } catch {
+            if (!isSmtCurrent()) return;
+            smtNode.className = 'math-box muted';
+            smtNode.textContent = 'SMT 实时库存：暂不可用';
+          }
         } catch (e) {
-          box.innerHTML = `<div class="muted">查询失败: ${esc(e.message || e)}</div>`;
+          if (!isCurrent()) return;
+          renderErr(`查询失败: ${e?.message || e}`);
         }
       }
 
@@ -894,7 +1383,7 @@
           state.auditData = data;
           renderAudit();
           appendTimeline(`完成语义体检：Critical=${data.counts.critical}, Warning=${data.counts.warning}, Info=${data.counts.info}`);
-          if (alsoHighlight && hasEda) {
+          if (alsoHighlight && hasEdaBridge()) {
             await Bridge.highlightFindings(data.findings || []);
           }
         } catch (e) {
@@ -949,41 +1438,334 @@
         `;
       }
 
-      async function monitorJob(jobId, onEvent) {
+      function createEventDeduper() {
+        const seen = new Set();
+        return (ev, idx) => {
+          if (!ev || typeof ev !== 'object') return false;
+          let key = '';
+          if (ev.id !== undefined && ev.id !== null) {
+            key = `id:${ev.id}`;
+          } else if (ev.seq !== undefined && ev.seq !== null) {
+            key = `seq:${ev.seq}`;
+          } else if (ev.timestamp) {
+            let argsPart = '';
+            if (ev.type === 'tool_start' && ev.args !== undefined) {
+              try {
+                argsPart = JSON.stringify(ev.args);
+              } catch {}
+            }
+            key = [
+              ev.type || '',
+              ev.stage ?? '',
+              ev.turn ?? '',
+              ev.toolCallId ?? '',
+              ev.toolName ?? '',
+              ev.durationMs ?? '',
+              ev.isError ?? '',
+              ev.timestamp,
+              ev.message ?? '',
+              ev.error ?? '',
+              ev.toolCallCount ?? '',
+              argsPart,
+            ].join('|');
+          } else {
+            const hasSignature = Boolean(
+              ev.toolName || ev.stage || ev.turn || ev.message || ev.error || ev.toolCallCount !== undefined,
+            );
+            const prefix = hasSignature ? 'sig' : idx !== undefined ? `idx:${idx}` : 'noidx';
+            let extra = '';
+            if (ev.text !== undefined) extra = String(ev.text).slice(0, 80);
+            else if (ev.args !== undefined) {
+              try {
+                extra = JSON.stringify(ev.args).slice(0, 80);
+              } catch {}
+            }
+            key = [
+              prefix,
+              ev.type || '',
+              ev.stage ?? '',
+              ev.turn ?? '',
+              ev.toolCallId ?? '',
+              ev.toolName ?? '',
+              ev.durationMs ?? '',
+              ev.isError ?? '',
+              ev.message ?? '',
+              ev.error ?? '',
+              ev.toolCallCount ?? '',
+              extra,
+            ].join('|');
+          }
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        };
+      }
+
+      async function monitorJob(jobId, onEvent, options = {}) {
+        const pollIntervalMs = options.pollIntervalMs ?? JOB_POLL_INTERVAL_MS;
+        const pollTimeoutMs = options.pollTimeoutMs ?? JOB_POLL_TIMEOUT_MS;
+        const maxPollErrors = options.maxPollErrors ?? 3;
+        const dedupe = options.dedupe || createEventDeduper();
+        let nextEventOffset = 0;
+        let pollInFlight = false;
+        let consecutivePollErrors = 0;
+        let finished = false;
+        let timer = null;
+
+        const isTerminalStatus = (status) =>
+          Boolean(status && status !== 'running' && status !== 'pending' && status !== 'queued');
+        const isTerminalEvent = (type) =>
+          type === 'done' || type === 'error' || type === 'cancelled' || type === 'canceled';
+
+        const deliver = (ev, idx) => {
+          if (!dedupe(ev, idx)) return;
+          try {
+            onEvent(ev);
+          } catch {}
+        };
+
+        const applyJobSnapshot = (job) => {
+          if (!job) return;
+          const events = Array.isArray(job.events) ? job.events : [];
+          if (events.length > nextEventOffset) {
+            for (let i = nextEventOffset; i < events.length; i++) {
+              deliver(events[i], i);
+            }
+            nextEventOffset = events.length;
+          }
+        };
+
         return await new Promise((resolve, reject) => {
-          let finished = false;
+          let cancelMonitor = null;
+          const cleanup = () => {
+            activeJobListeners.delete(jobId);
+            if (cancelMonitor) activeMonitorCleanups.delete(cancelMonitor);
+            if (timer !== null) {
+              clearInterval(timer);
+              timer = null;
+            }
+          };
+
+          cancelMonitor = () => {
+            if (finished) return;
+            finished = true;
+            cleanup();
+          };
+          activeMonitorCleanups.add(cancelMonitor);
+
           const finish = (job) => {
             if (finished) return;
             finished = true;
-            activeJobListeners.delete(jobId);
-            clearInterval(timer);
+            cleanup();
+            applyJobSnapshot(job);
             resolve(job);
           };
 
-          activeJobListeners.set(jobId, (ev) => {
+          const fail = (err) => {
+            if (finished) return;
+            finished = true;
+            cleanup();
+            reject(err);
+          };
+
+          const fetchSnapshot = async () => {
+            const d = await Bridge.api(`/api/jobs/${encodeURIComponent(jobId)}`, 'GET', undefined, {
+              timeoutMs: pollTimeoutMs,
+            });
+            if (d && d.ok === false) {
+              const err = new Error(d.error || '查询任务状态失败');
+              err.fatal = true;
+              throw err;
+            }
+            return d && d.job ? d.job : null;
+          };
+
+          const pollOnce = async () => {
+            if (finished || pollInFlight) return;
+            pollInFlight = true;
             try {
-              onEvent(ev);
-            } catch {}
-            if (ev && (ev.type === 'done' || ev.type === 'error')) {
-              Bridge.api(`/api/jobs/${jobId}`, 'GET')
-                .then((d) => finish(d.job))
-                .catch(() => finish({ status: 'completed', result: ev.result }));
+              const job = await fetchSnapshot();
+              consecutivePollErrors = 0;
+              if (!job) return;
+              applyJobSnapshot(job);
+              if (isTerminalStatus(job.status)) {
+                finish(job);
+              }
+            } catch (e) {
+              consecutivePollErrors += 1;
+              if (e && (e.fatal || consecutivePollErrors >= maxPollErrors)) {
+                fail(e);
+              }
+            } finally {
+              pollInFlight = false;
+            }
+          };
+
+          if (typeof options.onReady === 'function') {
+            options.onReady({ pollNow: () => void pollOnce() });
+          }
+
+          activeJobListeners.set(jobId, (ev) => {
+            if (finished) return;
+            deliver(ev, undefined);
+            if (ev && isTerminalEvent(ev.type)) {
+              const fallbackStatus =
+                ev.type === 'error'
+                  ? 'failed'
+                  : ev.type === 'cancelled' || ev.type === 'canceled'
+                    ? 'cancelled'
+                    : 'completed';
+              fetchSnapshot()
+                .then((job) => {
+                  if (job) finish(job);
+                  else finish({ status: fallbackStatus, error: ev.error || null, result: ev.result || null, events: [] });
+                })
+                .catch(() => {
+                  finish({ status: fallbackStatus, error: ev.error || null, result: ev.result || null, events: [] });
+                });
             }
           });
 
-          const timer = setInterval(async () => {
-            try {
-              const d = await Bridge.api(`/api/jobs/${jobId}`, 'GET');
-              if (d?.job && d.job.status !== 'running') {
-                finish(d.job);
-              }
-            } catch (e) {
-              clearInterval(timer);
-              activeJobListeners.delete(jobId);
-              reject(e);
-            }
-          }, 1200);
+          timer = setInterval(() => {
+            void pollOnce();
+          }, pollIntervalMs);
+
+          if (options.initialPoll !== false) {
+            void pollOnce();
+          }
         });
+      }
+
+      function setAgentPromptControlsDisabled(disabled) {
+        el('btn-send-agent').disabled = disabled;
+        document.querySelectorAll('.quick-prompt').forEach((b) => {
+          b.disabled = disabled;
+        });
+      }
+
+      function updateAgentProgressTick(run) {
+        if (!run || run.finished) return;
+        const now = Date.now();
+        el('agent-prog-elapsed').textContent = `已耗时 ${formatElapsed(now - run.startedAtMs)}`;
+        const idleMs = now - run.lastActivityAtMs;
+        const waitEl = el('agent-prog-wait');
+        if (idleMs >= LONG_WAIT_THRESHOLD_MS) {
+          waitEl.classList.remove('hidden');
+          waitEl.textContent =
+            run.mode === 'audit'
+              ? `已等待 ${formatElapsed(idleMs)}，大模型或工具检索可能较慢；这是只读审计，可随时点击「取消审计」。`
+              : `已等待 ${formatElapsed(idleMs)}，正在执行事务修图或五重门禁验证，为保护工程文件完整性请勿强行中断。`;
+        } else {
+          waitEl.classList.add('hidden');
+        }
+      }
+
+      function renderAgentToolChips(run) {
+        const toolsEl = el('agent-prog-tools');
+        if (!run || run.toolRuns.length === 0) {
+          toolsEl.classList.add('hidden');
+          toolsEl.innerHTML = '';
+          return;
+        }
+        toolsEl.classList.remove('hidden');
+        toolsEl.innerHTML = run.toolRuns
+          .map((t) => {
+            const cls = t.status === 'running' ? 'tool-running' : t.status === 'err' ? 'tool-err' : 'tool-ok';
+            const icon = t.status === 'running' ? '▶' : t.status === 'err' ? '✖' : '✔';
+            const dur = t.durationMs !== null && t.durationMs !== undefined ? ` ${t.durationMs}ms` : '';
+            return `<span class="chip ${cls}">${icon} ${esc(t.toolName)}${esc(dur)}</span>`;
+          })
+          .join('');
+      }
+
+      function syncCancelButton(run) {
+        const cancelBtn = el('btn-cancel-agent');
+        const safeNote = el('agent-prog-safe-note');
+        if (!run || run.finished) {
+          cancelBtn.classList.add('hidden');
+          cancelBtn.disabled = true;
+          safeNote.classList.add('hidden');
+          return;
+        }
+        if (run.mode === 'audit') {
+          safeNote.classList.add('hidden');
+          if (run.jobId) {
+            cancelBtn.classList.remove('hidden');
+            cancelBtn.disabled = Boolean(run.cancelling);
+            cancelBtn.textContent = run.cancelling ? '正在取消...' : '取消审计';
+          } else {
+            cancelBtn.classList.add('hidden');
+          }
+        } else {
+          cancelBtn.classList.add('hidden');
+          cancelBtn.disabled = true;
+          safeNote.classList.remove('hidden');
+        }
+      }
+
+      async function cancelActiveAgentAudit() {
+        const run = state.activeAgentRun;
+        if (!run || run.mode !== 'audit' || !run.jobId || run.finished || run.cancelling) return;
+        run.cancelling = true;
+        syncCancelButton(run);
+        el('agent-prog-phase').textContent = '正在请求取消只读审计...';
+        appendTimeline(`请求取消只读审计 job=${run.jobId.slice(0, 8)}`);
+        try {
+          const resp = await Bridge.api(
+            `/api/jobs/${encodeURIComponent(run.jobId)}/cancel`,
+            'POST',
+            undefined,
+            { timeoutMs: CANCEL_TIMEOUT_MS },
+          );
+          if (resp && resp.ok === false) {
+            throw new Error(resp.error || '服务端拒绝或暂不支持取消');
+          }
+          if (state.activeAgentRun !== run || run.finished) return;
+          el('agent-prog-phase').textContent = '已发送取消请求，等待收尾...';
+          if (typeof run.nudgePoll === 'function') run.nudgePoll();
+        } catch (e) {
+          if (state.activeAgentRun !== run || run.finished) return;
+          run.cancelling = false;
+          syncCancelButton(run);
+          const msg = e?.message || String(e);
+          el('agent-prog-phase').textContent = `取消请求失败：${msg}`;
+          appendTimeline(`取消只读审计失败: ${msg}`);
+        }
+      }
+
+      function updateFixProgressTick(run) {
+        if (!run || run.finished) return;
+        const now = Date.now();
+        el('fix-prog-elapsed').textContent = `已耗时 ${formatElapsed(now - run.startedAtMs)}`;
+        const idleMs = now - run.lastActivityAtMs;
+        const waitEl = el('fix-prog-wait');
+        if (idleMs >= LONG_WAIT_THRESHOLD_MS) {
+          waitEl.classList.remove('hidden');
+          waitEl.textContent = `已等待 ${formatElapsed(idleMs)}，正在执行事务修图或五重门禁验证，为保护工程文件完整性请勿强行中断。`;
+        } else {
+          waitEl.classList.add('hidden');
+        }
+      }
+
+      function formatAgentPlainText(raw) {
+        const lines = String(raw ?? '').replace(/\r\n?/g, '\n').split('\n');
+        const out = [];
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (/^```[a-zA-Z0-9_-]*\s*$/.test(trimmed)) continue;
+          if (/^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(trimmed)) continue;
+          if (/^[-*_]{3,}$/.test(trimmed)) continue;
+          let s = line
+            .replace(/^\s*#{1,6}\s+/, '')
+            .replace(/^\s*[-*]\s+/, '• ')
+            .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+            .replace(/`([^`\n]+)`/g, '$1');
+          if (/^\s*\|.*\|\s*$/.test(s)) {
+            s = s.trim().slice(1, -1).split('|').map((cell) => cell.trim()).join(' | ');
+          }
+          out.push(s);
+        }
+        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
       }
 
       function appendChatMsg(cls, htmlOrText, isRawHtml = false) {
@@ -1002,9 +1784,10 @@
           alert('请先在顶部选择工程路径');
           return;
         }
+        if (state.activeAgentRun && !state.activeAgentRun.finished) return;
         const prompt = (overridePrompt || el('agent-prompt').value || '').trim();
         if (!prompt) return;
-        const mode = overrideMode || el('agent-mode').value || 'audit';
+        const mode = (overrideMode || el('agent-mode').value || 'audit') === 'fix' ? 'fix' : 'audit';
         const provider = el('agent-provider').value || undefined;
         if (!overridePrompt) el('agent-prompt').value = '';
 
@@ -1012,34 +1795,103 @@
         const statusMsg = appendChatMsg('tool', `正在调度 ${provider || '默认'} Agent (${mode} 模式)...`);
         const minPwr = Number(el('cfg-min-pwr').value);
 
-        const btn = el('btn-send-agent');
-        btn.disabled = true;
+        const now = Date.now();
+        const run = {
+          mode,
+          provider: provider || '默认',
+          model: '',
+          jobId: null,
+          startedAtMs: now,
+          lastActivityAtMs: now,
+          cancelling: false,
+          sawCancelEvent: false,
+          finished: false,
+          toolRuns: [],
+          nudgePoll: null,
+          timer: null,
+        };
+        state.activeAgentRun = run;
+
+        el('agent-progress-card').classList.remove('hidden');
+        el('agent-prog-badge').className = 'badge info';
+        el('agent-prog-badge').textContent = mode === 'audit' ? '只读审计' : '事务修图';
+        el('agent-prog-phase').textContent = `正在调度 ${run.provider} Agent...`;
+        el('agent-prog-sub').textContent = '';
+        el('agent-prog-wait').classList.add('hidden');
+        renderAgentToolChips(run);
+        syncCancelButton(run);
+        updateAgentProgressTick(run);
+        run.timer = setInterval(() => updateAgentProgressTick(run), 1000);
+        setAgentPromptControlsDisabled(true);
+
         try {
           const start = await Bridge.api('/api/agent/chat', 'POST', {
             projectPath: state.projectPath,
             prompt,
             mode,
             provider,
-            via: el('agent-provider').selectedOptions[0]?.dataset.via,
+            via: el('agent-provider').selectedOptions?.[0]?.dataset?.via,
             safeCopyMode: Boolean(state.config.safeCopyMode),
             reuseSessionId: state.config.safeCopyMode ? undefined : state.matchedSessionId || undefined,
             autoReuseGuiSession: !state.config.safeCopyMode,
             ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
           });
-          if (!start.ok) throw new Error(start.error || 'Agent launch failed');
-          statusMsg.textContent = `[启动] ${start.provider} / ${start.model} · job=${start.jobId.slice(0, 8)}`;
+          if (!start || !start.ok) throw new Error(start?.error || 'Agent launch failed');
 
-          const seenEvents = new Set();
+          run.jobId = start.jobId;
+          run.model = start.model || '';
+          run.lastActivityAtMs = Date.now();
+          statusMsg.textContent = `[启动] ${start.provider} / ${start.model} · job=${start.jobId.slice(0, 8)}`;
+          el('agent-prog-phase').textContent = '已启动，等待大模型响应...';
+          el('agent-prog-sub').textContent = `${start.provider} / ${start.model} · job=${start.jobId.slice(0, 8)}`;
+          syncCancelButton(run);
+
           const handleEv = (ev) => {
             if (!ev || !ev.type) return;
-            const key = `${ev.type}:${ev.turn || ''}:${ev.toolName || ''}:${ev.timestamp || ''}`;
-            if (seenEvents.has(key)) return;
-            seenEvents.add(key);
+            run.lastActivityAtMs = Date.now();
+            el('agent-prog-wait').classList.add('hidden');
 
-            if (ev.type === 'tool_start') {
+            if (ev.type === 'turn_start') {
+              el('agent-prog-phase').textContent = `第 ${ev.turn}/${ev.maxTurns || '?'} 轮思考中...`;
+            } else if (ev.type === 'assistant_message') {
+              if (ev.toolCallCount > 0) {
+                el('agent-prog-phase').textContent = `第 ${ev.turn} 轮准备执行 ${ev.toolCallCount} 个工具...`;
+              } else {
+                el('agent-prog-phase').textContent = `第 ${ev.turn} 轮正在整理结论...`;
+              }
+            } else if (ev.type === 'tool_start') {
+              run.toolRuns.push({
+                turn: ev.turn,
+                toolName: ev.toolName,
+                status: 'running',
+                durationMs: null,
+              });
+              renderAgentToolChips(run);
+              el('agent-prog-phase').textContent = `Turn ${ev.turn}: 调用 ${ev.toolName}...`;
               appendChatMsg('tool', `▶ [Turn ${ev.turn}] 调用 ${ev.toolName}...`);
               appendTimeline(`Agent Turn ${ev.turn}: 调用 ${ev.toolName}`);
             } else if (ev.type === 'tool_end') {
+              let target = null;
+              for (let i = run.toolRuns.length - 1; i >= 0; i--) {
+                const item = run.toolRuns[i];
+                if (item.status === 'running' && item.toolName === ev.toolName && item.turn === ev.turn) {
+                  target = item;
+                  break;
+                }
+              }
+              if (target) {
+                target.status = ev.isError ? 'err' : 'ok';
+                target.durationMs = ev.durationMs;
+              } else {
+                run.toolRuns.push({
+                  turn: ev.turn,
+                  toolName: ev.toolName,
+                  status: ev.isError ? 'err' : 'ok',
+                  durationMs: ev.durationMs,
+                });
+              }
+              renderAgentToolChips(run);
+              el('agent-prog-phase').textContent = `${ev.isError ? '工具异常' : '工具完成'}：${ev.toolName} (${ev.durationMs} ms)`;
               appendChatMsg(
                 ev.isError ? 'tool err' : 'tool',
                 `${ev.isError ? '✖' : '✔'} [Turn ${ev.turn}] ${ev.toolName} (${ev.durationMs} ms)`,
@@ -1047,17 +1899,52 @@
               if (ev.toolName === 'apply_atomic_autofix' && ev.output) {
                 renderGatesAndProof(ev.output);
               }
+            } else if (ev.type === 'cancelled' || ev.type === 'canceled') {
+              run.sawCancelEvent = true;
+              el('agent-prog-phase').textContent = '只读审计已取消';
             }
           };
 
-          const job = await monitorJob(start.jobId, handleEv);
-          for (const ev of job.events || []) handleEv(ev);
+          const job = await monitorJob(start.jobId, handleEv, {
+            onReady: ({ pollNow }) => {
+              run.nudgePoll = pollNow;
+            },
+          });
 
-          const res = job.result;
-          if (!res || !res.ok) {
-            appendChatMsg('tool err', `Agent 执行失败：${res?.error || job.error || '未知错误'}`);
+          const totalElapsed = formatElapsed(Date.now() - run.startedAtMs);
+          const res = job?.result;
+          const isCancelled =
+            job?.status === 'cancelled' ||
+            job?.status === 'canceled' ||
+            res?.cancelled === true ||
+            res?.canceled === true ||
+            res?.parsedVerdict?.finalStatus === 'CANCELLED' ||
+            res?.parsedVerdict?.finalStatus === 'AUDIT_CANCELLED' ||
+            run.sawCancelEvent;
+
+          if (isCancelled) {
+            el('agent-prog-badge').className = 'badge cancelled';
+            el('agent-prog-badge').textContent = '已取消';
+            el('agent-prog-phase').textContent = '只读审计已取消';
+            el('agent-prog-elapsed').textContent = `耗时 ${totalElapsed}`;
+            el('agent-prog-sub').textContent = `job=${start.jobId.slice(0, 8)} · 工具调用 ${run.toolRuns.length} 次`;
+            appendChatMsg('verdict rollback', '只读审计已取消（未对工程做任何修改）。');
+            appendTimeline(`只读审计已取消 job=${start.jobId.slice(0, 8)} (${totalElapsed})`);
+          } else if (!res || !res.ok || job?.status === 'failed') {
+            const errText = res?.error || job?.error || '未知错误';
+            el('agent-prog-badge').className = 'badge critical';
+            el('agent-prog-badge').textContent = '失败';
+            el('agent-prog-phase').textContent = 'Agent 执行失败';
+            el('agent-prog-elapsed').textContent = `耗时 ${totalElapsed}`;
+            el('agent-prog-sub').textContent = `${errText} · 工具调用 ${run.toolRuns.length} 次`;
+            appendChatMsg('tool err', `Agent 执行失败：${errText}`);
           } else {
-            appendChatMsg('ai', res.finalResponse || '(已完成工具调用)');
+            el('agent-prog-badge').className = 'badge ok';
+            el('agent-prog-badge').textContent = '已完成';
+            el('agent-prog-phase').textContent = 'Agent 执行完成';
+            el('agent-prog-elapsed').textContent = `耗时 ${totalElapsed}`;
+            el('agent-prog-sub').textContent = `Turns=${res.turnsUsed ?? '—'} · 工具=${run.toolRuns.length} · Tokens=${res.tokenUsage?.totalTokens ?? 0}`;
+            appendChatMsg('ai', formatAgentPlainText(res.finalResponse || '(已完成工具调用)'));
             const vStatus = res.parsedVerdict?.finalStatus || 'AUDIT_COMPLETE';
             appendChatMsg(
               vStatus === 'ROLLBACK_SAFE' ? 'verdict rollback' : 'verdict',
@@ -1069,9 +1956,26 @@
             }
           }
         } catch (e) {
-          appendChatMsg('tool err', `请求异常：${e.message || e}`);
+          const totalElapsed = formatElapsed(Date.now() - run.startedAtMs);
+          const msg = e?.message || String(e);
+          el('agent-prog-badge').className = 'badge critical';
+          el('agent-prog-badge').textContent = '异常';
+          el('agent-prog-phase').textContent = '请求异常';
+          el('agent-prog-elapsed').textContent = `耗时 ${totalElapsed}`;
+          el('agent-prog-sub').textContent = msg;
+          appendChatMsg('tool err', `请求异常：${msg}`);
         } finally {
-          btn.disabled = false;
+          run.finished = true;
+          if (run.timer !== null) {
+            clearInterval(run.timer);
+            run.timer = null;
+          }
+          el('agent-prog-wait').classList.add('hidden');
+          syncCancelButton(run);
+          if (state.activeAgentRun === run) {
+            state.activeAgentRun = null;
+          }
+          setAgentPromptControlsDisabled(false);
         }
       }
 
@@ -1086,6 +1990,22 @@
         switchTab('gates');
         appendTimeline('发起一键事务修图...');
         const minPwr = Number(el('cfg-min-pwr').value);
+        const now = Date.now();
+        const fixRun = {
+          startedAtMs: now,
+          lastActivityAtMs: now,
+          finished: false,
+          timer: null,
+        };
+        state.activeFixRun = fixRun;
+        el('fix-progress-card').classList.remove('hidden');
+        el('fix-prog-badge').className = 'badge info';
+        el('fix-prog-badge').textContent = '修图中';
+        el('fix-prog-phase').textContent = '发起一键事务修图...';
+        el('fix-prog-sub').textContent = '';
+        el('fix-prog-wait').classList.add('hidden');
+        updateFixProgressTick(fixRun);
+        fixRun.timer = setInterval(() => updateFixProgressTick(fixRun), 1000);
         try {
           const start = await Bridge.api('/api/fix', 'POST', {
             projectPath: state.projectPath,
@@ -1094,28 +2014,54 @@
             autoReuseGuiSession: !state.config.safeCopyMode,
             ...(Number.isFinite(minPwr) && minPwr > 0 ? { minPowerTrackWidthMil: minPwr } : {}),
           });
-          if (!start.ok) throw new Error(start.error || 'Fix launch failed');
-          const seen = new Set();
+          if (!start || !start.ok) throw new Error(start?.error || 'Fix launch failed');
+          el('fix-prog-sub').textContent = `job=${start.jobId.slice(0, 8)}`;
           const onEv = (ev) => {
             if (!ev) return;
-            const key = `${ev.type}:${ev.stage || ''}:${ev.timestamp || ''}`;
-            if (seen.has(key)) return;
-            seen.add(key);
-            if (ev.message) appendTimeline(ev.message);
+            fixRun.lastActivityAtMs = Date.now();
+            el('fix-prog-wait').classList.add('hidden');
+            if (ev.message) {
+              el('fix-prog-phase').textContent = ev.message;
+              appendTimeline(ev.message);
+            } else if (ev.stage) {
+              el('fix-prog-phase').textContent = `阶段：${ev.stage}`;
+            }
           };
           const job = await monitorJob(start.jobId, onEv);
-          for (const ev of job.events || []) onEv(ev);
-          if (job.result) {
+          const totalElapsed = formatElapsed(Date.now() - fixRun.startedAtMs);
+          el('fix-prog-elapsed').textContent = `耗时 ${totalElapsed}`;
+          if (job?.result) {
+            const st = job.result.status;
+            el('fix-prog-badge').className = `badge ${st === 'FIXED_VERIFIED' ? 'ok' : st === 'ROLLBACK_SAFE' ? 'warning' : 'info'}`;
+            el('fix-prog-badge').textContent = st || '已完成';
+            el('fix-prog-phase').textContent = '事务修图流程结束';
             renderGatesAndProof(job.result);
             if (state.config.safeCopyMode) appendTimeline('结果保存在副本目录，当前画布仍为原工程。');
             else await runAudit(true);
-          } else if (job.error) {
+          } else if (job?.error) {
+            el('fix-prog-badge').className = 'badge critical';
+            el('fix-prog-badge').textContent = '失败';
+            el('fix-prog-phase').textContent = job.error;
             appendTimeline(`事务修图失败: ${job.error}`);
           }
         } catch (e) {
+          const totalElapsed = formatElapsed(Date.now() - fixRun.startedAtMs);
+          el('fix-prog-badge').className = 'badge critical';
+          el('fix-prog-badge').textContent = '异常';
+          el('fix-prog-elapsed').textContent = `耗时 ${totalElapsed}`;
+          el('fix-prog-phase').textContent = e?.message || String(e);
           appendTimeline(`事务修图失败: ${e.message || e}`);
           alert(`事务修图失败：${e.message || e}`);
         } finally {
+          fixRun.finished = true;
+          if (fixRun.timer !== null) {
+            clearInterval(fixRun.timer);
+            fixRun.timer = null;
+          }
+          el('fix-prog-wait').classList.add('hidden');
+          if (state.activeFixRun === fixRun) {
+            state.activeFixRun = null;
+          }
           btn.disabled = false;
           btn.textContent = '一键事务修图 + 五门禁';
         }
@@ -1202,15 +2148,30 @@
       });
 
       el('btn-save-cfg').addEventListener('click', async () => {
-        state.config = await Bridge.setConfig({
-          sidecarUrl: el('cfg-url').value.trim(),
-          token: el('cfg-token').value.trim(),
-          provider: el('cfg-provider').value.trim(),
-          safeCopyMode: el('cfg-safe-copy').checked,
-          autoSyncSelection: el('cfg-auto-sync').checked,
-        });
-        await refreshStatusAndContext();
-        el('settings-drawer').classList.add('hidden');
+        try {
+          const saved = await Bridge.setConfig({
+            sidecarUrl: el('cfg-url').value.trim(),
+            token: el('cfg-token').value.trim(),
+            provider: el('cfg-provider').value.trim(),
+            safeCopyMode: el('cfg-safe-copy').checked,
+            autoSyncSelection: el('cfg-auto-sync').checked,
+          });
+          if (saved && typeof saved === 'object') {
+            state.config = { ...state.config, ...saved };
+          }
+          state.configLoaded = true;
+          syncConfigInputs();
+          await refreshStatusAndContext();
+          el('settings-drawer').classList.add('hidden');
+        } catch (e) {
+          const msg = e?.message || String(e);
+          appendTimeline(`保存配置失败: ${msg}`);
+          renderConnBanner({
+            state: 'CONFIG_TIMEOUT',
+            message: `保存配置失败：${msg}`,
+            attempts: 1,
+          });
+        }
       });
 
       document.querySelectorAll('.filter-chip[data-sev]').forEach((chip) => {
@@ -1260,6 +2221,7 @@
 
       el('btn-apply-fix').addEventListener('click', () => runOneClickFix());
       el('btn-send-agent').addEventListener('click', () => sendAgentPrompt());
+      el('btn-cancel-agent').addEventListener('click', () => cancelActiveAgentAudit());
       document.querySelectorAll('.quick-prompt').forEach((b) => {
         b.addEventListener('click', () => {
           el('agent-mode').value = b.getAttribute('data-mode') || 'audit';
@@ -1268,15 +2230,7 @@
       });
       el('btn-run-quote').addEventListener('click', () => runQuote());
 
-      (async () => {
-        const cfg = await Bridge.getConfig();
-        if (cfg) state.config = { ...state.config, ...cfg };
-        el('cfg-url').value = state.config.sidecarUrl;
-        el('cfg-token').value = state.config.token || '';
-        el('cfg-safe-copy').checked = Boolean(state.config.safeCopyMode);
-        el('cfg-auto-sync').checked = state.config.autoSyncSelection !== false;
-        await refreshStatusAndContext();
-      })();
+      void refreshStatusAndContext({ loadConfig: true });
     })();
   </script>
 </body>

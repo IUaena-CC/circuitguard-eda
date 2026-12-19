@@ -442,8 +442,8 @@ test('Sidecar HTTP + RFC6455 WS server handles auth, origin guard, audit, quote,
 test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offline diagnostics, and drives canvas focus/highlight', async () => {
   const pkg = buildEextPackage();
   assert.ok(fs.existsSync(pkg.outPath));
-  assert.equal(path.basename(pkg.outPath), 'circuitguard-eda-assistant-0.2.4.eext');
-  assert.equal(pkg.version, '0.2.4');
+  assert.equal(path.basename(pkg.outPath), 'circuitguard-eda-assistant-0.2.5.eext');
+  assert.equal(pkg.version, '0.2.5');
   assert.match(pkg.uuid, /^[0-9a-f]{32}$/);
 
   const entries = readZipEntries(pkg.outPath);
@@ -452,7 +452,7 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
   }
 
   const manifestJson = JSON.parse(entries.get('extension.json').toString('utf8'));
-  assert.equal(manifestJson.version, '0.2.4');
+  assert.equal(manifestJson.version, '0.2.5');
   assert.ok(manifestJson.headerMenus?.schematic);
   assert.equal(manifestJson.headerMenus?.sch, undefined, 'Must not define duplicate sch menu alongside schematic');
 
@@ -465,8 +465,8 @@ test('Pitfall #1 & #2: Extension .eext builds cleanly, handles permissions/offli
   assert.equal(distCode.includes('v0.2.1'), false, 'dist/index.js must not contain stale v0.2.1 notice');
   assert.equal(distCode.includes('v0.2.3'), false, 'dist/index.js must not contain stale v0.2.3 notice');
   assert.ok(
-    distCode.includes('请在扩展管理器重新导入 v0.2.4 扩展。'),
-    'dist/index.js must contain updated v0.2.4 re-import notice',
+    distCode.includes('请在扩展管理器重新导入 v0.2.5 扩展。'),
+    'dist/index.js must contain updated v0.2.5 re-import notice',
   );
   const rpcHandlers = new Map();
   let rpcRegisterCount = 0;

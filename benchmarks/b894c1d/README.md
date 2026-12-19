@@ -1,4 +1,4 @@
-# CircuitGuard 多模型实测 · b894c1d
+# CircuitGuard 多模型实测 · b894c1d（历史）
 
 2026-12-19 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123 · M5 修复后重新运行
 
@@ -43,7 +43,7 @@
 
 ```sh
 npm ci
-node scripts/check-release-evidence.mjs
+node scripts/check-release-evidence.mjs --revision b894c1d
 node scripts/check-release-evidence.mjs --revision 0780eaf
 node scripts/bench-release.mjs
 ```

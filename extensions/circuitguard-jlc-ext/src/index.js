@@ -13,7 +13,55 @@ const DEFAULT_CONFIG = {
   autoSyncSelection: true,
 };
 
+const PCB_CROSS_PROBE_ID = 'cg_cross_probe';
+const PCB_MOUSE_ID = 'cg_pcb_mouse';
+const PCB_SELECT_TIMER_ID = 'cg_pcb_select_debounce';
+const PCB_SELECT_DEBOUNCE_MS = 120;
+const HOST_STATE_KEY = '__CG_EXT_HOST_STATE__';
+const PANEL_OPTIONS = {
+  title: 'CircuitGuard AI 防烧板助手',
+  minimizeButton: true,
+  maximizeButton: true,
+  minimizeStyle: 'collapsed',
+  grayscaleMask: false,
+};
+
 let initialized = false;
+const fallbackHostState = createHostState();
+
+function createHostState() {
+  return {
+    ready: false,
+    messageBus: null,
+    registeredTopics: new Set(),
+    openPanelPromise: null,
+    pcbListenerApi: null,
+    pcbCrossProbeRegistered: false,
+    pcbMouseRegistered: false,
+    pcbListenerToken: 0,
+    selectSeq: 0,
+  };
+}
+
+function getHostState() {
+  const g = typeof globalThis !== 'undefined' ? globalThis : null;
+  if (!g) return fallbackHostState;
+  const existing = g[HOST_STATE_KEY];
+  if (existing && typeof existing === 'object' && existing.registeredTopics instanceof Set) {
+    return existing;
+  }
+  const fresh = createHostState();
+  g[HOST_STATE_KEY] = fresh;
+  return fresh;
+}
+
+function setReady(state, value) {
+  initialized = value;
+  state.ready = value;
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__CG_EXT_RPC_READY__ = value;
+  }
+}
 
 function getEda() {
   if (typeof eda !== 'undefined' && eda) return eda;
@@ -211,7 +259,7 @@ async function collectEditorContext(api) {
   try {
     const res = await sidecarHttpRequest(api, cfg, '/api/sessions', 'GET');
     if (res.ok && res.data) {
-      sessions = Array.isArray(res.data.sessions) ? res.data.sessions : [];
+      sessions = Array.isArray(res.data.sessions) ? res.data.sessions.filter(s => s.headless !== true) : [];
       demoProjects = Array.isArray(res.data.demoProjects) ? res.data.demoProjects : [];
     }
   } catch {
@@ -425,76 +473,186 @@ async function clearAllHighlights(api) {
   return { ok: true };
 }
 
-function registerCanvasSelectionListener(api) {
-  try {
-    if (
-      api.pcb_Event &&
-      typeof api.pcb_Event.addCrossProbeSelectEventListener === 'function'
-    ) {
-      api.pcb_Event.addCrossProbeSelectEventListener('cg_cross_probe', (props) => {
-        try {
-          const components = Array.isArray(props?.components) ? props.components : [];
-          const nets = Array.isArray(props?.nets) ? props.nets : [];
-          api.sys_MessageBus.publish('cg:canvas_selected', {
-            designators: components,
-            nets,
-            raw: props || null,
-            timestamp: new Date().toISOString(),
-          });
-        } catch {
-          // ignore publish error
-        }
-      });
+function extractDesignators(items) {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    let des = '';
+    if (typeof item === 'string') des = item.trim();
+    else if (item && typeof item === 'object') {
+      try {
+        des = typeof item.getState_Designator === 'function'
+          ? String(item.getState_Designator() || '').trim()
+          : typeof item.designator === 'string' ? item.designator.trim() : '';
+      } catch { des = ''; }
     }
-  } catch {
-    // ignore when listener registration is unavailable outside PCB context
+    if (des && !seen.has(des)) { seen.add(des); out.push(des); }
+  }
+  return out;
+}
+
+async function resolveCrossProbeDesignators(api, rawComps) {
+  if (!Array.isArray(rawComps) || rawComps.length === 0) return [];
+  const pcApi = api.pcb_PrimitiveComponent;
+  if (!pcApi) return extractDesignators(rawComps);
+  let allComps = null;
+  const resolved = [];
+  for (const item of rawComps) {
+    if (item && typeof item === 'object') { resolved.push(item); continue; }
+    if (typeof item !== 'string') continue;
+    const key = item.trim();
+    if (!key) continue;
+    if (!allComps && typeof pcApi.get === 'function') {
+      try {
+        const comp = await pcApi.get(key);
+        if (extractDesignators([comp]).length > 0) { resolved.push(comp); continue; }
+      } catch { /* key may be a designator */ }
+    }
+    if (!allComps && typeof pcApi.getAll === 'function') {
+      try {
+        const list = await pcApi.getAll();
+        if (Array.isArray(list)) allComps = list;
+      } catch { allComps = null; }
+    }
+    if (allComps) {
+      const upper = key.toUpperCase();
+      const matched = allComps.find((c) => {
+        if (!c || typeof c !== 'object') return false;
+        const pid = typeof c.getState_PrimitiveId === 'function' ? String(c.getState_PrimitiveId() || '') : '';
+        return pid === key || (extractDesignators([c])[0] || '').toUpperCase() === upper;
+      });
+      if (matched) resolved.push(matched);
+    } else {
+      resolved.push(key);
+    }
+  }
+  return extractDesignators(resolved);
+}
+
+function publishSelection(api, designators, nets, raw) {
+  if ((designators.length === 0 && nets.length === 0) || typeof api.sys_MessageBus?.publish !== 'function') return;
+  api.sys_MessageBus.publish('cg:canvas_selected', { designators, nets, raw, timestamp: new Date().toISOString() });
+}
+
+function clearSelectTimer(api) {
+  try { api?.sys_Timer?.clearTimeoutTimer?.(PCB_SELECT_TIMER_ID); } catch { /* ignore */ }
+}
+
+function removeCanvasSelectionListeners(fallbackApi) {
+  const state = getHostState();
+  state.pcbListenerToken += 1;
+  state.selectSeq += 1;
+  clearSelectTimer(fallbackApi);
+  const targets = [state.pcbListenerApi, fallbackApi?.pcb_Event].filter(Boolean);
+  state.pcbListenerApi = null;
+  state.pcbCrossProbeRegistered = false;
+  state.pcbMouseRegistered = false;
+  for (const pcbEvent of new Set(targets)) {
+    if (typeof pcbEvent.removeEventListener !== 'function') continue;
+    for (const id of [PCB_CROSS_PROBE_ID, PCB_MOUSE_ID]) {
+      try { pcbEvent.removeEventListener(id); } catch { /* ignore */ }
+    }
+  }
+}
+
+function registerCanvasSelectionListener(api) {
+  const state = getHostState();
+  const pcbEvent = api && api.pcb_Event;
+  if (!pcbEvent) return;
+  if (state.pcbListenerApi && state.pcbListenerApi !== pcbEvent) removeCanvasSelectionListeners(null);
+  const token = state.pcbListenerApi === pcbEvent ? state.pcbListenerToken : (state.pcbListenerToken += 1);
+  state.pcbListenerApi = pcbEvent;
+
+  if (!state.pcbCrossProbeRegistered && typeof pcbEvent.addCrossProbeSelectEventListener === 'function') {
+    try {
+      pcbEvent.addCrossProbeSelectEventListener(PCB_CROSS_PROBE_ID, async (props) => {
+        if (token !== state.pcbListenerToken || !readStoredConfig(api).autoSyncSelection) return;
+        const seq = (state.selectSeq += 1);
+        try {
+          const nets = Array.isArray(props?.nets) ? props.nets.filter((n) => typeof n === 'string' && n.trim()).map((n) => n.trim()) : [];
+          const designators = await resolveCrossProbeDesignators(api, props?.components);
+          if (token !== state.pcbListenerToken || seq !== state.selectSeq) return;
+          publishSelection(api, designators, nets, { designators, nets });
+        } catch { /* ignore publish error */ }
+      });
+      state.pcbCrossProbeRegistered = true;
+    } catch { /* ignore outside PCB context */ }
+  }
+
+  if (!state.pcbMouseRegistered && typeof pcbEvent.addMouseEventListener === 'function') {
+    try {
+      pcbEvent.addMouseEventListener(PCB_MOUSE_ID, 'all', (eventType, props) => {
+        if (token !== state.pcbListenerToken) return;
+        const ev = String(eventType || '').toLowerCase();
+        if (!ev || /move|hover|wheel|enter|leave|down/.test(ev)) return;
+        if (!readStoredConfig(api).autoSyncSelection || typeof api.sys_Timer?.setTimeoutTimer !== 'function') return;
+        const seq = (state.selectSeq += 1);
+        const hitDesignators = extractDesignators(props);
+        clearSelectTimer(api);
+        api.sys_Timer.setTimeoutTimer(PCB_SELECT_TIMER_ID, PCB_SELECT_DEBOUNCE_MS, async () => {
+          if (token !== state.pcbListenerToken || seq !== state.selectSeq || !readStoredConfig(api).autoSyncSelection) return;
+          let designators = hitDesignators;
+          try {
+            if (typeof api.pcb_SelectControl?.getAllSelectedPrimitives === 'function') {
+              designators = extractDesignators(await api.pcb_SelectControl.getAllSelectedPrimitives());
+            }
+          } catch { /* keep hitDesignators fallback */ }
+          if (token !== state.pcbListenerToken || seq !== state.selectSeq) return;
+          publishSelection(api, designators, [], { eventType: String(eventType || ''), designators });
+        });
+      }, false);
+      state.pcbMouseRegistered = true;
+    } catch { /* ignore outside PCB context */ }
   }
 }
 
 export function ensureInitialized() {
-  const g = typeof globalThis !== 'undefined' ? globalThis : null;
-  if (initialized || (g && g.__CG_EXT_RPC_READY__)) return;
-  initialized = true;
-  if (g) g.__CG_EXT_RPC_READY__ = true;
   const api = getEda();
-
-  try {
-    api.sys_MessageBus.createPrivateMessageBus();
-  } catch {
-    // bus auto-creates on demand
+  const state = getHostState();
+  const bus = api && api.sys_MessageBus;
+  if (!bus || typeof bus.rpcService !== 'function') {
+    setReady(state, false);
+    throw new Error('JLCEDA Pro sys_MessageBus.rpcService is unavailable.');
   }
-
-  api.sys_MessageBus.rpcService('cg:getConfig', () => readStoredConfig(api));
-  api.sys_MessageBus.rpcService('cg:setConfig', (patch) => writeStoredConfig(api, patch));
-  api.sys_MessageBus.rpcService('cg:probeSidecar', () => probeSidecar(api));
-  api.sys_MessageBus.rpcService('cg:sidecarFetch', async (req) => {
-    const cfg = readStoredConfig(api);
-    try {
-      return await sidecarHttpRequest(
-        api,
-        cfg,
-        req?.path || '/api/health',
-        req?.method || 'GET',
-        req?.body,
-      );
-    } catch (err) {
-      return { ok: false, status: 0, error: classifyExternalError(err) };
+  const externalReset = state.ready && typeof globalThis !== 'undefined' && globalThis.__CG_EXT_RPC_READY__ === false;
+  if (state.messageBus !== bus || externalReset) {
+    state.messageBus = bus;
+    state.registeredTopics.clear();
+    setReady(state, false);
+  }
+  const services = [
+    ['cg:getConfig', () => readStoredConfig(api)],
+    ['cg:setConfig', (patch) => writeStoredConfig(api, patch)],
+    ['cg:probeSidecar', () => probeSidecar(api)],
+    ['cg:sidecarFetch', async (req) => {
+      try {
+        return await sidecarHttpRequest(api, readStoredConfig(api), req?.path || '/api/health', req?.method || 'GET', req?.body);
+      } catch (err) { return { ok: false, status: 0, error: classifyExternalError(err) }; }
+    }],
+    ['cg:connectWs', () => connectSidecarWs(api)],
+    ['cg:disconnectWs', () => { try { api.sys_WebSocket.close(WS_ID); } catch { /* ignore */ } return { ok: true }; }],
+    ['cg:getEditorContext', () => { registerCanvasSelectionListener(api); return collectEditorContext(api); }],
+    ['cg:focusFinding', (payload) => { registerCanvasSelectionListener(api); return focusFindingOnCanvas(api, payload); }],
+    ['cg:highlightFindings', (payload) => { registerCanvasSelectionListener(api); return highlightAllFindings(api, payload); }],
+    ['cg:clearHighlights', () => clearAllHighlights(api)],
+  ];
+  if (!state.ready || services.some(([topic]) => !state.registeredTopics.has(topic))) {
+    try { bus.createPrivateMessageBus?.(); } catch { /* bus auto-creates on demand */ }
+    let firstError = null;
+    for (const [topic, handler] of services) {
+      if (state.registeredTopics.has(topic)) continue;
+      try { bus.rpcService(topic, handler); state.registeredTopics.add(topic); }
+      catch (err) { if (!firstError) firstError = err; }
     }
-  });
-  api.sys_MessageBus.rpcService('cg:connectWs', () => connectSidecarWs(api));
-  api.sys_MessageBus.rpcService('cg:disconnectWs', () => {
-    try {
-      api.sys_WebSocket.close(WS_ID);
-    } catch {
-      // ignore
+    if (firstError || services.some(([topic]) => !state.registeredTopics.has(topic))) {
+      setReady(state, false);
+      throw firstError || new Error('CircuitGuard RPC registration incomplete.');
     }
-    return { ok: true };
-  });
-  api.sys_MessageBus.rpcService('cg:getEditorContext', () => collectEditorContext(api));
-  api.sys_MessageBus.rpcService('cg:focusFinding', (payload) => focusFindingOnCanvas(api, payload));
-  api.sys_MessageBus.rpcService('cg:highlightFindings', (payload) => highlightAllFindings(api, payload));
-  api.sys_MessageBus.rpcService('cg:clearHighlights', () => clearAllHighlights(api));
-
+    setReady(state, true);
+  } else {
+    initialized = true;
+  }
   registerCanvasSelectionListener(api);
 }
 
@@ -503,54 +661,86 @@ export function activate() {
 }
 
 export function deactivate() {
+  let api = null;
   try {
-    const api = getEda();
+    api = getEda();
+    try { api.sys_WebSocket.close(WS_ID); } catch { /* ignore */ }
+  } catch { /* ignore */ }
+  removeCanvasSelectionListeners(api);
+  const state = getHostState();
+  state.messageBus = null;
+  state.registeredTopics.clear();
+  state.openPanelPromise = null;
+  setReady(state, false);
+}
+
+let panelProbeSeq = 0;
+function probePanelAlive(api) {
+  const bus = api.sys_MessageBus;
+  const timer = api.sys_Timer;
+  if (!bus?.subscribe || !bus?.publish || !timer?.setTimeoutTimer) return Promise.resolve(true);
+  const nonce = String(Date.now()) + '-' + (++panelProbeSeq);
+  const timerId = 'cg_panel_probe_' + nonce;
+  return new Promise(resolve => {
+    let task;
+    let done = false;
+    const finish = alive => {
+      if (done) return;
+      done = true;
+      try { timer.clearTimeoutTimer?.(timerId); } catch {}
+      try { task?.cancel?.(); } catch {}
+      resolve(alive);
+    };
     try {
-      api.sys_WebSocket.close(WS_ID);
-    } catch {
-      // ignore
-    }
-    try {
-      api.pcb_Event.removeEventListener('cg_cross_probe');
-    } catch {
-      // ignore
-    }
-  } catch {
-    // ignore
-  }
-  initialized = false;
-  if (typeof globalThis !== 'undefined') {
-    globalThis.__CG_EXT_RPC_READY__ = false;
+      task = bus.subscribe('cg:panel_ack', payload => {
+        if (payload?.nonce === nonce) finish(true);
+      });
+      if (timer.setTimeoutTimer(timerId, 1200, () => finish(false), null) === false) return finish(false);
+      bus.publish('cg:panel_probe', { nonce });
+    } catch { finish(false); }
+  });
+}
+
+async function tryOpenIFrame(api) {
+  try {
+    return { opened: await api.sys_IFrame.openIFrame(IFRAME_PATH, 460, 720, IFRAME_ID, PANEL_OPTIONS), error: null };
+  } catch (error) {
+    return { opened: false, error };
   }
 }
 
 export async function openAssistantPanel() {
   const api = getEda();
-  try {
+  const state = getHostState();
+  if (state.openPanelPromise) return state.openPanelPromise;
+  const run = (async () => {
     ensureInitialized();
-    if (api.sys_IFrame && typeof api.sys_IFrame.showIFrame === 'function') {
-      try {
-        const shown = await api.sys_IFrame.showIFrame(IFRAME_ID);
-        if (shown === true) return true;
-      } catch {
-        // proceed to openIFrame
-      }
+    if (typeof api.sys_IFrame?.openIFrame !== 'function') throw new Error('JLCEDA Pro sys_IFrame.openIFrame 不可用。');
+    if (typeof api.sys_IFrame.showIFrame === 'function') {
+      try { if ((await api.sys_IFrame.showIFrame(IFRAME_ID)) === true) {
+          if (await probePanelAlive(api)) return true;
+          try { await api.sys_IFrame.closeIFrame(IFRAME_ID); } catch {}
+        } } catch { /* proceed to openIFrame */ }
     }
-
-    const opened = await api.sys_IFrame.openIFrame(IFRAME_PATH, 460, 720, IFRAME_ID, {
-      title: 'CircuitGuard AI 防烧板助手',
-      minimizeButton: true,
-      maximizeButton: true,
-      minimizeStyle: 'collapsed',
-      grayscaleMask: false,
-    });
-    if (!opened) {
-      showNotice(api, 'CircuitGuard：openIFrame 返回 false，请在扩展管理器重新导入 v0.2.4 扩展。');
+    let attempt = await tryOpenIFrame(api);
+    if (attempt.opened === true) return true;
+    if (typeof api.sys_IFrame.closeIFrame === 'function') {
+      try { await api.sys_IFrame.closeIFrame(IFRAME_ID); } catch { /* ignore stale close error */ }
+      attempt = await tryOpenIFrame(api);
+      if (attempt.opened === true) return true;
     }
-    return opened;
+    if (attempt.error) throw attempt.error;
+    if (!attempt.opened) showNotice(api, 'CircuitGuard：openIFrame 返回 false，请在扩展管理器重新导入 v0.2.5 扩展。');
+    return attempt.opened;
+  })();
+  state.openPanelPromise = run;
+  try {
+    return await run;
   } catch (err) {
     showNotice(api, `CircuitGuard 打开小窗失败：${(err && err.message) || String(err)}`);
     throw err;
+  } finally {
+    if (state.openPanelPromise === run) state.openPanelPromise = null;
   }
 }
 
