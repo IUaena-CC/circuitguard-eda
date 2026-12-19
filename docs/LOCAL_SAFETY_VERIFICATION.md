@@ -1,8 +1,8 @@
 # CircuitGuard 本地安全修订与真机验证
 
-2026-12-18 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123.e61f456f · HALF_OFFLINE · 测试源码 `0780eaf`
+2026-12-19 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123.e61f456f · HALF_OFFLINE · 测试源码 `0780eaf`
 
-本记录以测试源码 **`0780eaf`** 为基准（承接此前基于 `38b6e23` 的写入保护与电容复核安全修订，并升级五重门禁首关为严格格式校验）。测试使用独立工程副本，不触碰原工程。常规验证命令：`npm run verify:strict`（严格格式校验）、`npm run verify-cases`（8 场景端到端复测，机器可读结果写入 `tmp/verify-cases.json`）、`npm test`（全量测试 `88` 项，纯离线验证用 `npm run test:offline`）。
+本轮 M5 截图和全量测试基于 `b894c1d`。此前八例和模型记录以测试源码 **`0780eaf`** 为基准（承接此前基于 `38b6e23` 的写入保护与电容复核安全修订，并升级五重门禁首关为严格格式校验）。测试使用独立工程副本，不触碰原工程。常规验证命令：`npm run verify:strict`（严格格式校验）、`npm run verify-cases`（8 场景端到端复测，机器可读结果写入 `tmp/verify-cases.json`）、`npm test`（全量测试 `94` 项，纯离线验证用 `npm run test:offline`）。
 
 ## 八个场景的结果
 
@@ -38,13 +38,13 @@
 ## 多模型横向实测（`0780eaf` · 12 厂商 × 7 场景）
 
 - **测试范围**：测试源码 **`0780eaf`**，覆盖 12 家厂商 × 7 个标准场景（`Case-01`、`Case-01B`、`Case-02`、`Case-03`、`Case-04`、`Case-05A`、`Case-05B`，共 84 场景；`Case-01C` 仅用于本地回滚验证，不计入模型矩阵）。
-- **A2 已达项目目标**。按模型开发厂商去重，12 家中 10 家在同一版 `0780eaf` 上累计通过全部 7 个场景。DeepSeek 和小米 MiMo 首轮全过，另 8 家复测补齐。Gemini 和 Qwen 均因 HTTP 403 受阻。
+- **A2 在归档基线达标**。按模型开发厂商去重，12 家中 10 家在同一版 `0780eaf` 上累计通过全部 7 个场景。DeepSeek 和小米 MiMo 首轮全过，另 8 家复测补齐。Gemini 和 Qwen 均因 HTTP 403 受阻。
 - [首轮](../benchmarks/0780eaf/first/) 47/84，[复测](../benchmarks/0780eaf/retest/) 新增 23 项，累计 70/84。详见[复核说明](../benchmarks/0780eaf/README.md)。
 
 ## 验证范围与历史边界
 
-扩展 0.2.4 与 02:24 视频已本地封装。Case-01 原理图截图两次导出均只有网格，M5 仍待复核，详见[终审记录](FINAL_REVIEW.md)。
+扩展 0.2.4 与 02:25 视频已本地封装。Case-01 两张画布均已稳定导出，详见[M5 验收](M5_VERIFICATION.md)。
 
-- 测试基于本机软件和真实器件库，全量测试共 `88` 项；未进行实体制板或通电测试。
+- 测试基于本机软件和真实器件库，全量测试共 `94` 项；未进行实体制板或通电测试。
 - 旧版 `8b3455d` 的 11 厂商 `66/66` 日志（[`benchmarks/multi_model_matrix.md`](../benchmarks/multi_model_matrix.md)）、旧发布包 `v0.2.3 .eext`、旧 B 站演示视频（`BV1NwCbz2EjN`）与原始 Case-01 自动换料截图均属历史版本，**不代表 `0780eaf` 安全修订版，且尚未发布新版 `.eext` 安装包或新演示视频**。
 - 立创在线器件库版本变化仍可能影响 `Case-01C` 的具体拒绝原因。
