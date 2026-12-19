@@ -66,6 +66,6 @@
 - [x] A2 在 `b894c1d` 完整通过 10 家。离线运行 `node scripts/check-release-evidence.mjs` 可核对 `firstPass=70`、`complete=10`、`passed=70`、`total=84`。未计入历史版本成绩。
 - [x] **历史演示视频与旧发布包标注**：B 站演示视频 [BV1NwCbz2EjN](https://www.bilibili.com/video/BV1NwCbz2EjN/)（`02:18`，1080p）与 `v0.2.3 .eext` 发布包均已明确标注为历史版本，**当前尚未发布新版安装包或新视频**。
 - [x] README 和[视频简介](VIDEO_DESCRIPTION.txt) 已核对 #嘉立创EDA AI生态热身赛。
-- [x] 扩展 0.2.4 与 02:37 演示视频已在本地打包。
+- [x] 扩展 0.2.4 已本地打包并完成真机升级验收（[小窗实测](PANEL_VERIFICATION.md)，试修前后打开的工程中 6 个文件哈希一致，含已知限制）；03:12 演示视频已在本地打包。
 - [x] M5 在 `b894c1d` 通过真机复核。原理图及 PCB 各有 5 个可见标记，Case-04 均为 0。
 - [ ] 公开发布与提交仍待完成，见[终审记录](FINAL_REVIEW.md)。

@@ -1,6 +1,6 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
-> 本地候选版包含扩展 **0.2.4** 与 **02:37** 演示视频，尚未发布。CLI、Sidecar 和 MCP 仍为 0.2.3。[成片说明](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md)
+> 本地候选版包含扩展 **0.2.4** 与 **03:12** 演示视频，尚未发布。CLI、Sidecar 和 MCP 仍为 0.2.3。[成片说明](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md)
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
 > **参赛赛道**：AI Agent 赛道 ｜ **本轮测试源码**：`b894c1d` ｜ **多模型实测**：[`b894c1d` 12×7 汇总（10 家首轮全过）](benchmarks/b894c1d/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-b894c1d.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
@@ -68,26 +68,28 @@ M5 在 `b894c1d` 上重新导出原理图和 PCB。两个问题涉及 C1、U2、
 ## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（本地候选版 `v0.2.4`）
 
 > 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制圆形标记（颜色由画布决定），同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含首关严格格式校验、覆铜重建与严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。
-> **历史安装包与源码构建说明**：[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未基于 `b894c1d` 发布新版 `.eext`**；如需体验当前源码的隔离副本默认保护与严格首关，请本地执行 `npm run build:ext` 打包。下方三张小窗截图为 v0.2.3 历史实拍。详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
+> **实机核验与构建说明**：嘉立创 EDA 专业版 `4.1.123` 实机已核验 `0.2.4` 安装、体检、报价与双画布圆形定位；升级后若小窗卡在 `检测中`，存好工程并重新打开工程窗口可恢复。[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未发布新版 `.eext`**；如需体验本地候选版 `0.2.4`，请执行 `npm run build:ext` 打包。核验记录见 [`docs/PANEL_VERIFICATION.md`](docs/PANEL_VERIFICATION.md)，详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
 
 <table>
   <tr>
     <th width="33%" align="center">缺陷体检 + PCB 几何工艺评分</th>
     <th width="33%" align="center">嘉立创开放平台实时报价 &amp; 缺料预警</th>
-    <th width="33%" align="center">五重门禁 &amp; SHA-256 事务修图证明</th>
+    <th width="33%" align="center">五重门禁 &amp; SHA-256 快照</th>
   </tr>
   <tr>
-    <td width="33%" align="center"><img src="docs/assets/panel_audit_craft.png" alt="CircuitGuard Floating Panel Audit &amp; PCB Craft Score" width="100%" /></td>
-    <td width="33%" align="center"><img src="docs/assets/panel_quote_live.png" alt="CircuitGuard Floating Panel Live JLC Quote &amp; SMT Stock" width="100%" /></td>
-    <td width="33%" align="center"><img src="docs/assets/panel_gates_fixed.png" alt="CircuitGuard Floating Panel 5-Gate Fixed Verified" width="100%" /></td>
+    <td width="33%" align="center"><img src="docs/assets/v024/audit.png" alt="CircuitGuard v0.2.4 Floating Panel Audit &amp; PCB Craft Score" width="100%" /></td>
+    <td width="33%" align="center"><img src="docs/assets/v024/quote.png" alt="CircuitGuard v0.2.4 Floating Panel Live JLC Quote &amp; SMT Stock" width="100%" /></td>
+    <td width="33%" align="center"><img src="docs/assets/v024/gates.png" alt="CircuitGuard v0.2.4 Floating Panel 5-Gate &amp; Snapshot" width="100%" /></td>
   </tr>
 </table>
+
+[原理图定位](docs/assets/v024/sch.png) · [PCB 定位](docs/assets/v024/pcb.png) · [DeepSeek 工具调用](docs/assets/v024/agent.png) · [完整实测及智谱 ERC 限制](docs/PANEL_VERIFICATION.md)
 
 ### 3 步接入嘉立创 EDA 专业版
 
 1. **启动本机 Sidecar 后端**：双击仓库根目录 [`start-circuitguard-sidecar.cmd`](start-circuitguard-sidecar.cmd)（或终端运行 `npm run serve`），默认监听 `http://127.0.0.1:18432`（支持浏览器打开 `http://127.0.0.1:18432/preview` 独立预览）。
-2. **导入 `.eext` 扩展**：先使用本地封版包或运行 `npm run build:ext` 生成新版扩展。在嘉立创 EDA 专业版点击 **设置 → 扩展 → 扩展管理器 → 导入扩展**，选择 `circuitguard-eda-assistant-0.2.4.eext`。
-3. **授权并呼出小窗**：在扩展管理器勾选 **「允许外部交互权限」**，打开工程后点击顶部菜单 **CircuitGuard → 打开 AI 防烧板助手小窗** 即可使用。
+2. **导入 `.eext` 扩展**：先使用本地封版包或运行 `npm run build:ext` 生成新版扩展。在嘉立创 EDA 专业版 `4.1.123` 点击 **高级 → 扩展管理器 → 导入**，选择 `circuitguard-eda-assistant-0.2.4.eext`。
+3. **授权并呼出小窗**：在扩展管理器进入 **已安装 → CircuitGuard AI 防烧板助手 → 配置 → 允许外部交互**，打开工程并打开任意原理图或 PCB 图页后，点击顶部菜单 **CircuitGuard → 打开 AI 防烧板助手小窗** 即可使用。
 
 ### 小窗与引擎新增工程闭环能力
 
@@ -345,14 +347,14 @@ circuitguard-eda/
 ├── references/                     # 5 大渐进式硬件规范按需模块 (电源/接口ESD/PCB工艺DFM/高速射频/CLI)
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
-│   ├── assets/                     # Case-01~03 真机对比 PNG (12 张) + 悬浮小窗实拍 (3 张) + 开源板 SVG
+│   ├── assets/                     # Case-01~03 真机对比 PNG (12 张) + 0.2.4 真机截图 (v024/，10 张) + 开源板 SVG
 │   ├── reports/                    # 严格格式校验报告 (strict-b894c1d.json) + 单文件 HTML 体检报告 (usbhub_audit.html)
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 8 个标准测试案例
 │   ├── LOCAL_SAFETY_VERIFICATION.md # 0780eaf 严格首关、本地安全修订与真机复测记录
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
 │   ├── HOST_INTEGRATION_REPORT.md  # A1 历史宿主集成实测报告 (Claude Code + Antigravity + MCP)
-│   ├── DEMO_VIDEO_SCRIPT.md        # 02:37 本地成片分镜与复现步骤
+│   ├── DEMO_VIDEO_SCRIPT.md        # 03:12 本地成片分镜与复现步骤
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告（含 0780eaf 严格校验补充）
 ├── examples/                       # 8 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/
@@ -403,5 +405,5 @@ circuitguard-eda/
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
 - [x] **安全边界修订与严格首关升级（`b894c1d` 复核）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate`，8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-b894c1d.json`](docs/reports/strict-b894c1d.json)），全量测试 `96` 项
 - [x] **A2 同版实测达标**。首轮 70/84，10 家厂商在首轮通过全部 7 例，无需复测。 [逐厂商日志、实测型号和复现步骤](benchmarks/b894c1d/README.md)
-- [x] 本地封装扩展 0.2.4 和 02:37 中文演示视频。
+- [x] 本地封装扩展 0.2.4 和 03:12 中文演示视频。
 - [ ] 发布新版扩展与演示视频。

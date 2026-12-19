@@ -43,7 +43,7 @@ M5 修复后在同一测试源码 `b894c1d` 上重跑 12 家 × 7 例。首轮 7
 
 ## 验证范围与历史边界
 
-扩展 0.2.4 与 02:37 视频已本地封装。Case-01 两张画布均已稳定导出，详见[M5 验收](M5_VERIFICATION.md)。
+扩展 0.2.4 与 03:12 视频已本地封装。Case-01 两张画布均已稳定导出，详见[M5 验收](M5_VERIFICATION.md)；主分支 `6c404d1` 封版包 0.2.4 在 Windows EDA 4.1.123（HALF_OFFLINE）由 0.2.2 升级后的 `Case01B` 副本小窗真机实测（试修前后工程 6 个文件哈希一致，两模型均 `ByteIdentical=true`，但 `glm-5.4` 的 `verify_five_gates` 原理图 ERC 打开失败、不等于模型全过）详见[小窗真机验收](PANEL_VERIFICATION.md)。
 
 - 测试基于本机软件和真实器件库，全量测试共 `96` 项；未进行实体制板或通电测试。
 - 旧版 `8b3455d` 的 11 厂商 `66/66` 日志（[`benchmarks/multi_model_matrix.md`](../benchmarks/multi_model_matrix.md)）、旧发布包 `v0.2.3 .eext`、旧 B 站演示视频（`BV1NwCbz2EjN`）与原始 Case-01 自动换料截图均属历史版本，**不代表 `0780eaf` 安全修订版，且尚未发布新版 `.eext` 安装包或新演示视频**。
