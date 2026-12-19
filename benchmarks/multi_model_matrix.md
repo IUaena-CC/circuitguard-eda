@@ -1,6 +1,6 @@
 # CircuitGuard 多模型厂商横向实测矩阵（`A2` Multi-Vendor Benchmark）
 
-> 本文保留历史测试结果。当前 Case-01 保留电容转人工复核，Case-05A 使用 45 mil。请以[当前验收表](../docs/ACCEPTANCE.md)与[同版模型实测](../benchmarks/0780eaf/README.md)为准。
+> 本文保留历史测试结果。当前 Case-01 保留电容转人工复核，Case-05A 使用 45 mil。请以[当前验收表](../docs/ACCEPTANCE.md)与[同版模型实测](../benchmarks/b894c1d/README.md)为准。
 
 > **统计规则**：严格遵守赛事规范，使用**同一代码版本**与**同一组标准测试工程（`examples/01..05b`）**验证不同大模型厂商；仅真实实测通过且保留完整日志的厂商计入通过数量，同一厂商仅计 1 次。
 

@@ -1,0 +1,320 @@
+{
+  "timestamp": "2026-12-19T05:18:57.775Z",
+  "gitCommit": "b894c1d",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider openai --model gpt-6.2-sol --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B",
+  "providerId": "openai",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "OpenAI",
+  "protocol": "openai-compatible",
+  "via": "custom-endpoint",
+  "configuredModel": "gpt-6.2-sol",
+  "reportedModelVersion": "gpt-6.2-sol",
+  "allPassed": true,
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 18314,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 21.09,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 24.95,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 4791,
+        "completionTokens": 277,
+        "totalTokens": 5068
+      },
+      "summary": "MANUAL_REVIEW_REQUIRED (original 100uF retained)"
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 49140,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.5,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 23.07,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 37256.86,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 6848,
+        "completionTokens": 298,
+        "totalTokens": 7146
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=7146)"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 77313,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 14.75,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 23.34,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 56060.91,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 20,
+      "tokenUsage": {
+        "promptTokens": 9383,
+        "completionTokens": 260,
+        "totalTokens": 9643
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=9643)"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 56047,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 12.28,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 24.78,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 45028.36,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 14,
+      "tokenUsage": {
+        "promptTokens": 9284,
+        "completionTokens": 264,
+        "totalTokens": 9548
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=9548)"
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "04_clean_reference_board",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 12889,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 28.5,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 45.58,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 3544,
+        "completionTokens": 177,
+        "totalTokens": 3721
+      },
+      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=3)"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 42971,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 6.17,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 13.23,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45
+          },
+          "durationMs": 27762.04,
+          "isError": false,
+          "status": "ROLLBACK_SAFE",
+          "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 7757,
+        "completionTokens": 283,
+        "totalTokens": 8040
+      },
+      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=4)"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": true,
+      "durationMs": 14365,
+      "reportedModelVersion": "gpt-6.2-sol",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "includePcbCraftFindings": true
+          },
+          "durationMs": 6.7,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>",
+            "includeFullGraph": true
+          },
+          "durationMs": 6.4,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 8172,
+        "completionTokens": 857,
+        "totalTokens": 9029
+      },
+      "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
+    }
+  ]
+}

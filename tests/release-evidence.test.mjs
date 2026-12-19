@@ -9,6 +9,7 @@ import {
   DEFAULT_EXPECTED_CASES,
   DEFAULT_PROVIDER_IDS,
   DEFAULT_REVISION,
+  LEGACY_REVISION,
   OPTIONAL_PROVIDER_IDS,
   parseCliArgs,
   verifyReleaseEvidence,
@@ -16,29 +17,75 @@ import {
 } from '../scripts/check-release-evidence.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
-const REAL_FIRST_DIR = path.join(REPO_ROOT, 'benchmarks', DEFAULT_REVISION, 'first');
-const REAL_RETEST_DIR = path.join(REPO_ROOT, 'benchmarks', DEFAULT_REVISION, 'retest');
+const LEGACY_BASE_PROVIDER_IDS = Object.freeze([
+  'anthropic',
+  'deepseek',
+  'gemini',
+  'hunyuan',
+  'kimi',
+  'minimax',
+  'openai',
+  'qwen',
+  'stepfun',
+  'xai',
+  'zhipu',
+]);
+const LEGACY_FIRST_DIR = path.join(REPO_ROOT, 'benchmarks', LEGACY_REVISION, 'first');
+const LEGACY_RETEST_DIR = path.join(REPO_ROOT, 'benchmarks', LEGACY_REVISION, 'retest');
 const CHECK_SCRIPT = path.join(REPO_ROOT, 'scripts', 'check-release-evidence.mjs');
 
-function loadRealFirstLogs(ids = DEFAULT_PROVIDER_IDS) {
+function loadRealFirstLogs(ids = LEGACY_BASE_PROVIDER_IDS) {
   const firstLogs = {};
   for (const id of ids) {
-    const filePath = path.join(REAL_FIRST_DIR, `${id}.json`);
+    const filePath = path.join(LEGACY_FIRST_DIR, `${id}.json`);
     firstLogs[id] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   }
   return firstLogs;
 }
 
-function loadRealHistoricalBaseline() {
-  const firstLogs = loadRealFirstLogs(DEFAULT_PROVIDER_IDS);
+function loadRealHistoricalBaseline(ids = LEGACY_BASE_PROVIDER_IDS) {
+  const firstLogs = loadRealFirstLogs(ids);
   const retestLogs = {};
-  for (const id of DEFAULT_PROVIDER_IDS) {
-    const filePath = path.join(REAL_RETEST_DIR, `${id}.json`);
+  for (const id of ids) {
+    const filePath = path.join(LEGACY_RETEST_DIR, `${id}.json`);
     if (fs.existsSync(filePath)) {
       retestLogs[id] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     }
   }
   return { firstLogs, retestLogs };
+}
+
+function buildAllPassTwelveVendorFixture({ revision = DEFAULT_REVISION } = {}) {
+  const legacyAll = loadRealFirstLogs(DEFAULT_PROVIDER_IDS);
+  const passedTemplates = Object.fromEntries(
+    legacyAll.deepseek.cases.map((entry) => [entry.caseId, entry]),
+  );
+  const firstLogs = {};
+
+  for (const id of DEFAULT_PROVIDER_IDS) {
+    const src = legacyAll[id];
+    const model = src.reportedModelVersion;
+    firstLogs[id] = {
+      timestamp: '2026-12-19T12:00:00.000Z',
+      gitCommit: revision,
+      command: `node benchmarks/run_multi_model_bench.mjs --provider ${id} --model ${src.configuredModel} --cases ${DEFAULT_EXPECTED_CASES.join(',')}`,
+      providerId: src.providerId,
+      toolScope: src.toolScope,
+      vendorName: src.vendorName,
+      protocol: src.protocol,
+      via: src.via,
+      configuredModel: src.configuredModel,
+      reportedModelVersion: model,
+      allPassed: true,
+      cases: DEFAULT_EXPECTED_CASES.map((caseId) => {
+        const clone = structuredClone(passedTemplates[caseId]);
+        clone.reportedModelVersion = model;
+        return clone;
+      }),
+    };
+  }
+
+  return { firstLogs, retestLogs: {} };
 }
 
 function computeExpectedStats(firstLogs, retestLogs = {}, ids = Object.keys(firstLogs)) {
@@ -71,7 +118,10 @@ function computeExpectedStats(firstLogs, retestLogs = {}, ids = Object.keys(firs
   };
 }
 
-function buildXiaomiLogs(firstLogs, { failedCaseIds = [], model = 'mimo-v2.6-pro' } = {}) {
+function buildXiaomiLogs(
+  firstLogs,
+  { failedCaseIds = [], model = 'mimo-v2.6-pro', revision = LEGACY_REVISION } = {},
+) {
   const failedSet = new Set(failedCaseIds);
   const baseCases = firstLogs.deepseek.cases.map((entry) => {
     const clone = structuredClone(entry);
@@ -102,7 +152,7 @@ function buildXiaomiLogs(firstLogs, { failedCaseIds = [], model = 'mimo-v2.6-pro
 
   const first = {
     timestamp: '2026-12-18T14:00:00.000Z',
-    gitCommit: DEFAULT_REVISION,
+    gitCommit: revision,
     command: `node benchmarks/run_multi_model_bench.mjs --provider xiaomi --model ${model} --cases ${DEFAULT_EXPECTED_CASES.join(',')}`,
     providerId: 'xiaomi',
     toolScope: 'isolated-benchmark',
@@ -122,7 +172,7 @@ function buildXiaomiLogs(firstLogs, { failedCaseIds = [], model = 'mimo-v2.6-pro
   const orderedFailed = DEFAULT_EXPECTED_CASES.filter((id) => failedSet.has(id));
   const retest = {
     timestamp: '2026-12-18T14:05:00.000Z',
-    gitCommit: DEFAULT_REVISION,
+    gitCommit: revision,
     command: `node benchmarks/run_multi_model_bench.mjs --provider xiaomi --model ${model} --cases ${orderedFailed.join(',')}`,
     providerId: 'xiaomi',
     toolScope: 'isolated-benchmark',
@@ -149,7 +199,7 @@ function buildValidRetestLogs(firstLogs) {
   );
   const retestLogs = {};
 
-  for (const id of DEFAULT_PROVIDER_IDS) {
+  for (const id of LEGACY_BASE_PROVIDER_IDS) {
     const first = firstLogs[id];
     const failed = first.cases.filter((entry) => !entry.passed);
     const blocked =
@@ -236,8 +286,8 @@ test('accepts real first-round logs paired with valid retests in memory and pres
   deepFreeze(retestLogs);
 
   const summary = verifyReleaseEvidenceRecords({
-    revision: DEFAULT_REVISION,
-    ids: DEFAULT_PROVIDER_IDS,
+    revision: LEGACY_REVISION,
+    ids: LEGACY_BASE_PROVIDER_IDS,
     expected: DEFAULT_EXPECTED_CASES,
     firstLogs,
     retestLogs,
@@ -252,8 +302,8 @@ test('accepts real first-round logs paired with valid retests in memory and pres
     'complete',
     'results',
   ]);
-  const expectedStats = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
-  assert.equal(summary.revision, DEFAULT_REVISION);
+  const expectedStats = computeExpectedStats(firstLogs, retestLogs, LEGACY_BASE_PROVIDER_IDS);
+  assert.equal(summary.revision, LEGACY_REVISION);
   assert.deepEqual(summary.expected, [...DEFAULT_EXPECTED_CASES]);
   assert.equal(summary.firstPass, expectedStats.firstPass);
   assert.equal(summary.passed, expectedStats.passed);
@@ -324,11 +374,11 @@ test('accepts real first-round logs paired with valid retests in memory and pres
 
 test('verifies temporary archive via verifyReleaseEvidence and CLI entrypoint without touching repo', () => {
   const { firstLogs, retestLogs } = makeFixture();
-  const expectedStats = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
+  const expectedStats = computeExpectedStats(firstLogs, retestLogs, LEGACY_BASE_PROVIDER_IDS);
   withTempArchive(firstLogs, retestLogs, (tmpDir) => {
     const summaryFromApi = verifyReleaseEvidence({
       root: tmpDir,
-      revision: DEFAULT_REVISION,
+      revision: LEGACY_REVISION,
     });
     assert.equal(summaryFromApi.complete, expectedStats.complete);
     assert.equal(summaryFromApi.firstPass, expectedStats.firstPass);
@@ -338,7 +388,7 @@ test('verifies temporary archive via verifyReleaseEvidence and CLI entrypoint wi
 
     const stdout = execFileSync(
       process.execPath,
-      [CHECK_SCRIPT, '--root', tmpDir, '--revision', DEFAULT_REVISION],
+      [CHECK_SCRIPT, '--root', tmpDir, '--revision', LEGACY_REVISION],
       { encoding: 'utf8' },
     );
     const summaryFromCli = JSON.parse(stdout);
@@ -348,7 +398,7 @@ test('verifies temporary archive via verifyReleaseEvidence and CLI entrypoint wi
 
 test('handles honest partial retest recovery without counting incomplete provider as complete', () => {
   const { firstLogs, retestLogs } = makeFixture();
-  const baseline = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
+  const baseline = computeExpectedStats(firstLogs, retestLogs, LEGACY_BASE_PROVIDER_IDS);
   // Suppose hunyuan's retest for Case-02 still fails honestly
   const failedCase = retestLogs.hunyuan.cases[0];
   failedCase.passed = false;
@@ -371,7 +421,7 @@ test('handles honest partial retest recovery without counting incomplete provide
   ];
   retestLogs.hunyuan.allPassed = false;
 
-  const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+  const summary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
   const hunyuan = summary.results.find((r) => r.id === 'hunyuan');
   assert.equal(hunyuan.firstPass, 6);
   assert.equal(hunyuan.recovered, 0);
@@ -414,8 +464,8 @@ test('accepts alternative valid tool evidence for Case-01 (MANUAL_REVIEW_REQUIRE
     },
   ];
 
-  const baseline = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
-  const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+  const baseline = computeExpectedStats(firstLogs, retestLogs, LEGACY_BASE_PROVIDER_IDS);
+  const summary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
   assert.equal(summary.complete, baseline.complete);
   assert.equal(summary.passed, baseline.passed);
 });
@@ -426,7 +476,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.gitCommit = '8b3455d';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] gitCommit mismatch/,
     );
   }
@@ -436,7 +486,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.gitCommit = 'dirty';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] Invalid gitCommit/,
     );
   }
@@ -446,7 +496,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.xai.gitCommit = 'deadbee';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xai\/retest\] gitCommit mismatch/,
     );
   }
@@ -457,7 +507,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     retestLogs.openai.configuredModel = 'gpt-6.2-pro';
     retestLogs.openai.command = retestLogs.openai.command.replace('gpt-6.2-sol', 'gpt-6.2-pro');
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Cross-phase mismatch for "configuredModel"/,
     );
   }
@@ -468,7 +518,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     retestLogs.anthropic.reportedModelVersion = 'claude-opus-5-5';
     for (const c of retestLogs.anthropic.cases) c.reportedModelVersion = 'claude-opus-5-5';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Cross-phase mismatch for "reportedModelVersion"/,
     );
   }
@@ -478,7 +528,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.zhipu.cases[0].reportedModelVersion = 'glm-5.9';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Model mismatch on passed case.*model splicing is forbidden/,
     );
   }
@@ -488,7 +538,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.kimi.via = 'openrouter';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Cross-phase mismatch for "via"/,
     );
   }
@@ -498,7 +548,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.minimax.toolScope = 'full-agent';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /toolScope must be "isolated-benchmark"/,
     );
   }
@@ -508,7 +558,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.stepfun.timestamp = '2026-12-18T00:00:00.000Z';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Retest timestamp .* is earlier than first-round timestamp/,
     );
   }
@@ -518,7 +568,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.xai.command = retestLogs.xai.command.replace('grok-4.7', 'grok-4.9');
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /command --model mismatch/,
     );
   }
@@ -529,7 +579,7 @@ test('rejects splicing across git revisions, models, protocols, routes, timestam
     firstLogs.xai.vendorName = '  openai  ';
     retestLogs.xai.vendorName = '  openai  ';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Duplicate vendorName/,
     );
   }
@@ -541,7 +591,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases.pop();
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] Missing required caseId\(s\): Case-05B/,
     );
   }
@@ -551,7 +601,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases[6] = structuredClone(firstLogs.deepseek.cases[0]);
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] Duplicate caseId\(s\): Case-01/,
     );
   }
@@ -564,7 +614,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
       caseId: 'Case-99',
     });
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] Unexpected caseId\(s\): Case-99/,
     );
   }
@@ -577,7 +627,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
       firstLogs.deepseek.cases[0],
     ];
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] Case order mismatch/,
     );
   }
@@ -588,7 +638,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     retestLogs.xai.cases.pop();
     retestLogs.xai.command = 'node benchmarks/run_multi_model_bench.mjs --provider xai --cases Case-01B';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xai\/retest\] Missing required caseId\(s\): Case-02/,
     );
   }
@@ -598,7 +648,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.xai.cases.push(structuredClone(retestLogs.xai.cases[0]));
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xai\/retest\] Duplicate caseId\(s\): Case-01B/,
     );
   }
@@ -613,7 +663,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     retestLogs.hunyuan.command =
       'node benchmarks/run_multi_model_bench.mjs --provider hunyuan --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[hunyuan\/retest\] Unexpected caseId\(s\):/,
     );
   }
@@ -623,7 +673,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     const { firstLogs, retestLogs } = makeFixture();
     delete retestLogs.kimi;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Missing retest log for provider "kimi"/,
     );
   }
@@ -633,7 +683,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.deepseek = structuredClone(retestLogs.hunyuan);
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Unexpected retest log for provider "deepseek" which already passed/,
     );
   }
@@ -648,7 +698,7 @@ test('rejects missing, duplicate, extra, or misordered cases and missing/unexpec
         'utf8',
       );
       assert.throws(
-        () => verifyReleaseEvidence({ root: tmpDir }),
+        () => verifyReleaseEvidence({ root: tmpDir, revision: LEGACY_REVISION }),
         /Unexpected retest log\(s\) not in expected provider list: rogue/,
       );
     });
@@ -661,7 +711,7 @@ test('prevents retest from masquerading as a complete single-run first pass', ()
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.xai = structuredClone(retestLogs.xai);
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xai\/first\] Missing required caseId\(s\):/,
     );
   }
@@ -672,7 +722,7 @@ test('prevents retest from masquerading as a complete single-run first pass', ()
     firstLogs.deepseek.command =
       'node benchmarks/run_multi_model_bench.mjs --provider deepseek --cases Case-01B,Case-02';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[deepseek\/first\] command --cases mismatch/,
     );
   }
@@ -682,7 +732,7 @@ test('prevents retest from masquerading as a complete single-run first pass', ()
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.openai.command = retestLogs.openai.command.replace('--provider openai', '--provider deepseek');
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[openai\/retest\] command --provider mismatch/,
     );
   }
@@ -694,7 +744,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.hunyuan.allPassed = true;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[hunyuan\/first\] Forged allPassed=true/,
     );
   }
@@ -704,7 +754,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases[0].passed = 'true';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /passed must be a boolean/,
     );
   }
@@ -714,7 +764,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.gemini.cases[0].passed = true;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[gemini\/first\/Case-01\] Forged pass: summary indicates HTTP 403/,
     );
   }
@@ -727,7 +777,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     c.turnsUsed = firstLogs.deepseek.cases[0].turnsUsed;
     c.toolCalls = structuredClone(firstLogs.deepseek.cases[0].toolCalls);
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[gemini\/first\/Case-01\] Forged pass: summary indicates HTTP 403/,
     );
   }
@@ -737,7 +787,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.gemini = structuredClone(retestLogs.hunyuan);
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Unexpected retest log for 403-blocked provider "gemini"/,
     );
   }
@@ -747,7 +797,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.gemini.cases[0].summary = 'Gemini API error HTTP 500: upstream failure';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Missing retest log for provider "gemini"/,
     );
   }
@@ -755,7 +805,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
   // Partial 403 with retest that also hits HTTP 403 -> honestly recorded as incomplete (not complete)
   {
     const { firstLogs, retestLogs } = makeFixture();
-    const baseline = computeExpectedStats(firstLogs, retestLogs, DEFAULT_PROVIDER_IDS);
+    const baseline = computeExpectedStats(firstLogs, retestLogs, LEGACY_BASE_PROVIDER_IDS);
     const failingCase = retestLogs.hunyuan.cases[0];
     failingCase.passed = false;
     failingCase.toolCalls = [];
@@ -763,7 +813,7 @@ test('rejects forged passes and prevents HTTP 403 from ever being counted as com
     failingCase.summary = 'OpenAI-compatible API error HTTP 403: AccessDenied';
     retestLogs.hunyuan.allPassed = false;
 
-    const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const summary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
     const hunyuan = summary.results.find((r) => r.id === 'hunyuan');
     assert.equal(hunyuan.blocked, false);
     assert.equal(hunyuan.passed, 6);
@@ -778,7 +828,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases[0].toolCalls = [];
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Missing real tool evidence/,
     );
   }
@@ -788,7 +838,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     for (const call of firstLogs.deepseek.cases[4].toolCalls) call.isError = true;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Missing real tool evidence/,
     );
   }
@@ -806,7 +856,7 @@ test('enforces real tool evidence on every passed case type', () => {
       },
     ];
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Disallowed benchmark tool "fake_pass_tool"/,
     );
   }
@@ -816,7 +866,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases[4].toolCalls[0].args = {};
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /missing sanitized projectPath/,
     );
   }
@@ -826,7 +876,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases[4].toolCalls[0].turn = 99;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /toolCalls\[0\]\.turn \(99\) must be an integer within 1\.\.turnsUsed/,
     );
   }
@@ -836,7 +886,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     firstLogs.deepseek.cases[0].toolCalls = [firstLogs.deepseek.cases[0].toolCalls[0]];
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-01 requires a successful plan_auto_fixes or MANUAL_REVIEW_REQUIRED/,
     );
   }
@@ -847,7 +897,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const c02 = retestLogs.hunyuan.cases[0];
     c02.toolCalls.at(-1).status = 'ROLLBACK_SAFE';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-02 last apply_atomic_autofix must have isError=false and status="FIXED_VERIFIED"/,
     );
   }
@@ -855,7 +905,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.hunyuan.cases[0].byteIdenticalToInitial = true;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-02 must modify project files \(byteIdenticalToInitial=false\)/,
     );
   }
@@ -874,7 +924,7 @@ test('enforces real tool evidence on every passed case type', () => {
       },
     ];
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-04 requires a successful run_electrical_audit or NO_CHANGES_NEEDED/,
     );
   }
@@ -885,7 +935,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const c05a = retestLogs.anthropic.cases.find((c) => c.caseId === 'Case-05A');
     delete c05a.toolCalls.at(-1).rollbackReason;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-05A ROLLBACK_SAFE call must include a non-empty rollbackReason/,
     );
   }
@@ -894,7 +944,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const c05a = retestLogs.anthropic.cases.find((c) => c.caseId === 'Case-05A');
     c05a.toolCalls.at(-1).args.minPowerTrackWidthMil = 20;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-05A apply_atomic_autofix must use minPowerTrackWidthMil=45/,
     );
   }
@@ -903,7 +953,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const c05a = retestLogs.anthropic.cases.find((c) => c.caseId === 'Case-05A');
     c05a.byteIdenticalToInitial = false;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-05A must restore project to byteIdenticalToInitial=true/,
     );
   }
@@ -921,7 +971,7 @@ test('enforces real tool evidence on every passed case type', () => {
       status: 'NO_CHANGES_NEEDED',
     });
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Case-05B audit-only case must not execute apply_atomic_autofix/,
     );
   }
@@ -931,7 +981,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.hunyuan.cases[0].folder = '04_clean_reference_board';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /folder mismatch: expected "02_typec_i2c_power_track"/,
     );
   }
@@ -939,7 +989,7 @@ test('enforces real tool evidence on every passed case type', () => {
     const { firstLogs, retestLogs } = makeFixture();
     retestLogs.hunyuan.cases[0].mode = 'audit';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /mode mismatch: expected "fix"/,
     );
   }
@@ -948,11 +998,11 @@ test('enforces real tool evidence on every passed case type', () => {
 test('CLI exits non-zero with clear error on missing retest, malformed JSON, or invalid flags', () => {
   const { firstLogs } = makeFixture();
 
-  // Missing retest directory/files in temp archive
+  // Missing retest directory/files in temp archive (explicit 0780eaf fixture & revision)
   withTempArchive(firstLogs, {}, (tmpDir) => {
     assert.throws(
       () =>
-        execFileSync(process.execPath, [CHECK_SCRIPT, '--root', tmpDir], {
+        execFileSync(process.execPath, [CHECK_SCRIPT, '--root', tmpDir, '--revision', LEGACY_REVISION], {
           encoding: 'utf8',
           stdio: 'pipe',
         }),
@@ -969,7 +1019,7 @@ test('CLI exits non-zero with clear error on missing retest, malformed JSON, or 
     fs.mkdirSync(path.join(tmpDir, 'retest'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, 'retest', 'anthropic.json'), '{not-valid-json', 'utf8');
     assert.throws(
-      () => verifyReleaseEvidence({ root: tmpDir }),
+      () => verifyReleaseEvidence({ root: tmpDir, revision: LEGACY_REVISION }),
       /Invalid JSON in retest log for provider "anthropic"/,
     );
   });
@@ -978,37 +1028,37 @@ test('CLI exits non-zero with clear error on missing retest, malformed JSON, or 
   assert.throws(() => parseCliArgs(['--unknown-flag']), /Unknown CLI option/);
 });
 
-test('verifies real repository archive and real 11-vendor historical baseline without hardcoded totals', () => {
+test('verifies real legacy 0780eaf repository archive and 11-vendor historical baseline via explicit --revision 0780eaf', () => {
   // 1. Real original 11-vendor historical baseline (real first + real retest logs, without xiaomi)
-  const historical = loadRealHistoricalBaseline();
+  const historical = loadRealHistoricalBaseline(LEGACY_BASE_PROVIDER_IDS);
   const historicalExpected = computeExpectedStats(
     historical.firstLogs,
     historical.retestLogs,
-    DEFAULT_PROVIDER_IDS,
+    LEGACY_BASE_PROVIDER_IDS,
   );
   withTempArchive(historical.firstLogs, historical.retestLogs, (tmpDir) => {
-    const summary = verifyReleaseEvidence({ root: tmpDir, revision: DEFAULT_REVISION });
+    const summary = verifyReleaseEvidence({ root: tmpDir, revision: LEGACY_REVISION });
     assert.deepEqual(
       summary.results.map((r) => r.id),
-      [...DEFAULT_PROVIDER_IDS],
+      [...LEGACY_BASE_PROVIDER_IDS],
     );
+    assert.equal(summary.revision, LEGACY_REVISION);
     assert.equal(summary.firstPass, historicalExpected.firstPass);
     assert.equal(summary.passed, historicalExpected.passed);
     assert.equal(summary.total, historicalExpected.total);
     assert.equal(summary.complete, historicalExpected.complete);
   });
 
-  // 2. Real current repository archive (auto-detects optional xiaomi presence without hardcoded counts)
-  const presentOptional = OPTIONAL_PROVIDER_IDS.filter((id) =>
-    fs.existsSync(path.join(REAL_FIRST_DIR, `${id}.json`)),
+  // 2. Real legacy 0780eaf repository archive via API and CLI (--revision 0780eaf)
+  const expectedLegacyIds = DEFAULT_PROVIDER_IDS.filter((id) =>
+    fs.existsSync(path.join(LEGACY_FIRST_DIR, `${id}.json`)),
   );
-  const expectedIds = [...DEFAULT_PROVIDER_IDS, ...presentOptional].sort((a, b) => a.localeCompare(b));
-  const realSummary = verifyReleaseEvidence();
-  assert.equal(realSummary.revision, DEFAULT_REVISION);
+  const realSummary = verifyReleaseEvidence({ revision: LEGACY_REVISION });
+  assert.equal(realSummary.revision, LEGACY_REVISION);
   assert.deepEqual(realSummary.expected, [...DEFAULT_EXPECTED_CASES]);
   assert.deepEqual(
     realSummary.results.map((r) => r.id),
-    expectedIds,
+    expectedLegacyIds,
   );
   assert.equal(realSummary.total, realSummary.results.length * realSummary.expected.length);
   assert.equal(
@@ -1023,17 +1073,146 @@ test('verifies real repository archive and real 11-vendor historical baseline wi
     realSummary.complete,
     realSummary.results.filter((r) => !r.blocked && r.passed === realSummary.expected.length).length,
   );
+
+  const cliOut = execFileSync(process.execPath, [CHECK_SCRIPT, '--revision', LEGACY_REVISION], {
+    encoding: 'utf8',
+  });
+  assert.deepEqual(JSON.parse(cliOut), realSummary);
 });
 
-test('auto-detects in-memory xiaomi extension (7/7 first pass and retest recovery) with unchanged summary schema', () => {
+test('enforces 12-vendor requirement and supports clean first-pass archives on default revision b894c1d', () => {
+  assert.equal(DEFAULT_REVISION, 'b894c1d');
+  assert.equal(DEFAULT_PROVIDER_IDS.length, 12);
+  assert.ok(DEFAULT_PROVIDER_IDS.includes('xiaomi'));
+  assert.deepEqual([...OPTIONAL_PROVIDER_IDS], []);
+
+  // 1. Complete 12-vendor archive at default b894c1d with all 12 passing 7/7 in first round (no retest dir, no 403)
+  {
+    const { firstLogs, retestLogs } = buildAllPassTwelveVendorFixture();
+    deepFreeze(firstLogs);
+    deepFreeze(retestLogs);
+
+    const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    assert.equal(summary.revision, DEFAULT_REVISION);
+    assert.deepEqual(summary.expected, [...DEFAULT_EXPECTED_CASES]);
+    assert.deepEqual(
+      summary.results.map((r) => r.id),
+      [...DEFAULT_PROVIDER_IDS],
+    );
+    assert.equal(summary.firstPass, DEFAULT_PROVIDER_IDS.length * DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.passed, DEFAULT_PROVIDER_IDS.length * DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.total, DEFAULT_PROVIDER_IDS.length * DEFAULT_EXPECTED_CASES.length);
+    assert.equal(summary.complete, DEFAULT_PROVIDER_IDS.length);
+    assert.ok(summary.results.every((r) => r.blocked === false && r.recovered === 0 && r.passed === 7));
+
+    withTempArchive(firstLogs, {}, (tmpDir) => {
+      const apiSummary = verifyReleaseEvidence({ root: tmpDir });
+      assert.deepEqual(apiSummary, summary);
+      const cliOut = execFileSync(process.execPath, [CHECK_SCRIPT, '--root', tmpDir], {
+        encoding: 'utf8',
+      });
+      assert.deepEqual(JSON.parse(cliOut), summary);
+    });
+  }
+
+  // 2. Default b894c1d MUST reject archives missing xiaomi (only 11 vendors)
+  {
+    const { firstLogs } = buildAllPassTwelveVendorFixture();
+    delete firstLogs.xiaomi;
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs }),
+      /Missing first-round log for provider "xiaomi"/,
+    );
+    withTempArchive(firstLogs, {}, (tmpDir) => {
+      assert.throws(
+        () =>
+          execFileSync(process.execPath, [CHECK_SCRIPT, '--root', tmpDir], {
+            encoding: 'utf8',
+            stdio: 'pipe',
+          }),
+        (err) => {
+          assert.equal(err.status, 1);
+          assert.match(err.stderr, /Missing first-round log for provider "xiaomi"/);
+          return true;
+        },
+      );
+    });
+  }
+
+  // 3. Default b894c1d MUST reject 0780eaf logs (cross-revision splicing forbidden)
+  {
+    const legacy12 = loadRealHistoricalBaseline(DEFAULT_PROVIDER_IDS);
+    assert.throws(
+      () =>
+        verifyReleaseEvidenceRecords({
+          firstLogs: legacy12.firstLogs,
+          retestLogs: legacy12.retestLogs,
+        }),
+      /gitCommit mismatch: expected "b894c1d", got "0780eaf"/,
+    );
+  }
+
+  // 4. Default b894c1d supports optional retest recovery when a non-403 failure occurs, and rejects missing retest
+  {
+    const { firstLogs } = buildAllPassTwelveVendorFixture();
+    const { first, retest } = buildXiaomiLogs(firstLogs, {
+      failedCaseIds: ['Case-02'],
+      revision: DEFAULT_REVISION,
+    });
+    firstLogs.xiaomi = first;
+
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs }),
+      /Missing retest log for provider "xiaomi"/,
+    );
+
+    const summary = verifyReleaseEvidenceRecords({
+      firstLogs,
+      retestLogs: { xiaomi: retest },
+    });
+    const xiaomiRow = summary.results.find((r) => r.id === 'xiaomi');
+    assert.equal(xiaomiRow.firstPass, 6);
+    assert.equal(xiaomiRow.recovered, 1);
+    assert.equal(xiaomiRow.passed, 7);
+    assert.equal(summary.complete, DEFAULT_PROVIDER_IDS.length);
+  }
+});
+
+test('verifies real b894c1d repository archive without hardcoded failure or retest assumptions', () => {
+  const realSummary = verifyReleaseEvidence();
+  assert.equal(realSummary.revision, DEFAULT_REVISION);
+  assert.deepEqual(realSummary.expected, [...DEFAULT_EXPECTED_CASES]);
+  assert.deepEqual(
+    realSummary.results.map((r) => r.id),
+    [...DEFAULT_PROVIDER_IDS],
+  );
+  assert.equal(realSummary.total, DEFAULT_PROVIDER_IDS.length * DEFAULT_EXPECTED_CASES.length);
+  assert.equal(
+    realSummary.firstPass,
+    realSummary.results.reduce((sum, r) => sum + r.firstPass, 0),
+  );
+  assert.equal(
+    realSummary.passed,
+    realSummary.results.reduce((sum, r) => sum + r.passed, 0),
+  );
+  assert.equal(
+    realSummary.complete,
+    realSummary.results.filter((r) => !r.blocked && r.passed === realSummary.expected.length).length,
+  );
+
+  const cliOut = execFileSync(process.execPath, [CHECK_SCRIPT], { encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(cliOut), realSummary);
+});
+
+test('auto-detects in-memory xiaomi extension on legacy 0780eaf (7/7 first pass and retest recovery) with unchanged summary schema', () => {
   // Full 7/7 first-round pass (providerId=vendorName=xiaomi, protocol=openai-compatible, via=direct)
   {
     const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
-    const baseSummary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const baseSummary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
     const { first } = buildXiaomiLogs(firstLogs);
     firstLogs.xiaomi = first;
 
-    const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const summary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
     assert.deepEqual(Object.keys(summary), Object.keys(baseSummary));
     assert.equal(summary.results.length, baseSummary.results.length + 1);
     assert.equal(summary.total, baseSummary.total + DEFAULT_EXPECTED_CASES.length);
@@ -1054,13 +1233,15 @@ test('auto-detects in-memory xiaomi extension (7/7 first pass and retest recover
       passed: DEFAULT_EXPECTED_CASES.length,
     });
 
-    // Temp archive + CLI auto-detection
+    // Temp archive + CLI auto-detection (explicit legacy 0780eaf revision)
     withTempArchive(firstLogs, retestLogs, (tmpDir) => {
-      const apiSummary = verifyReleaseEvidence({ root: tmpDir });
+      const apiSummary = verifyReleaseEvidence({ root: tmpDir, revision: LEGACY_REVISION });
       assert.deepEqual(apiSummary, summary);
-      const cliOut = execFileSync(process.execPath, [CHECK_SCRIPT, '--root', tmpDir], {
-        encoding: 'utf8',
-      });
+      const cliOut = execFileSync(
+        process.execPath,
+        [CHECK_SCRIPT, '--root', tmpDir, '--revision', LEGACY_REVISION],
+        { encoding: 'utf8' },
+      );
       assert.deepEqual(JSON.parse(cliOut), summary);
     });
   }
@@ -1068,12 +1249,12 @@ test('auto-detects in-memory xiaomi extension (7/7 first pass and retest recover
   // Partial first-round pass + valid retest recovery for xiaomi
   {
     const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
-    const baseSummary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const baseSummary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
     const { first, retest } = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02', 'Case-03'] });
     firstLogs.xiaomi = first;
     retestLogs.xiaomi = retest;
 
-    const summary = verifyReleaseEvidenceRecords({ firstLogs, retestLogs });
+    const summary = verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs });
     const xiaomiRow = summary.results.find((r) => r.id === 'xiaomi');
     assert.equal(xiaomiRow.firstPass, DEFAULT_EXPECTED_CASES.length - 2);
     assert.equal(xiaomiRow.recovered, 2);
@@ -1092,7 +1273,8 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     assert.throws(
       () =>
         verifyReleaseEvidenceRecords({
-          ids: [...DEFAULT_PROVIDER_IDS, 'xiaomi', 'xiaomi'],
+          revision: LEGACY_REVISION,
+          ids: [...LEGACY_BASE_PROVIDER_IDS, 'xiaomi', 'xiaomi'],
           firstLogs,
           retestLogs,
         }),
@@ -1101,7 +1283,8 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     assert.throws(
       () =>
         verifyReleaseEvidenceRecords({
-          ids: [...DEFAULT_PROVIDER_IDS, 'xiaomi', 'XIAOMI'],
+          revision: LEGACY_REVISION,
+          ids: [...LEGACY_BASE_PROVIDER_IDS, 'xiaomi', 'XIAOMI'],
           firstLogs,
           retestLogs,
         }),
@@ -1115,7 +1298,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     firstLogs.xiaomi = buildXiaomiLogs(firstLogs).first;
     firstLogs.mimo = { ...structuredClone(firstLogs.xiaomi), providerId: 'mimo' };
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Unexpected first-round log\(s\) not in expected provider list: mimo/,
     );
   }
@@ -1127,7 +1310,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     firstLogs.xai.vendorName = 'Xiaomi MiMo';
     retestLogs.xai.vendorName = 'Xiaomi MiMo';
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Duplicate vendorName/,
     );
   }
@@ -1140,7 +1323,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     for (const c of first.cases) c.reportedModelVersion = 'hy4';
     firstLogs.xiaomi = first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/first\] reportedModelVersion "hy4" does not match provider "xiaomi"/,
     );
   }
@@ -1153,7 +1336,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     for (const c of first.cases) c.reportedModelVersion = 'deepseek-flash';
     firstLogs.xiaomi = first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/first\] configuredModel "deepseek-chat" does not match provider "xiaomi"/,
     );
   }
@@ -1165,7 +1348,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     first.cases[0].reportedModelVersion = 'hy4';
     firstLogs.xiaomi = first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/first\/Case-01\] Model mismatch on passed case/,
     );
   }
@@ -1177,7 +1360,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     first.vendorName = 'Tencent Hunyuan';
     firstLogs.xiaomi = first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/first\] vendorName mismatch for provider "xiaomi"/,
     );
   }
@@ -1189,7 +1372,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     first.command = first.command.replace('mimo-v2.6-pro', 'mimo-v2-flash');
     firstLogs.xiaomi = first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/first\] command --model mismatch/,
     );
   }
@@ -1203,7 +1386,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     firstLogs.xiaomi = first;
     retestLogs.xiaomi = retest;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/retest\] Cross-phase mismatch for "reportedModelVersion"/,
     );
   }
@@ -1215,7 +1398,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     first.gitCommit = '8b3455d';
     firstLogs.xiaomi = first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/first\] gitCommit mismatch/,
     );
   }
@@ -1226,7 +1409,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     firstLogs.xiaomi = first;
     retestLogs.xiaomi = retest;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /\[xiaomi\/retest\] gitCommit mismatch/,
     );
   }
@@ -1237,7 +1420,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     const { retest } = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] });
     retestLogs.xiaomi = retest;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Unexpected retest log\(s\) not in expected provider list: xiaomi/,
     );
   }
@@ -1248,7 +1431,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     firstLogs.xiaomi = buildXiaomiLogs(firstLogs).first;
     retestLogs.xiaomi = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] }).retest;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Unexpected retest log for provider "xiaomi" which already passed/,
     );
   }
@@ -1258,7 +1441,7 @@ test('rejects xiaomi duplicates, model impersonation, mixed versions, and invali
     const { firstLogs, retestLogs } = loadRealHistoricalBaseline();
     firstLogs.xiaomi = buildXiaomiLogs(firstLogs, { failedCaseIds: ['Case-02'] }).first;
     assert.throws(
-      () => verifyReleaseEvidenceRecords({ firstLogs, retestLogs }),
+      () => verifyReleaseEvidenceRecords({ revision: LEGACY_REVISION, firstLogs, retestLogs }),
       /Missing retest log for provider "xiaomi"/,
     );
   }

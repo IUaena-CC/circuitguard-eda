@@ -5,7 +5,8 @@ import { isVerifiedRun } from '../benchmarks/evidence.mjs';
 
 // Verify an immutable release-evidence archive. A partial rerun never counts as a complete first run.
 
-export const DEFAULT_REVISION = '0780eaf';
+export const DEFAULT_REVISION = 'b894c1d';
+export const LEGACY_REVISION = '0780eaf';
 export const DEFAULT_PROVIDER_IDS = Object.freeze([
   'anthropic',
   'deepseek',
@@ -17,9 +18,13 @@ export const DEFAULT_PROVIDER_IDS = Object.freeze([
   'qwen',
   'stepfun',
   'xai',
+  'xiaomi',
   'zhipu',
 ]);
-export const OPTIONAL_PROVIDER_IDS = Object.freeze(['xiaomi']);
+export const OPTIONAL_PROVIDER_IDS = Object.freeze([]);
+const LEGACY_OPTIONAL_PROVIDER_IDS = Object.freeze({
+  [LEGACY_REVISION]: Object.freeze(['xiaomi']),
+});
 export const DEFAULT_EXPECTED_CASES = Object.freeze([
   'Case-01',
   'Case-01B',
@@ -138,12 +143,16 @@ function validateUniqueStringList(list, label, { caseInsensitive = false } = {})
   }
 }
 
-function resolveProviderIds(ids, firstMap) {
+function resolveProviderIds(ids, firstMap, revision) {
   if (ids !== undefined) {
     return ids;
   }
-  const resolved = [...DEFAULT_PROVIDER_IDS];
-  for (const optionalId of OPTIONAL_PROVIDER_IDS) {
+  const optionalSet = new Set([
+    ...OPTIONAL_PROVIDER_IDS,
+    ...(LEGACY_OPTIONAL_PROVIDER_IDS[revision] ?? []),
+  ]);
+  const resolved = DEFAULT_PROVIDER_IDS.filter((id) => !optionalSet.has(id) || firstMap.has(id));
+  for (const optionalId of optionalSet) {
     if (firstMap.has(optionalId) && !resolved.includes(optionalId)) {
       resolved.push(optionalId);
     }
@@ -605,7 +614,7 @@ export function verifyReleaseEvidenceRecords({
 
   const firstMap = toRecordMap(firstLogs, 'firstLogs');
   const retestMap = toRecordMap(retestLogs, 'retestLogs');
-  const resolvedIds = resolveProviderIds(ids, firstMap);
+  const resolvedIds = resolveProviderIds(ids, firstMap, revision);
   validateUniqueStringList(resolvedIds, 'ids', { caseInsensitive: true });
   const idSet = new Set(resolvedIds);
 

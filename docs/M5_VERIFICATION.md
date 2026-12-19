@@ -42,4 +42,4 @@ node bin/circuitguard.mjs audit "$run/project" --highlight --export-report "$run
 node scripts/demo-walkthrough.mjs --auto
 ```
 
-打开报告目录中的 `audit_report.html` 和两张 PNG，核对器件位置。用 `examples/04_clean_reference_board` 替代输入并重新建立副本可复核零标记场景。多模型成绩仍来自 [0780eaf 归档](../benchmarks/0780eaf/README.md)。
+打开报告目录中的 `audit_report.html` 和两张 PNG，核对器件位置。用 `examples/04_clean_reference_board` 替代输入并重新建立副本可复核零标记场景。M5 修复后已完成 [b894c1d 同版实测](../benchmarks/b894c1d/README.md)。

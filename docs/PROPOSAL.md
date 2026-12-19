@@ -1,6 +1,6 @@
 # 《CircuitGuard》立项申报书：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
-> 本文保留立项目标。当前 Case-01 保留电容转人工复核，Case-05A 使用 45 mil。请以[当前验收表](../docs/ACCEPTANCE.md)与[同版模型实测](../benchmarks/0780eaf/README.md)为准。
+> 本文保留立项目标。当前 Case-01 保留电容转人工复核，Case-05A 使用 45 mil。请以[当前验收表](../docs/ACCEPTANCE.md)与[同版模型实测](../benchmarks/b894c1d/README.md)为准。
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
 > **参赛赛道**：AI Agent 赛道  

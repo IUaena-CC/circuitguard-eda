@@ -1,0 +1,141 @@
+{
+  "timestamp": "2026-12-19T05:06:47.625Z",
+  "gitCommit": "b894c1d",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider qwen --model qwen4-max --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B",
+  "providerId": "qwen",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "Alibaba Qwen",
+  "protocol": "openai-compatible",
+  "via": "custom-endpoint",
+  "configuredModel": "qwen4-max",
+  "reportedModelVersion": "qwen4-max",
+  "allPassed": false,
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1615,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"dbc8e992-2e99-929d-9eff-f83e76af26d8\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 782,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"3246b8de-27d3-9cb2-ab98-86add6511b28\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 760,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"c963ae82-6ae7-926f-93f2-be44d5072489\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1062,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"d2aad400-4883-9491-8e1e-609209c74690\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "04_clean_reference_board",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 884,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"ea86d906-a7fb-93ec-adfe-6c15656808cd\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 1327,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"e171bc90-336f-9d96-aec5-b437e6ac7eaa\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": false,
+      "durationMs": 798,
+      "reportedModelVersion": "qwen4-max",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 403: {\"error\":{\"message\":\"Access to model denied. Please make sure you are eligible for using the model.\",\"id\":\"14ed80b2-55e0-9ff1-af5d-1d94d22ab541\",\"type\":\"AccessDenied.Unpurchased\",\"code\":\"AccessDenied.Unpurchased\"}}\n\nfalse !== true\n"
+    }
+  ]
+}

@@ -1,4 +1,6 @@
-# CircuitGuard 多模型实测 · 0780eaf
+# CircuitGuard 多模型实测 · 0780eaf（历史归档）
+
+本轮结果见 [b894c1d 实测](../b894c1d/README.md)。
 
 2026-12-18 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123 · 12 个配置 × 7 个场景
 
@@ -44,7 +46,7 @@ node scripts/bench-xiaomi.mjs
 在仓库根目录运行以下命令。前两行仅读取归档或本地工程，最后一行需要配置可用的模型服务并可能产生费用。
 
 ```sh
-node scripts/check-release-evidence.mjs
+node scripts/check-release-evidence.mjs --revision 0780eaf
 npm run verify:strict
 npm run bench -- --provider deepseek --model deepseek-chat --cases all --out-dir tmp/recheck
 ```

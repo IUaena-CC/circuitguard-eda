@@ -13,9 +13,10 @@ import {
   LcedaRunner,
 } from '../src/index.ts';
 import { copyProjectToEmptyDir } from '../src/fixer/working-copy.ts';
+import { DEFAULT_REVISION } from './check-release-evidence.mjs';
 
 // Immutable multi-model benchmark archive baseline (not the current workspace source revision).
-const EVIDENCE_ARCHIVE_REVISION = '0780eaf';
+const EVIDENCE_ARCHIVE_REVISION = DEFAULT_REVISION;
 const TARGET_SOURCE_EXTENSIONS = new Set(['.esch2', '.epcb2', '.epan2']);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const KNOWN_BLANK_PNG_SHA256 = 'ffcd78369b96679a50ddf0aaf9c18353418082f97efb4c0dc2147d9ec0e0197d';
@@ -212,6 +213,11 @@ function inspectReleaseEvidence({ allowMissing }) {
 
   const data = runNodeJson(releaseEvidenceScript);
   assert.equal(typeof data.revision, 'string', 'Evidence missing revision');
+  assert.equal(
+    data.revision,
+    EVIDENCE_ARCHIVE_REVISION,
+    `Evidence revision mismatch: expected ${EVIDENCE_ARCHIVE_REVISION}, got ${data.revision}`,
+  );
   assert.ok(Array.isArray(data.expected) && data.expected.length > 0, 'Evidence missing expected case list');
   assert.equal(typeof data.firstPass, 'number', 'Evidence missing numeric firstPass');
   assert.equal(typeof data.passed, 'number', 'Evidence missing numeric passed');
@@ -219,19 +225,33 @@ function inspectReleaseEvidence({ allowMissing }) {
   assert.equal(typeof data.complete, 'number', 'Evidence missing numeric complete');
   assert.ok(Array.isArray(data.results), 'Evidence missing results array');
 
-  const caseCount = data.expected.length;
-  logSafe(
-    `[Evidence] revision=${data.revision} | 首轮=${data.firstPass}/${data.total} | 复测累计=${data.passed}/${data.total} | 满分厂商=${data.complete}/${data.results.length}`,
-  );
   for (const r of data.results) {
     assert.equal(typeof r.vendor, 'string', 'Result item missing vendor');
     assert.equal(typeof r.blocked, 'boolean', `${r.vendor} missing boolean blocked`);
     assert.equal(typeof r.firstPass, 'number', `${r.vendor} missing numeric firstPass`);
     assert.equal(typeof r.recovered, 'number', `${r.vendor} missing numeric recovered`);
     assert.equal(typeof r.passed, 'number', `${r.vendor} missing numeric passed`);
+  }
+
+  const caseCount = data.expected.length;
+  const blockedVendors = data.results.filter((r) => r.blocked).map((r) => r.vendor);
+  const recoveredTotal = data.passed - data.firstPass;
+  const passSummary =
+    recoveredTotal > 0
+      ? `首轮=${data.firstPass}/${data.total} | 复测累计=${data.passed}/${data.total} (+${recoveredTotal})`
+      : `首轮=${data.firstPass}/${data.total} | 累计=${data.passed}/${data.total}`;
+  const blockedSummary = blockedVendors.length > 0 ? blockedVendors.join(', ') : '无';
+  logSafe(
+    `[Evidence] revision=${data.revision} | ${passSummary} | 满分厂商=${data.complete}/${data.results.length} | 拦截厂商=${blockedSummary}`,
+  );
+  for (const r of data.results) {
+    const retryPart =
+      r.recovered > 0
+        ? `, 复测累计 ${r.passed}/${caseCount} (+${r.recovered})`
+        : `, 累计 ${r.passed}/${caseCount}`;
     const note = r.blocked ? ' | HTTP 403 blocked' : '';
     logSafe(
-      `  - ${r.vendor} (${r.model}, ${r.protocol}/${r.route}): 首轮 ${r.firstPass}/${caseCount}, 复测累计 ${r.passed}/${caseCount} (+${r.recovered})${note}`,
+      `  - ${r.vendor} (${r.model}, ${r.protocol}/${r.route}): 首轮 ${r.firstPass}/${caseCount}${retryPart}${note}`,
     );
   }
   return data;
@@ -385,7 +405,7 @@ async function main() {
     logSafe(`[Case-05B] ${a5b.findings.map((f) => `${f.code} [${f.severity}] -> ${f.title}`).join(' | ')}`);
 
     await waitEnter(`Scene 5: 多模型归档基线 (${EVIDENCE_ARCHIVE_REVISION}) 多厂商 x 7 用例发布证据核验`);
-    banner(`Scene 5 / 6: 多模型归档基线 ${EVIDENCE_ARCHIVE_REVISION} 实测证据 (首轮/复测分列 · Gemini/Qwen 403)`);
+    banner(`Scene 5 / 6: 多模型归档基线 ${EVIDENCE_ARCHIVE_REVISION} 实测证据 (全量核验 · 动态统计拦截厂商)`);
     inspectReleaseEvidence({ allowMissing: false });
 
     await waitEnter('Scene 6: 提交合规预检 (scripts/preflight-check.mjs)');

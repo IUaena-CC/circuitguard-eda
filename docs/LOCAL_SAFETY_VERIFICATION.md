@@ -2,7 +2,7 @@
 
 2026-12-19 · Windows · Node.js 24.15.0 · 嘉立创 EDA 专业版 4.1.123.e61f456f · HALF_OFFLINE · 测试源码 `0780eaf`
 
-本轮 M5 截图和全量测试基于 `b894c1d`。此前八例和模型记录以测试源码 **`0780eaf`** 为基准（承接此前基于 `38b6e23` 的写入保护与电容复核安全修订，并升级五重门禁首关为严格格式校验）。测试使用独立工程副本，不触碰原工程。常规验证命令：`npm run verify:strict`（严格格式校验）、`npm run verify-cases`（8 场景端到端复测，机器可读结果写入 `tmp/verify-cases.json`）、`npm test`（全量测试 `94` 项，纯离线验证用 `npm run test:offline`）。
+本轮 M5 截图、多模型实测和全量测试基于 `b894c1d`。此前八例记录以测试源码 **`0780eaf`** 为基准（承接此前基于 `38b6e23` 的写入保护与电容复核安全修订，并升级五重门禁首关为严格格式校验）。测试使用独立工程副本，不触碰原工程。常规验证命令：`npm run verify:strict`（严格格式校验）、`npm run verify-cases`（8 场景端到端复测，机器可读结果写入 `tmp/verify-cases.json`）、`npm test`（全量测试 `96` 项，纯离线验证用 `npm run test:offline`）。
 
 ## 八个场景的结果
 
@@ -35,16 +35,16 @@
 - 剩余 19 条警告构成为：8 份 `.esch2` 与 8 份 `.epan2` 各 1 条 `COMPANION_MISSING`（共 16 条），以及 `04_clean_reference_board/pcb/pcb1_1.epcb2` 的 3 条 `REF_DANGLING`（原 `POURED` 父引用）。此前单独副本验证 `04_clean_reference_board` 五关时，覆铜重建成功、PCB DRC 通过、飞线为 0、跨域连接差异为 0、原理图 ERC 为 0 错误 1 警告。
 - [`API_VERIFICATION_REPORT.md`](API_VERIFICATION_REPORT.md) 中 2026-12-05 针对原始 `BREATH-555` 的早期严格模式报错作为历史探针记录保持不变，文末已补充 `0780eaf` 严格校验更新。
 
-## 多模型横向实测（`0780eaf` · 12 厂商 × 7 场景）
+## 多模型横向实测（`b894c1d`）
 
-- **测试范围**：测试源码 **`0780eaf`**，覆盖 12 家厂商 × 7 个标准场景（`Case-01`、`Case-01B`、`Case-02`、`Case-03`、`Case-04`、`Case-05A`、`Case-05B`，共 84 场景；`Case-01C` 仅用于本地回滚验证，不计入模型矩阵）。
-- **A2 在归档基线达标**。按模型开发厂商去重，12 家中 10 家在同一版 `0780eaf` 上累计通过全部 7 个场景。DeepSeek 和小米 MiMo 首轮全过，另 8 家复测补齐。Gemini 和 Qwen 均因 HTTP 403 受阻。
-- [首轮](../benchmarks/0780eaf/first/) 47/84，[复测](../benchmarks/0780eaf/retest/) 新增 23 项，累计 70/84。详见[复核说明](../benchmarks/0780eaf/README.md)。
+M5 修复后在同一测试源码 `b894c1d` 上重跑 12 家 × 7 例。首轮 70/84，10 家厂商各通过全部 7 例，无需另行复测。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。
+
+[复现与核验](../benchmarks/b894c1d/README.md) · [上轮归档](../benchmarks/0780eaf/README.md)
 
 ## 验证范围与历史边界
 
-扩展 0.2.4 与 02:25 视频已本地封装。Case-01 两张画布均已稳定导出，详见[M5 验收](M5_VERIFICATION.md)。
+扩展 0.2.4 与 02:37 视频已本地封装。Case-01 两张画布均已稳定导出，详见[M5 验收](M5_VERIFICATION.md)。
 
-- 测试基于本机软件和真实器件库，全量测试共 `94` 项；未进行实体制板或通电测试。
+- 测试基于本机软件和真实器件库，全量测试共 `96` 项；未进行实体制板或通电测试。
 - 旧版 `8b3455d` 的 11 厂商 `66/66` 日志（[`benchmarks/multi_model_matrix.md`](../benchmarks/multi_model_matrix.md)）、旧发布包 `v0.2.3 .eext`、旧 B 站演示视频（`BV1NwCbz2EjN`）与原始 Case-01 自动换料截图均属历史版本，**不代表 `0780eaf` 安全修订版，且尚未发布新版 `.eext` 安装包或新演示视频**。
 - 立创在线器件库版本变化仍可能影响 `Case-01C` 的具体拒绝原因。

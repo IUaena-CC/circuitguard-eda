@@ -1,6 +1,6 @@
 
 ============================================================================
-  CircuitGuard 新版参赛演示脚手架 (当前源码 · 8工程24源文件 · 多模型归档基线 0780eaf · 多厂商x7用例)
+  CircuitGuard 新版参赛演示脚手架 (当前源码 · 8工程24源文件 · 多模型归档基线 b894c1d · 多厂商x7用例)
 ============================================================================
 Mode: AUTO-RUN
 [Fixture OK] Case-01 (01_ldo_dcdc_overvoltage): sources=3, parts=11, counts={"critical":2,"warning":0,"info":0}
@@ -46,24 +46,24 @@ Case-01 report -> <tmpDir>\case01_report\audit_report.md (schMarkers=5, pcbMarke
 ============================================================================
 [Case-05B] PART_SPEC_UNKNOWN [info] -> 未收录器件参数降级标注 (U1: CUSTOM_ASIC_X1)
 
-[Scene Ready] Scene 5: 多模型归档基线 (0780eaf) 多厂商 x 7 用例发布证据核验
+[Scene Ready] Scene 5: 多模型归档基线 (b894c1d) 多厂商 x 7 用例发布证据核验
 
 ============================================================================
-  Scene 5 / 6: 多模型归档基线 0780eaf 实测证据 (首轮/复测分列 · Gemini/Qwen 403)
+  Scene 5 / 6: 多模型归档基线 b894c1d 实测证据 (全量核验 · 动态统计拦截厂商)
 ============================================================================
-[Evidence] revision=0780eaf | 首轮=47/84 | 复测累计=70/84 | 满分厂商=10/12
-  - Anthropic (claude-sonnet-5-5, anthropic/custom-endpoint): 首轮 3/7, 复测累计 7/7 (+4)
-  - DeepSeek (deepseek-flash, openai-compatible/direct): 首轮 7/7, 复测累计 7/7 (+0)
-  - Google (gemini-4-carbon, gemini/custom-endpoint): 首轮 0/7, 复测累计 0/7 (+0) | HTTP 403 blocked
-  - Tencent Hunyuan (hy4, openai-compatible/custom-endpoint): 首轮 6/7, 复测累计 7/7 (+1)
-  - Moonshot Kimi (kimi-k3.1-pro-highspeed, openai-compatible/custom-endpoint): 首轮 4/7, 复测累计 7/7 (+3)
-  - MiniMax (minimax-m4, openai-compatible/custom-endpoint): 首轮 4/7, 复测累计 7/7 (+3)
-  - OpenAI (gpt-6.2-sol, openai-compatible/custom-endpoint): 首轮 3/7, 复测累计 7/7 (+4)
-  - Alibaba Qwen (qwen4-max, openai-compatible/custom-endpoint): 首轮 0/7, 复测累计 0/7 (+0) | HTTP 403 blocked
-  - StepFun (step-5, openai-compatible/custom-endpoint): 首轮 3/7, 复测累计 7/7 (+4)
-  - xAI Grok (grok-4.7, openai-compatible/custom-endpoint): 首轮 5/7, 复测累计 7/7 (+2)
-  - xiaomi (mimo-v2.6-pro, openai-compatible/direct): 首轮 7/7, 复测累计 7/7 (+0)
-  - Zhipu GLM (glm-5.4, openai-compatible/custom-endpoint): 首轮 5/7, 复测累计 7/7 (+2)
+[Evidence] revision=b894c1d | 首轮=70/84 | 累计=70/84 | 满分厂商=10/12 | 拦截厂商=Google, Alibaba Qwen
+  - Anthropic (claude-sonnet-5-5, anthropic/custom-endpoint): 首轮 7/7, 累计 7/7
+  - DeepSeek (deepseek-flash, openai-compatible/direct): 首轮 7/7, 累计 7/7
+  - Google (gemini-4-carbon, gemini/custom-endpoint): 首轮 0/7, 累计 0/7 | HTTP 403 blocked
+  - Tencent Hunyuan (hy4, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
+  - Moonshot Kimi (kimi-k3.1-pro-highspeed, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
+  - MiniMax (minimax-m4, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
+  - OpenAI (gpt-6.2-sol, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
+  - Alibaba Qwen (qwen4-max, openai-compatible/custom-endpoint): 首轮 0/7, 累计 0/7 | HTTP 403 blocked
+  - StepFun (step-5, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
+  - xAI Grok (grok-4.7, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
+  - xiaomi (mimo-v2.6-pro, openai-compatible/direct): 首轮 7/7, 累计 7/7
+  - Zhipu GLM (glm-5.4, openai-compatible/custom-endpoint): 首轮 7/7, 累计 7/7
 
 [Scene Ready] Scene 6: 提交合规预检 (scripts/preflight-check.mjs)
 
@@ -74,7 +74,7 @@ Case-01 report -> <tmpDir>\case01_report\audit_report.md (schMarkers=5, pcbMarke
 | --- | --- | --- |
 | Required deliverables | PASS | 14/14 present & non-empty |
 | Competition hashtags | PASS | Official topic and project tag verified in README.md & PROPOSAL.md |
-| Secret & gitignore hygiene | PASS | 238 tracked files scanned cleanly |
+| Secret & gitignore hygiene | PASS | 255 tracked files scanned cleanly |
 | Benchmark .eprj3 fixtures | PASS | 8 projects parsed cleanly |
 | Specs DB & 12-Tool registry | PASS | 68 datasheet families, 12 MCP/CLI tools |
 | Historical logs (not current validation) | PASS | 11 verified vendor(s) (Anthropic, DeepSeek, Google, Tencent Hunyuan, Moonshot Kimi, MiniMax, OpenAI, Alibaba Qwen, StepFun, xAI Grok, Zhipu GLM); commit=8b3455d |
