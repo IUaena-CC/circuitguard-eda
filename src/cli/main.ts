@@ -31,7 +31,7 @@ import {
 } from '../specs/spec-cache.ts';
 import { getToolByName } from '../tools/registry.ts';
 
-export const CLI_VERSION = '0.2.3';
+export const CLI_VERSION = '0.2.5';
 
 interface ParsedCliArgs {
   command: string;

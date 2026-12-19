@@ -22,12 +22,18 @@ import { buildHardwareSemanticGraph, resolveEprj3Project } from '../parser/hsg-b
 import { renderPcbSvg } from '../report/html-report.ts';
 import { enrichHsgSpecs } from '../specs/enricher.ts';
 import { getToolByName } from '../tools/registry.ts';
-import { WORKER_FRAME_PREFIX, type SidecarWorkerTask } from './job-worker.ts';
+import {
+  WORKER_CANCELLED_EXIT_CODE,
+  WORKER_FRAME_PREFIX,
+  type SidecarWorkerTask,
+  type WorkerControlMessage,
+  type WorkerIpcNotification,
+} from './job-worker.ts';
 import { attachWebSocketServer, type WebSocketHub } from './ws.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
 const DEFAULT_SIDE_CAR_PORT = 18432;
-const SIDECAR_VERSION = '0.2.3';
+const SIDECAR_VERSION = '0.2.5';
 
 export interface SidecarOptions {
   port?: number;
@@ -37,16 +43,39 @@ export interface SidecarOptions {
   quiet?: boolean;
 }
 
+export type SidecarJobStatus = 'running' | 'completed' | 'failed' | 'cancelled';
+
 export interface SidecarJob {
   id: string;
   kind: 'agent_chat' | 'auto_fix';
-  status: 'running' | 'completed' | 'failed';
+  mode: 'audit' | 'fix';
+  cancellable: boolean;
+  status: SidecarJobStatus;
+  cancelRequested: boolean;
+  cancelRequestedAt: string | null;
+  cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
   projectDir: string;
   events: Array<Record<string, unknown>>;
   result: unknown;
   error: string | null;
+}
+
+const CANCEL_WAIT_TIMEOUT_MS = 500;
+
+type WorkerRunOutcome<T> =
+  | { outcome: 'completed'; result: T }
+  | { outcome: 'cancelled'; reason: string; timestamp: string };
+
+interface JobCancelController {
+  requestCancel: () => boolean;
+  settled: Promise<void>;
+  markSettled: () => void;
+  deferred: Promise<void>;
+  waitingForEdaCleanup: boolean;
+  activeTool: string | null;
+  notifyDeferred: (activeTool: string) => void;
 }
 
 export interface SidecarHandle {
@@ -106,9 +135,18 @@ function setCorsHeaders(res: ServerResponse, corsOrigin: string): void {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CircuitGuard-Token');
 }
 
-function sendJson(res: ServerResponse, status: number, payload: unknown, corsOrigin = '*'): void {
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  payload: unknown,
+  corsOrigin = '*',
+  extraHeaders?: Record<string, string>,
+): void {
   setCorsHeaders(res, corsOrigin);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    ...extraHeaders,
+  });
   res.end(`${JSON.stringify(payload)}\n`);
 }
 
@@ -206,14 +244,38 @@ function runJobInWorker<T>(
   task: SidecarWorkerTask,
   onEvent: (ev: Record<string, unknown>) => void,
   activeWorkers: Set<ChildProcess>,
-): Promise<T> {
+  options: {
+    allowCancel?: boolean;
+    onCancelHandle?: (requestCancel: () => boolean) => void;
+    onCancelDeferred?: (notice: WorkerIpcNotification) => void;
+  } = {},
+): Promise<WorkerRunOutcome<T>> {
   const workerPath = path.join(import.meta.dirname, 'job-worker.ts');
-  return new Promise<T>((resolve, reject) => {
-    const child = spawn(process.execPath, [workerPath], {
-      cwd: REPO_ROOT,
-      env: process.env,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
+  const allowCancel = Boolean(options.allowCancel);
+  return new Promise<WorkerRunOutcome<T>>((resolve, reject) => {
+    const child = allowCancel
+      ? spawn(process.execPath, [workerPath], {
+          cwd: REPO_ROOT,
+          env: process.env,
+          stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
+        })
+      : spawn(process.execPath, [workerPath], {
+          cwd: REPO_ROOT,
+          env: process.env,
+          stdio: ['pipe', 'pipe', 'pipe'],
+        });
+    const stdout = child.stdout;
+    const stderr = child.stderr;
+    const stdin = child.stdin;
+    if (!stdout || !stderr || !stdin) {
+      try {
+        child.kill('SIGTERM');
+      } catch {
+        // ignore
+      }
+      reject(new Error('Worker stdio pipes unavailable'));
+      return;
+    }
     activeWorkers.add(child);
 
     let settled = false;
@@ -224,6 +286,34 @@ function runJobInWorker<T>(
       activeWorkers.delete(child);
     };
 
+    const requestCancel = (): boolean => {
+      if (!allowCancel || settled || !child.connected) return false;
+      const msg: WorkerControlMessage = { type: 'cancel' };
+      try {
+        child.send(msg);
+        return true;
+      } catch {
+        // child may have just exited
+        return false;
+      }
+    };
+    options.onCancelHandle?.(requestCancel);
+
+    if (allowCancel) {
+      child.on('message', (rawMsg: unknown) => {
+        if (settled || !rawMsg || typeof rawMsg !== 'object') return;
+        const msg = rawMsg as Partial<WorkerIpcNotification>;
+        if (msg.type === 'cancel_deferred' && typeof msg.activeTool === 'string') {
+          options.onCancelDeferred?.({
+            type: 'cancel_deferred',
+            activeTool: msg.activeTool,
+            waitingForEdaCleanup: true,
+            timestamp: typeof msg.timestamp === 'string' ? msg.timestamp : new Date().toISOString(),
+          });
+        }
+      });
+    }
+
     const handleLine = (line: string) => {
       if (!line.startsWith(WORKER_FRAME_PREFIX)) return;
       const jsonPart = line.slice(WORKER_FRAME_PREFIX.length);
@@ -233,14 +323,24 @@ function runJobInWorker<T>(
           event?: Record<string, unknown>;
           result?: T;
           error?: string;
+          reason?: string;
+          timestamp?: string;
         };
         if (frame.type === 'event' && frame.event) {
           onEvent(frame.event);
-        } else if (frame.type === 'result') {
+        } else if (frame.type === 'result' && !settled) {
           settled = true;
           cleanup();
-          resolve(frame.result as T);
-        } else if (frame.type === 'error') {
+          resolve({ outcome: 'completed', result: frame.result as T });
+        } else if (frame.type === 'cancelled' && !settled) {
+          settled = true;
+          cleanup();
+          resolve({
+            outcome: 'cancelled',
+            reason: frame.reason || 'Cancelled by client request',
+            timestamp: frame.timestamp || new Date().toISOString(),
+          });
+        } else if (frame.type === 'error' && !settled) {
           settled = true;
           cleanup();
           reject(new Error(frame.error || 'Worker task failed'));
@@ -250,7 +350,7 @@ function runJobInWorker<T>(
       }
     };
 
-    child.stdout.on('data', (chunk: Buffer) => {
+    stdout.on('data', (chunk: Buffer) => {
       lineBuf += chunk.toString('utf8');
       let nl = lineBuf.indexOf('\n');
       while (nl !== -1) {
@@ -261,7 +361,7 @@ function runJobInWorker<T>(
       }
     });
 
-    child.stderr.on('data', (chunk: Buffer) => {
+    stderr.on('data', (chunk: Buffer) => {
       stderrText += chunk.toString('utf8');
       if (stderrText.length > 4000) {
         stderrText = stderrText.slice(-4000);
@@ -276,11 +376,20 @@ function runJobInWorker<T>(
       }
     });
 
-    child.on('exit', (code, signal) => {
+    // Wait for 'close' (not 'exit') so stdout frames finish draining before settling.
+    child.on('close', (code, signal) => {
       if (lineBuf.trim()) handleLine(lineBuf.trim());
       if (!settled) {
         settled = true;
         cleanup();
+        if (allowCancel && code === WORKER_CANCELLED_EXIT_CODE) {
+          resolve({
+            outcome: 'cancelled',
+            reason: 'Cancelled by client request',
+            timestamp: new Date().toISOString(),
+          });
+          return;
+        }
         reject(
           new Error(
             `Worker exited prematurely (code=${code}, signal=${signal})${stderrText ? `: ${stderrText.trim()}` : ''}`,
@@ -289,7 +398,7 @@ function runJobInWorker<T>(
       }
     });
 
-    child.stdin.end(`${JSON.stringify(task)}\n`);
+    stdin.end(`${JSON.stringify(task)}\n`);
   });
 }
 
@@ -308,9 +417,38 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
   const runner = options.runner ?? new LcedaRunner({ timeoutMs: 180_000 });
 
   const jobs = new Map<string, SidecarJob>();
+  const jobControls = new Map<string, JobCancelController>();
   const sseSubscribers = new Map<string, Set<ServerResponse>>();
   const projectLocks = new Map<string, { jobId: string; mode: string; startedAt: string }>();
   const activeWorkers = new Set<ChildProcess>();
+
+  const createCancelController = (): JobCancelController => {
+    let resolveSettled: () => void = () => {};
+    let resolveDeferred: () => void = () => {};
+    const settled = new Promise<void>((r) => {
+      resolveSettled = r;
+    });
+    const deferred = new Promise<void>((r) => {
+      resolveDeferred = r;
+    });
+    const ctrl: JobCancelController = {
+      requestCancel: () => false,
+      settled,
+      markSettled: () => {
+        resolveSettled();
+        resolveDeferred();
+      },
+      deferred,
+      waitingForEdaCleanup: false,
+      activeTool: null,
+      notifyDeferred: (activeTool: string) => {
+        ctrl.waitingForEdaCleanup = true;
+        ctrl.activeTool = activeTool;
+        resolveDeferred();
+      },
+    };
+    return ctrl;
+  };
 
   let wsHub: WebSocketHub | null = null;
 
@@ -530,8 +668,270 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
           sendJson(res, 404, { ok: false, error: `Job not found: ${rest}` }, originCheck.corsOrigin);
           return;
         }
-        sendJson(res, 200, { ok: true, job }, originCheck.corsOrigin);
+        sendJson(res, 200, { ok: true, job }, originCheck.corsOrigin, {
+          'Cache-Control': 'no-store',
+        });
         return;
+      }
+
+      if (req.method === 'POST' && reqUrl.pathname.startsWith('/api/jobs/')) {
+        const rest = reqUrl.pathname.slice('/api/jobs/'.length);
+        const cancelMatch = /^([^/]+)\/cancel$/.exec(rest);
+        if (cancelMatch) {
+          req.resume();
+          let jobId: string;
+          try {
+            jobId = decodeURIComponent(cancelMatch[1]);
+          } catch {
+            sendJson(res, 400, { ok: false, error: 'Invalid job id' }, originCheck.corsOrigin, {
+              'Cache-Control': 'no-store',
+            });
+            return;
+          }
+          const job = jobs.get(jobId);
+          if (!job) {
+            sendJson(
+              res,
+              404,
+              { ok: false, error: `Job not found: ${jobId}` },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+          if (!job.cancellable) {
+            sendJson(
+              res,
+              409,
+              {
+                ok: false,
+                error: 'Only read-only audit jobs can be cancelled; write jobs cannot be interrupted.',
+                jobId: job.id,
+                kind: job.kind,
+                mode: job.mode,
+                cancellable: false,
+                cancelled: false,
+                status: job.status,
+                job,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+          if (job.status === 'cancelled') {
+            sendJson(
+              res,
+              200,
+              {
+                ok: true,
+                jobId: job.id,
+                kind: job.kind,
+                mode: job.mode,
+                cancellable: true,
+                cancelRequested: true,
+                cancelled: true,
+                alreadyCancelled: true,
+                waitingForEdaCleanup: false,
+                status: job.status,
+                job,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+          if (job.status !== 'running') {
+            sendJson(
+              res,
+              409,
+              {
+                ok: false,
+                error: `Job already ${job.status}`,
+                jobId: job.id,
+                kind: job.kind,
+                mode: job.mode,
+                cancellable: true,
+                cancelRequested: job.cancelRequested,
+                cancelled: false,
+                status: job.status,
+                job,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+
+          const ctrl = jobControls.get(jobId);
+          if (!ctrl) {
+            const latestJob = jobs.get(jobId);
+            const latestStatus: SidecarJobStatus = latestJob ? latestJob.status : job.status;
+            if (latestJob && latestStatus === 'cancelled') {
+              sendJson(
+                res,
+                200,
+                {
+                  ok: true,
+                  jobId: latestJob.id,
+                  kind: latestJob.kind,
+                  mode: latestJob.mode,
+                  cancellable: true,
+                  cancelRequested: true,
+                  cancelled: true,
+                  alreadyCancelled: false,
+                  waitingForEdaCleanup: false,
+                  status: latestStatus,
+                  job: latestJob,
+                },
+                originCheck.corsOrigin,
+                { 'Cache-Control': 'no-store' },
+              );
+              return;
+            }
+            sendJson(
+              res,
+              409,
+              {
+                ok: false,
+                error:
+                  latestStatus !== 'running'
+                    ? `Job already ${latestStatus}`
+                    : 'Job cancel handle unavailable',
+                jobId: latestJob ? latestJob.id : job.id,
+                kind: latestJob ? latestJob.kind : job.kind,
+                mode: latestJob ? latestJob.mode : job.mode,
+                cancellable: true,
+                cancelRequested: latestJob ? latestJob.cancelRequested : job.cancelRequested,
+                cancelled: false,
+                status: latestStatus,
+                job: latestJob ?? job,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+
+          const dispatched = ctrl.requestCancel();
+          if (dispatched && !job.cancelRequested) {
+            job.cancelRequested = true;
+            job.cancelRequestedAt = new Date().toISOString();
+            pushJobEvent(job, {
+              type: 'cancel_requested',
+              timestamp: job.cancelRequestedAt,
+            });
+          }
+
+          let timer: NodeJS.Timeout | undefined;
+          const timeoutPromise = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, CANCEL_WAIT_TIMEOUT_MS);
+            timer.unref();
+          });
+          await Promise.race([ctrl.settled, ctrl.deferred, timeoutPromise]);
+          if (timer) clearTimeout(timer);
+
+          const latestJob = jobs.get(jobId);
+          if (!latestJob) {
+            sendJson(
+              res,
+              404,
+              { ok: false, error: `Job not found: ${jobId}` },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+          const latestStatus: SidecarJobStatus = latestJob.status;
+
+          if (latestStatus === 'cancelled') {
+            sendJson(
+              res,
+              200,
+              {
+                ok: true,
+                jobId: latestJob.id,
+                kind: latestJob.kind,
+                mode: latestJob.mode,
+                cancellable: true,
+                cancelRequested: true,
+                cancelled: true,
+                alreadyCancelled: false,
+                waitingForEdaCleanup: false,
+                status: latestStatus,
+                job: latestJob,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+          if (latestStatus !== 'running') {
+            sendJson(
+              res,
+              409,
+              {
+                ok: false,
+                error: `Job already ${latestStatus}`,
+                jobId: latestJob.id,
+                kind: latestJob.kind,
+                mode: latestJob.mode,
+                cancellable: true,
+                cancelRequested: latestJob.cancelRequested,
+                cancelled: false,
+                status: latestStatus,
+                job: latestJob,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+
+          if (!dispatched && !latestJob.cancelRequested && !ctrl.waitingForEdaCleanup) {
+            sendJson(
+              res,
+              409,
+              {
+                ok: false,
+                error: 'Cancel request could not be delivered to worker',
+                jobId: latestJob.id,
+                kind: latestJob.kind,
+                mode: latestJob.mode,
+                cancellable: true,
+                cancelRequested: false,
+                cancelled: false,
+                status: latestStatus,
+                job: latestJob,
+              },
+              originCheck.corsOrigin,
+              { 'Cache-Control': 'no-store' },
+            );
+            return;
+          }
+
+          sendJson(
+            res,
+            202,
+            {
+              ok: true,
+              jobId: latestJob.id,
+              kind: latestJob.kind,
+              mode: latestJob.mode,
+              cancellable: true,
+              cancelRequested: latestJob.cancelRequested,
+              cancelled: false,
+              alreadyCancelled: false,
+              waitingForEdaCleanup: ctrl.waitingForEdaCleanup,
+              activeTool: ctrl.activeTool,
+              status: latestStatus,
+              job: latestJob,
+            },
+            originCheck.corsOrigin,
+            { 'Cache-Control': 'no-store' },
+          );
+          return;
+        }
       }
 
       if (req.method === 'POST' && reqUrl.pathname === '/api/audit') {
@@ -759,7 +1159,12 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
         const job: SidecarJob = {
           id: jobId,
           kind: 'auto_fix',
+          mode: 'fix',
+          cancellable: false,
           status: 'running',
+          cancelRequested: false,
+          cancelRequestedAt: null,
+          cancelledAt: null,
           createdAt: now,
           updatedAt: now,
           projectDir: targetDir,
@@ -791,18 +1196,28 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
                     minPowerTrackWidthMil,
                     maxDecouplingDistanceMm,
                   },
-                  (ev) => pushJobEvent(job, ev),
+                  (ev) => {
+                    if (job.status !== 'running') return;
+                    pushJobEvent(job, ev);
+                  },
                   activeWorkers,
-                )
+                ).then((resOutcome) => {
+                  if (resOutcome.outcome !== 'completed') {
+                    throw new Error('Write job cannot be cancelled');
+                  }
+                  return resOutcome.result;
+                })
               : await autoFixProject(targetDir, {
                   runner,
                   reuseSessionId: targetDir === sourceDir ? reuseSessionId : undefined,
                   autoReuseGuiSession,
                   auditOptions: { minPowerTrackWidthMil, maxDecouplingDistanceMm },
                   onProgress: (ev: FixProgressEvent) => {
+                    if (job.status !== 'running') return;
                     pushJobEvent(job, { type: 'fix_progress', ...ev });
                   },
                 });
+            if (job.status !== 'running') return;
             job.status = 'completed';
             job.result = resFix;
             pushJobEvent(job, {
@@ -811,6 +1226,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
               timestamp: new Date().toISOString(),
             });
           } catch (err: unknown) {
+            if (job.status !== 'running') return;
             const msg = err instanceof Error ? err.message : String(err);
             job.status = 'failed';
             job.error = msg;
@@ -828,7 +1244,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
         sendJson(
           res,
           202,
-          { ok: true, jobId, status: 'running', projectDir: targetDir },
+          { ok: true, jobId, status: 'running', cancellable: false, projectDir: targetDir },
           originCheck.corsOrigin,
         );
         return;
@@ -900,10 +1316,16 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
 
         const jobId = crypto.randomUUID();
         const now = new Date().toISOString();
+        const isAuditJob = mode === 'audit';
         const job: SidecarJob = {
           id: jobId,
           kind: 'agent_chat',
+          mode,
+          cancellable: isAuditJob,
           status: 'running',
+          cancelRequested: false,
+          cancelRequestedAt: null,
+          cancelledAt: null,
           createdAt: now,
           updatedAt: now,
           projectDir: effectiveTargetDir,
@@ -915,6 +1337,19 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
         if (mode === 'fix') {
           projectLocks.set(lockKey, { jobId, mode: 'agent_fix', startedAt: now });
         }
+        const cancelCtrl = isAuditJob ? createCancelController() : null;
+        if (cancelCtrl) {
+          jobControls.set(jobId, cancelCtrl);
+        }
+        pushJobEvent(job, {
+          type: 'job_started',
+          kind: job.kind,
+          mode,
+          provider: providerCfg.providerId,
+          via: providerCfg.via,
+          model: providerCfg.model,
+          timestamp: now,
+        });
 
         const reuseSessionId =
           !workingCopyDir && typeof body.reuseSessionId === 'string' && body.reuseSessionId.trim()
@@ -922,10 +1357,22 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             : undefined;
         const autoReuseGuiSession =
           mode === 'fix' && !workingCopyDir ? body.autoReuseGuiSession !== false : false;
+        // Read-only audit jobs always execute in an isolated worker so cooperative cancel works even when a mock runner is supplied.
+        const useWorkerForJob = isAuditJob ? true : useWorker;
 
         void (async () => {
+          let pendingTerminalEvent: Record<string, unknown> | null = null;
+          const handleAgentEvent = (ev: Record<string, unknown>) => {
+            if (job.status !== 'running') return;
+            if (ev.type === 'done' || ev.type === 'error') {
+              pendingTerminalEvent = ev;
+              return;
+            }
+            pushJobEvent(job, ev);
+          };
+
           try {
-            const agentRes = useWorker
+            const outcome: WorkerRunOutcome<{ ok: boolean; error?: string }> = useWorkerForJob
               ? await runJobInWorker<{ ok: boolean; error?: string }>(
                   {
                     kind: 'agent_chat',
@@ -942,30 +1389,69 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
                     maxDecouplingDistanceMm: optionalNum(body.maxDecouplingDistanceMm),
                     maxTurns: optionalNum(body.maxTurns),
                   },
-                  (ev) => pushJobEvent(job, ev),
+                  handleAgentEvent,
                   activeWorkers,
+                  isAuditJob && cancelCtrl
+                    ? {
+                        allowCancel: true,
+                        onCancelHandle: (reqCancel) => {
+                          cancelCtrl.requestCancel = reqCancel;
+                        },
+                        onCancelDeferred: (notice) => {
+                          cancelCtrl.notifyDeferred(notice.activeTool);
+                        },
+                      }
+                    : {},
                 )
-              : await runCircuitGuardAgent({
-                  projectPath: sourceDir,
-                  provider: providerCfg,
-                  mode,
-                  prompt,
-                  workingCopyDir,
-                  reuseSessionId,
-                  autoReuseGuiSession,
-                  minPowerTrackWidthMil: optionalNum(body.minPowerTrackWidthMil),
-                  maxDecouplingDistanceMm: optionalNum(body.maxDecouplingDistanceMm),
-                  maxTurns: optionalNum(body.maxTurns),
-                  onEvent: (ev: AgentStreamEvent) => {
-                    pushJobEvent(job, ev as unknown as Record<string, unknown>);
-                  },
-                });
+              : {
+                  outcome: 'completed',
+                  result: await runCircuitGuardAgent({
+                    projectPath: sourceDir,
+                    provider: providerCfg,
+                    mode,
+                    prompt,
+                    workingCopyDir,
+                    reuseSessionId,
+                    autoReuseGuiSession,
+                    minPowerTrackWidthMil: optionalNum(body.minPowerTrackWidthMil),
+                    maxDecouplingDistanceMm: optionalNum(body.maxDecouplingDistanceMm),
+                    maxTurns: optionalNum(body.maxTurns),
+                    onEvent: (ev: AgentStreamEvent) => {
+                      handleAgentEvent(ev as unknown as Record<string, unknown>);
+                    },
+                  }),
+                };
+
+            if (job.status !== 'running') return;
+            if (outcome.outcome === 'cancelled') {
+              if (!isAuditJob) {
+                throw new Error('Write job cannot be cancelled');
+              }
+              job.status = 'cancelled';
+              job.cancelledAt = outcome.timestamp;
+              job.result = null;
+              job.error = null;
+              pushJobEvent(job, {
+                type: 'cancelled',
+                reason: outcome.reason,
+                timestamp: outcome.timestamp,
+              });
+              return;
+            }
+
+            const agentRes = outcome.result;
             job.status = agentRes.ok ? 'completed' : 'failed';
             job.result = agentRes;
-            if (!agentRes.ok) {
-              job.error = agentRes.error ?? 'Agent failed';
-            }
+            job.error = agentRes.ok ? null : agentRes.error ?? 'Agent failed';
+            pushJobEvent(
+              job,
+              pendingTerminalEvent ??
+                (agentRes.ok
+                  ? { type: 'done', result: agentRes, timestamp: new Date().toISOString() }
+                  : { type: 'error', error: job.error, timestamp: new Date().toISOString() }),
+            );
           } catch (err: unknown) {
+            if (job.status !== 'running') return;
             const msg = err instanceof Error ? err.message : String(err);
             job.status = 'failed';
             job.error = msg;
@@ -978,6 +1464,10 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             if (mode === 'fix') {
               projectLocks.delete(lockKey);
             }
+            if (cancelCtrl) {
+              cancelCtrl.markSettled();
+              jobControls.delete(jobId);
+            }
             finalizeSseStreams(jobId);
           }
         })();
@@ -989,6 +1479,7 @@ export async function startSidecarServer(options: SidecarOptions = {}): Promise<
             ok: true,
             jobId,
             status: 'running',
+            cancellable: isAuditJob,
             mode,
             provider: providerCfg.providerId,
             via: providerCfg.via,

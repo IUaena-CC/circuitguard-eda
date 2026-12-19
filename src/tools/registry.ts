@@ -1,10 +1,11 @@
 import { getBoardTarget } from '../fixer/board-target.ts';
 import { copyProjectToEmptyDir } from '../fixer/working-copy.ts';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { auditProject } from '../auditor/auditor.ts';
 import { runGerberConsistencyGate } from '../auditor/gerber-gate.ts';
-import { detectLcedaExecutable, LcedaRunner } from '../bridge/lceda-runner.ts';
+import { detectLcedaExecutable, LcedaRunner, type LcedaSessionInfo } from '../bridge/lceda-runner.ts';
 import { autoFixProject } from '../fixer/auto-fixer.ts';
 import { computeProjectDigest } from '../fixer/snapshot.ts';
 import { computeHsgPinNetDiff, runFiveGateVerification } from '../fixer/verifier.ts';
@@ -66,6 +67,227 @@ function optionalBooleanArg(args: Record<string, unknown>, key: string): boolean
   if (val === 'true') return true;
   if (val === 'false') return false;
   return undefined;
+}
+
+function canonicalizeFsPath(targetPath: string): string {
+  let resolved = path.resolve(targetPath);
+  try {
+    resolved = fs.realpathSync.native(resolved);
+  } catch {
+    // Stale session paths may no longer exist on disk; fall back to path.resolve.
+  }
+  const normalized = resolved.replace(/\\/g, '/').replace(/\/+$/, '');
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+function sessionMatchesProject(
+  sessionPath: string | null | undefined,
+  projectDir: string,
+  eprj3Path: string,
+): boolean {
+  if (typeof sessionPath !== 'string' || !sessionPath.trim()) return false;
+  const sessionNorm = canonicalizeFsPath(sessionPath);
+  return (
+    sessionNorm === canonicalizeFsPath(projectDir) ||
+    sessionNorm === canonicalizeFsPath(eprj3Path)
+  );
+}
+
+/**
+ * Run five-gate verification against an isolated temporary disk copy so open GUI
+ * sessions are never locked, mutated, or closed.
+ */
+export async function executeVerifyFiveGates(
+  args: Record<string, unknown>,
+  runnerOverride?: LcedaRunner,
+): Promise<unknown> {
+  const projectPath = requireStringArg(args, 'projectPath');
+  const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
+  const gerberPath = optionalStringArg(args, 'gerberPath');
+  const gerberOnly = optionalBooleanArg(args, 'gerberOnly') ?? false;
+  const manifest = resolveEprj3Project(projectPath);
+
+  const gerberGate = gerberPath ? runGerberConsistencyGate(manifest.projectDir, gerberPath) : null;
+  if (gerberOnly && gerberGate) {
+    return {
+      projectDir: manifest.projectDir,
+      gerberGate,
+    };
+  }
+
+  const sourceTarget = getBoardTarget(manifest);
+  const verifyCopyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'circuitguard-verify-'));
+  let activeRunner: LcedaRunner | null = null;
+  let ownedSid: string | null = null;
+  let preserveCopy = false;
+  let hasPrimaryError = false;
+  let primaryError: unknown = null;
+  let result: unknown = null;
+  const cleanupErrors: string[] = [];
+
+  try {
+    const sourceDigestBefore = computeProjectDigest(manifest.projectDir).rootSha256;
+    copyProjectToEmptyDir(manifest.projectDir, verifyCopyDir);
+    const copyDigest = computeProjectDigest(verifyCopyDir).rootSha256;
+    if (copyDigest !== sourceDigestBefore) {
+      throw new Error(
+        'Source project changed while creating isolated verification copy; save in EDA and retry',
+      );
+    }
+
+    const copyManifest = resolveEprj3Project(verifyCopyDir);
+    const copyTarget = getBoardTarget(copyManifest);
+    if (JSON.stringify(copyTarget) !== JSON.stringify(sourceTarget)) {
+      throw new Error('Isolated verification copy board target does not match source project');
+    }
+
+    activeRunner = runnerOverride ?? new LcedaRunner({ timeoutMs: 180_000 });
+    const preSessionsRes = activeRunner.sessionList();
+    if (!preSessionsRes || preSessionsRes.ok !== true || !Array.isArray(preSessionsRes.value)) {
+      throw new Error(
+        `Failed to inspect EDA sessions before isolated 5-gate verify: ${JSON.stringify(preSessionsRes?.error ?? null)}`,
+      );
+    }
+    const preActiveSessions = preSessionsRes.value.filter(
+      (s): s is LcedaSessionInfo => Boolean(s && s.status !== 'closed'),
+    );
+    const preSessionIds = new Set(preActiveSessions.map((s) => s.sessionId));
+    const sourceOpenSessions = preActiveSessions.filter((s) =>
+      sessionMatchesProject(s.path, manifest.projectDir, manifest.eprj3Path),
+    );
+
+    const opened = activeRunner.open(copyManifest.eprj3Path, true);
+    if (
+      !opened ||
+      opened.ok !== true ||
+      !opened.value ||
+      typeof opened.value.sessionId !== 'string' ||
+      !opened.value.sessionId.trim()
+    ) {
+      const openNote =
+        sourceOpenSessions.length > 0
+          ? ` (source project is open in ${sourceOpenSessions.length} active EDA session(s); attempted isolated copy)`
+          : '';
+      throw new Error(
+        `Failed to open isolated headless session for 5-gate verify${openNote}: ${JSON.stringify(opened?.error ?? null)}`,
+      );
+    }
+    const openValue = opened.value;
+    const candidateSid = openValue.sessionId.trim();
+    // Once open() returns a sessionId, keep the copy until ownership and close are confirmed.
+    preserveCopy = true;
+    if (preSessionIds.has(candidateSid)) {
+      throw new Error(`Isolated verification refused pre-existing EDA session ${candidateSid}`);
+    }
+
+    let postSessionsRes: ReturnType<LcedaRunner['sessionList']>;
+    try {
+      postSessionsRes = activeRunner.sessionList();
+    } catch (err) {
+      throw new Error(
+        `Failed to verify isolated EDA session ${candidateSid}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (!postSessionsRes || postSessionsRes.ok !== true || !Array.isArray(postSessionsRes.value)) {
+      throw new Error(
+        `Failed to verify isolated EDA session ${candidateSid}: ${JSON.stringify(postSessionsRes?.error ?? null)}`,
+      );
+    }
+    const candidateInfo = postSessionsRes.value.find(
+      (s): s is LcedaSessionInfo => Boolean(s && s.sessionId === candidateSid),
+    );
+    if (!candidateInfo) {
+      throw new Error(
+        `Isolated verification session ${candidateSid} was not reported by session list`,
+      );
+    }
+    if (candidateInfo.origin === 'user') {
+      throw new Error(`Isolated verification refused user GUI session ${candidateSid}`);
+    }
+    if (candidateInfo.status === 'closed') {
+      throw new Error(`Isolated verification session ${candidateSid} is already closed`);
+    }
+    if (openValue.headless === false || candidateInfo.headless !== true) {
+      throw new Error(`Isolated verification session ${candidateSid} is not headless`);
+    }
+    if (
+      openValue.path &&
+      !sessionMatchesProject(openValue.path, copyManifest.projectDir, copyManifest.eprj3Path)
+    ) {
+      throw new Error(
+        `Isolated verification open path (${openValue.path}) does not match isolated copy`,
+      );
+    }
+    if (!sessionMatchesProject(candidateInfo.path, copyManifest.projectDir, copyManifest.eprj3Path)) {
+      throw new Error(
+        `Isolated verification session ${candidateSid} path (${String(candidateInfo.path)}) does not match isolated copy`,
+      );
+    }
+    ownedSid = candidateSid;
+
+    const { gates, postAudit } = runFiveGateVerification(
+      activeRunner,
+      ownedSid,
+      copyManifest.projectDir,
+      { minPowerTrackWidthMil },
+    );
+    result = {
+      projectDir: manifest.projectDir,
+      gates,
+      ...(gerberGate ? { gerberGate } : {}),
+      verificationContext: {
+        isolatedCopy: true,
+        sourceOpenSessionCount: sourceOpenSessions.length,
+      },
+      postCounts: postAudit.counts,
+      remainingFindings: postAudit.findings,
+    };
+  } catch (err) {
+    hasPrimaryError = true;
+    primaryError = err;
+  } finally {
+    if (ownedSid && activeRunner) {
+      try {
+        const closeRes = activeRunner.closeSession(ownedSid, true);
+        if (!closeRes || closeRes.ok !== true) {
+          cleanupErrors.push(
+            `Failed to close isolated verification session ${ownedSid}: ${JSON.stringify(closeRes?.error ?? null)}`,
+          );
+        } else {
+          preserveCopy = false;
+        }
+      } catch (err) {
+        cleanupErrors.push(
+          `Failed to close isolated verification session ${ownedSid}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    if (preserveCopy) {
+      cleanupErrors.push(
+        `Preserved isolated verification copy ${verifyCopyDir} for manual cleanup (session ownership or close was not confirmed)`,
+      );
+    } else {
+      try {
+        fs.rmSync(verifyCopyDir, { recursive: true, force: true });
+      } catch (err) {
+        cleanupErrors.push(
+          `Failed to remove isolated verification copy ${verifyCopyDir}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  }
+
+  if (hasPrimaryError) {
+    if (cleanupErrors.length > 0) {
+      const primaryMsg = primaryError instanceof Error ? primaryError.message : String(primaryError);
+      throw new Error(`${primaryMsg} | Cleanup errors: ${cleanupErrors.join('; ')}`);
+    }
+    throw primaryError;
+  }
+  if (cleanupErrors.length > 0) {
+    throw new Error(`Isolated verification cleanup failed: ${cleanupErrors.join('; ')}`);
+  }
+  return result;
 }
 
 function loadHsgFromProjectOrJson(targetPath: string): HardwareSemanticGraph {
@@ -583,43 +805,7 @@ export const CIRCUITGUARD_TOOLS: ToolDefinition[] = [
       required: ['projectPath'],
       additionalProperties: false,
     },
-    execute: async (args) => {
-      const projectPath = requireStringArg(args, 'projectPath');
-      const minPowerTrackWidthMil = optionalNumberArg(args, 'minPowerTrackWidthMil');
-      const gerberPath = optionalStringArg(args, 'gerberPath');
-      const gerberOnly = optionalBooleanArg(args, 'gerberOnly') ?? false;
-      const manifest = resolveEprj3Project(projectPath);
-
-      const gerberGate = gerberPath ? runGerberConsistencyGate(manifest.projectDir, gerberPath) : null;
-      if (gerberOnly && gerberGate) {
-        return {
-          projectDir: manifest.projectDir,
-          gerberGate,
-        };
-      }
-
-      const runner = new LcedaRunner({ timeoutMs: 180_000 });
-      getBoardTarget(manifest);
-      const opened = runner.open(manifest.eprj3Path, true);
-      if (!opened.ok || !opened.value?.sessionId) {
-        throw new Error(`Failed to open headless session for 5-gate verify: ${JSON.stringify(opened.error)}`);
-      }
-      const sid = opened.value.sessionId;
-      try {
-        const { gates, postAudit } = runFiveGateVerification(runner, sid, manifest.projectDir, {
-          minPowerTrackWidthMil,
-        });
-        return {
-          projectDir: manifest.projectDir,
-          gates,
-          ...(gerberGate ? { gerberGate } : {}),
-          postCounts: postAudit.counts,
-          remainingFindings: postAudit.findings,
-        };
-      } finally {
-        runner.closeSession(sid, true);
-      }
-    },
+    execute: async (args) => executeVerifyFiveGates(args),
   },
   {
     name: 'diff_project_netlists',
