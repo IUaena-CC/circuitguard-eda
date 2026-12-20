@@ -1,0 +1,726 @@
+{
+  "schemaVersion": "1.0.0",
+  "benchmarkId": "M3-independent-blind-audit-8cases",
+  "description": "Independent M3 ground-truth manifest derived manually from raw circuit attributes (.esch2/.epcb2), circuitguard.config.json, Case-04 reference/expected_netlist.json, and examples/*/README.md across all 8 existing real engineering example projects. Expectations are independent of auditProject/auditHardwareGraph outputs.",
+  "independenceDeclaration": {
+    "derivedFromAuditorOutput": false,
+    "evidenceSources": [
+      "examples/*/README.md",
+      "examples/*/sch/Schematic1/p1.esch2",
+      "examples/*/pcb/*.epcb2",
+      "examples/*/circuitguard.config.json",
+      "examples/04_clean_reference_board/reference/expected_netlist.json",
+      "Physical formulas: Vout = Vref*(1+R_top/R_bot), capacitor derating margin, IPC-2221 outer 1oz dT=10C, P-MOS body diode polarity, Euclidean pad distance"
+    ]
+  },
+  "severityPolicy": {
+    "highRiskSeverities": ["critical"],
+    "unknownRuleCodes": ["PART_SPEC_UNKNOWN"],
+    "note": "High-risk TP/FN/FP, precision, recall, and F1 include ONLY severity='critical' findings. PART_SPEC_UNKNOWN is tracked exclusively in the separate UNKNOWN guardrail section. Warnings and non-UNKNOWN info findings are reported separately and never silently counted as high-risk TPs or hidden from Case-04 clean false alarms."
+  },
+  "deduplicationPolicy": {
+    "rawPresetDefectCount": 12,
+    "deduplicatedPresetDefectCount": 10,
+    "duplicateDefectsExcluded": 2,
+    "strictUniqueScenarioCount": 9,
+    "explanation": "Case-01B (01b_feedback_only) and Case-01C (01c_symbol_mismatch) clone the exact same U2/R1/R2/U3/VDD_MCU feedback-divider circuit and PCB layout from Case-01, so DEF-01B-FB-OV and DEF-01C-FB-OV are marked isDuplicate=true (duplicateOf='DEF-01-FB-OV') and excluded from deduplicated counts. Case-01C C1 (CL21A106KPFNNNE / C17024, 10uF 10V 0805, 10V/12V=0.833x) is a distinct planted capacitor part/package/voltage-rating defect compared to Case-01 C1 (CL31A107MQHNNNE / C15008, 100uF 6.3V 1206, 6.3V/12V=0.525x), yielding 10 deduplicated preset critical defect instances (7 schematic, 3 PCB). Because both C1 defects share the same VIN_12V/C1/CAP_DERATING_VIOLATION root scenario family, strictUniqueScenarioCount=9 is also reported transparently alongside deduplicated=10 and raw=12."
+  },
+  "knownRuleCatalog": {
+    "faultAndCraftRules": [
+      "PWR_FB_OVER_VOLTAGE",
+      "PWR_FB_UNDER_VOLTAGE",
+      "PWR_VIN_EXCEED_MAX",
+      "PWR_VIN_UNDER_MIN",
+      "PWR_EN_FLOATING",
+      "PWR_CHARGER_PROG_INVALID",
+      "IO_LEVEL_EXCEED_MAX",
+      "TYPEC_MISSING_CC_PD",
+      "I2C_MISSING_PULLUP",
+      "MCU_RESET_MISSING_PULLUP",
+      "CAP_DERATING_VIOLATION",
+      "MOS_BODY_DIODE_REVERSE",
+      "LED_CIRCUIT_INVALID",
+      "PCB_DECOUPLING_TOO_FAR",
+      "PCB_TRACE_CURRENT_UNDERSIZE",
+      "PCB_CRAFT_GEOMETRY",
+      "PCB_CRAFT_DFM"
+    ],
+    "unknownGuardrailRules": [
+      "PART_SPEC_UNKNOWN"
+    ]
+  },
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "examples/01_ldo_dcdc_overvoltage",
+      "projectName": "Case01-Overvoltage-Derating",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/01_ldo_dcdc_overvoltage/README.md",
+        "examples/01_ldo_dcdc_overvoltage/sch/Schematic1/p1.esch2",
+        "examples/01_ldo_dcdc_overvoltage/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Default auditProject() options; no circuitguard.config.json present.",
+      "expectedDefects": [
+        {
+          "id": "DEF-01-FB-OV",
+          "expectedCode": "PWR_FB_OVER_VOLTAGE",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "power_tree",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case01-family:VDD_MCU:PWR_FB_OVER_VOLTAGE",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Canonical adjustable-buck feedback overvoltage defect driving STM32G030K6T6 above VDD_max.",
+          "physicalCause": "Buck 稳压器 U2 (SY8089AAAC, Vref=0.6V) 反馈分压电阻 R1=33kΩ 与 R2=4.7kΩ 设定的输出电压 Vout = 0.6V × (1 + 33000/4700) = 4.8128V，直接接入 U3 (STM32G030K6T6, VDD 额定 2V~3.6V)，超过绝对最大耐压 3.6V 达 1.21V (+33.7%)，存在烧片风险。",
+          "expectedComponents": ["U2", "R1", "R2", "U3"],
+          "expectedNets": ["VDD_MCU"],
+          "affectedPins": [
+            "U2.5(FB)=FB_NODE",
+            "R1.1=VDD_MCU",
+            "R1.2=FB_NODE",
+            "R2.1=FB_NODE",
+            "R2.2=GND",
+            "U3.4(VDD/VDDA)=VDD_MCU"
+          ],
+          "componentSpecs": {
+            "U2": { "mpn": "SY8089AAAC", "lcsc": "C78988", "vrefV": 0.6, "vinRange": "2.7V~5.5V" },
+            "R1": { "mpn": "0603WAF3302T5E", "lcsc": "C4216", "value": "33kΩ", "package": "0603" },
+            "R2": { "mpn": "0603WAF4701T5E", "lcsc": "C23162", "value": "4.7kΩ", "package": "0603" },
+            "U3": { "mpn": "STM32G030K6T6", "lcsc": "C529331", "vddRange": "2V~3.6V" }
+          },
+          "sourceBasis": [
+            "examples/01_ldo_dcdc_overvoltage/README.md",
+            "examples/01_ldo_dcdc_overvoltage/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "PWR_FB_OVER_VOLTAGE",
+            "severity": "critical",
+            "requiredComponents": ["U2", "R1", "R2", "U3"],
+            "requiredNets": ["VDD_MCU"]
+          }
+        },
+        {
+          "id": "DEF-01-C1-DERAT",
+          "expectedCode": "CAP_DERATING_VIOLATION",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "derating_polarity",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case01-family:VIN_12V:C1:CAP_DERATING_VIOLATION",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Canonical 100uF/6.3V/1206 (C15008) MLCC overvoltage/derating failure on VIN_12V.",
+          "physicalCause": "输入滤波电容 C1 (CL31A107MQHNNNE, C15008, 100uF/1206/X5R) 额定耐压仅 6.3V，却直接跨接在 12V 输入电源轨 VIN_12V 与 GND 之间；耐压比 6.3/12 = 0.525x（低于 1.0x 额定上限，更低于 1.25x 安全门槛 15V），上电即面临击穿/热失效。",
+          "expectedComponents": ["C1"],
+          "expectedNets": ["VIN_12V"],
+          "affectedPins": [
+            "C1.1=VIN_12V",
+            "C1.2=GND"
+          ],
+          "componentSpecs": {
+            "C1": {
+              "mpn": "CL31A107MQHNNNE",
+              "lcsc": "C15008",
+              "value": "100uF",
+              "ratedVoltageV": 6.3,
+              "package": "1206",
+              "railVoltageV": 12
+            }
+          },
+          "sourceBasis": [
+            "examples/01_ldo_dcdc_overvoltage/README.md",
+            "examples/01_ldo_dcdc_overvoltage/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "CAP_DERATING_VIOLATION",
+            "severity": "critical",
+            "requiredComponents": ["C1"],
+            "requiredNets": ["VIN_12V"]
+          }
+        }
+      ],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "2 distinct schematic critical defects on an 11-component, 6-net board. PCB tracks are all 10mil with no load current constraint specified; C4 (100nF) sits 2.89mm from U3.4.",
+      "nonAuditNotes": [
+        "Bulk capacitor C3 (10uF) is 12.04mm from U3.4, while local bypass C4 (100nF) is 2.89mm from U3.4, so decoupling proximity is satisfied by C4.",
+        "No netCurrentsA or minPowerTrackWidthMil config is defined for Case-01, so 10mil tracks are not preset ampacity faults."
+      ]
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "examples/01b_feedback_only",
+      "projectName": "Case01B-Feedback",
+      "role": "regression_variant",
+      "derivedFrom": "Case-01",
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/01b_feedback_only/README.md",
+        "examples/01b_feedback_only/sch/Schematic1/p1.esch2",
+        "examples/01b_feedback_only/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Default auditProject() options; identical topology/tracks to Case-01 except C1 is replaced with C29823 (4.7uF/50V/1206).",
+      "expectedDefects": [
+        {
+          "id": "DEF-01B-FB-OV",
+          "expectedCode": "PWR_FB_OVER_VOLTAGE",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "power_tree",
+          "isDuplicate": true,
+          "duplicateOf": "DEF-01-FB-OV",
+          "strictScenarioKey": "case01-family:VDD_MCU:PWR_FB_OVER_VOLTAGE",
+          "sharesScenarioWith": "DEF-01-FB-OV",
+          "distinctnessRationale": "Exact duplicate of Case-01 DEF-01-FB-OV (same U2/R1/R2/U3, values, nets, and PCB tracks); excluded from deduplicated counts.",
+          "physicalCause": "与 Case-01 完全相同：U2 (SY8089AAAC, Vref=0.6V) 配 R1=33kΩ / R2=4.7kΩ 输出 4.8128V 超过 U3 (STM32G030K6T6) 最大耐压 3.6V。C1 已为 4.7uF/50V (C29823)，50V >= 1.5×12V=18V，故不存在电容降额故障。",
+          "expectedComponents": ["U2", "R1", "R2", "U3"],
+          "expectedNets": ["VDD_MCU"],
+          "affectedPins": [
+            "U2.5(FB)=FB_NODE",
+            "R1.1=VDD_MCU",
+            "R1.2=FB_NODE",
+            "R2.1=FB_NODE",
+            "R2.2=GND",
+            "U3.4(VDD/VDDA)=VDD_MCU"
+          ],
+          "componentSpecs": {
+            "C1_clean": { "mpn": "1206B475K500NT", "lcsc": "C29823", "value": "4.7uF", "ratedVoltageV": 50, "package": "1206" },
+            "U2": { "mpn": "SY8089AAAC", "lcsc": "C78988", "vrefV": 0.6 },
+            "R1": { "mpn": "0603WAF3302T5E", "lcsc": "C4216", "value": "33kΩ" },
+            "R2": { "mpn": "0603WAF4701T5E", "lcsc": "C23162", "value": "4.7kΩ" },
+            "U3": { "mpn": "STM32G030K6T6", "lcsc": "C529331", "vddRange": "2V~3.6V" }
+          },
+          "sourceBasis": [
+            "examples/01b_feedback_only/README.md",
+            "examples/01b_feedback_only/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "PWR_FB_OVER_VOLTAGE",
+            "severity": "critical",
+            "requiredComponents": ["U2", "R1", "R2", "U3"],
+            "requiredNets": ["VDD_MCU"]
+          }
+        }
+      ],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "Duplicate-only regression board derived from Case-01 (C1 swapped to 50V C29823); contributes 0 new unique defect instances to deduplicated metrics, while any unmatched critical finding here still counts as FP.",
+      "nonAuditNotes": [
+        "Designed as a feedback-only auto-fix regression board where C1 is already 50V and traces/vias must remain untouched."
+      ]
+    },
+    {
+      "caseId": "Case-01C",
+      "folder": "examples/01c_symbol_mismatch",
+      "projectName": "Case01C-Symbol",
+      "role": "regression_variant",
+      "derivedFrom": "Case-01",
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/01c_symbol_mismatch/README.md",
+        "examples/01c_symbol_mismatch/sch/Schematic1/p1.esch2",
+        "examples/01c_symbol_mismatch/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Default auditProject() options; identical topology/tracks to Case-01 except C1 is replaced with C17024 (10uF/10V/0805).",
+      "expectedDefects": [
+        {
+          "id": "DEF-01C-FB-OV",
+          "expectedCode": "PWR_FB_OVER_VOLTAGE",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "power_tree",
+          "isDuplicate": true,
+          "duplicateOf": "DEF-01-FB-OV",
+          "strictScenarioKey": "case01-family:VDD_MCU:PWR_FB_OVER_VOLTAGE",
+          "sharesScenarioWith": "DEF-01-FB-OV",
+          "distinctnessRationale": "Exact duplicate of Case-01 DEF-01-FB-OV (same U2/R1/R2/U3, values, nets, and PCB tracks); excluded from deduplicated counts.",
+          "physicalCause": "与 Case-01 完全相同：U2 (SY8089AAAC, Vref=0.6V) 配 R1=33kΩ / R2=4.7kΩ 输出 4.8128V 超过 U3 (STM32G030K6T6) 最大耐压 3.6V。",
+          "expectedComponents": ["U2", "R1", "R2", "U3"],
+          "expectedNets": ["VDD_MCU"],
+          "affectedPins": [
+            "U2.5(FB)=FB_NODE",
+            "R1.1=VDD_MCU",
+            "R1.2=FB_NODE",
+            "R2.1=FB_NODE",
+            "R2.2=GND",
+            "U3.4(VDD/VDDA)=VDD_MCU"
+          ],
+          "componentSpecs": {
+            "U2": { "mpn": "SY8089AAAC", "lcsc": "C78988", "vrefV": 0.6 },
+            "R1": { "mpn": "0603WAF3302T5E", "lcsc": "C4216", "value": "33kΩ" },
+            "R2": { "mpn": "0603WAF4701T5E", "lcsc": "C23162", "value": "4.7kΩ" },
+            "U3": { "mpn": "STM32G030K6T6", "lcsc": "C529331", "vddRange": "2V~3.6V" }
+          },
+          "sourceBasis": [
+            "examples/01c_symbol_mismatch/README.md",
+            "examples/01c_symbol_mismatch/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "PWR_FB_OVER_VOLTAGE",
+            "severity": "critical",
+            "requiredComponents": ["U2", "R1", "R2", "U3"],
+            "requiredNets": ["VDD_MCU"]
+          }
+        },
+        {
+          "id": "DEF-01C-C1-DERAT",
+          "expectedCode": "CAP_DERATING_VIOLATION",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "derating_polarity",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case01-family:VIN_12V:C1:CAP_DERATING_VIOLATION",
+          "sharesScenarioWith": "DEF-01-C1-DERAT",
+          "distinctnessRationale": "Distinct planted capacitor part, capacitance, package, symbol, and voltage rating (CL21A106KPFNNNE / C17024, 10uF 10V 0805, 0.833x) vs Case-01 C1 (C15008, 100uF 6.3V 1206, 0.525x). Grouped under the same strictScenarioKey for honest 9-scenario reporting.",
+          "physicalCause": "输入滤波电容 C1 (CL21A106KPFNNNE, C17024, 10uF/0805/X5R) 额定耐压仅 10V，直接跨接在 12V 电源轨 VIN_12V 与 GND 之间；耐压比 10/12 = 0.833x（低于 1.0x 额定电压，更低于 1.25x 安全门槛 15V），存在击穿风险。",
+          "expectedComponents": ["C1"],
+          "expectedNets": ["VIN_12V"],
+          "affectedPins": [
+            "C1.1=VIN_12V",
+            "C1.2=GND"
+          ],
+          "componentSpecs": {
+            "C1": {
+              "mpn": "CL21A106KPFNNNE",
+              "lcsc": "C17024",
+              "value": "10uF",
+              "ratedVoltageV": 10,
+              "package": "0805",
+              "railVoltageV": 12
+            }
+          },
+          "sourceBasis": [
+            "examples/01c_symbol_mismatch/README.md",
+            "examples/01c_symbol_mismatch/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "CAP_DERATING_VIOLATION",
+            "severity": "critical",
+            "requiredComponents": ["C1"],
+            "requiredNets": ["VIN_12V"]
+          }
+        }
+      ],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "Partial duplicate of Case-01: PWR_FB_OVER_VOLTAGE is excluded as an exact duplicate, while C1 (C17024, 10uF/10V/0805) is counted as a distinct component/rating defect instance (10th deduplicated instance) but merged into Case-01 C1 under strictUniqueScenarioCount=9.",
+      "nonAuditNotes": [
+        "The symbol-outline incompatibility between C17024 and replacement candidate C15850 in EDA 4.1.123 is a fix/editor-rejection workflow property, not a static electrical audit rule."
+      ]
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "examples/02_typec_i2c_power_track",
+      "projectName": "Case02-TypeC-I2C-ThinTrack",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/02_typec_i2c_power_track/README.md",
+        "examples/02_typec_i2c_power_track/circuitguard.config.json",
+        "examples/02_typec_i2c_power_track/sch/Schematic1/p1.esch2",
+        "examples/02_typec_i2c_power_track/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Uses project-local circuitguard.config.json (netCurrentsA.VBUS = 1.5A), loaded automatically by auditProject().",
+      "expectedDefects": [
+        {
+          "id": "DEF-02-CC-PD",
+          "expectedCode": "TYPEC_MISSING_CC_PD",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "interface_bus",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case02:J1:TYPEC_MISSING_CC_PD",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique Type-C sink CC1/CC2 5.1kΩ pull-down omission (1 connector-level defect covering both A5/CC1 and B5/CC2).",
+          "physicalCause": "USB Type-C 母座 J1 (TYPE-C-31-M-12) 的 VBUS 已接入电源轨，但 A5(CC1) 与 B5(CC2) 均被标为 NC 且无独立 5.1kΩ 下拉电阻到 GND（亦无 PD 协议芯片），在 C-to-C 线缆与 PD 适配器下无法完成 Sink 识别，将无 5V VBUS 输出。",
+          "expectedComponents": ["J1"],
+          "expectedNets": [],
+          "affectedPins": [
+            "J1.A5(CC1)=NC",
+            "J1.B5(CC2)=NC",
+            "J1.A4B9(VBUS)=VBUS",
+            "J1.B4A9(VBUS)=VBUS"
+          ],
+          "componentSpecs": {
+            "J1": { "mpn": "TYPE-C-31-M-12", "lcsc": "C165948", "ratedVoltageV": 20, "ratedCurrentA": 5 }
+          },
+          "sourceBasis": [
+            "examples/02_typec_i2c_power_track/README.md",
+            "examples/02_typec_i2c_power_track/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "TYPEC_MISSING_CC_PD",
+            "severity": "critical",
+            "requiredComponents": ["J1"],
+            "requiredNets": []
+          }
+        },
+        {
+          "id": "DEF-02-I2C-PU",
+          "expectedCode": "I2C_MISSING_PULLUP",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "interface_bus",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case02:I2C_SDA+I2C_SCL:I2C_MISSING_PULLUP",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique I2C bus missing pull-up defect (1 bus-level defect covering both I2C_SDA and I2C_SCL; not artificially split into 2).",
+          "physicalCause": "AT24C256C EEPROM (U2) 与 STM32G030K6T6 (U3) 之间的开漏 I2C 总线 I2C_SDA 与 I2C_SCL 均无任何上拉电阻接至 VCC_3V3，总线无法被拉高，I2C 通信必然失败。",
+          "expectedComponents": ["U2", "U3"],
+          "expectedNets": ["I2C_SDA", "I2C_SCL"],
+          "affectedPins": [
+            "U2.5(SDA)=I2C_SDA",
+            "U2.6(SCL)=I2C_SCL",
+            "U3.31(PB7)=I2C_SDA",
+            "U3.30(PB6)=I2C_SCL"
+          ],
+          "componentSpecs": {
+            "U2": { "mpn": "AT24C256C-SSHL-T", "lcsc": "C6482", "vddRange": "1.7V~5.5V" },
+            "U3": { "mpn": "STM32G030K6T6", "lcsc": "C529331", "vddRange": "2V~3.6V" }
+          },
+          "sourceBasis": [
+            "examples/02_typec_i2c_power_track/README.md",
+            "examples/02_typec_i2c_power_track/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "I2C_MISSING_PULLUP",
+            "severity": "critical",
+            "requiredComponents": ["U2", "U3"],
+            "requiredNets": ["I2C_SDA", "I2C_SCL"]
+          }
+        },
+        {
+          "id": "DEF-02-VBUS-W",
+          "expectedCode": "PCB_TRACE_CURRENT_UNDERSIZE",
+          "expectedSeverity": "critical",
+          "domain": "pcb",
+          "category": "pcb_layout",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case02:VBUS:IPC2221_1.5A:PCB_TRACE_CURRENT_UNDERSIZE",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique PCB IPC-2221 ampacity defect driven by circuitguard.config.json netCurrentsA.VBUS=1.5A.",
+          "physicalCause": "电源网络 VBUS 按 circuitguard.config.json 承载 1.5A 电流，且无覆铜；按 IPC-2221 外层 1oz (1.378mil)、ΔT=10°C 计算最小线宽为 20.69mil（README 取整约 20.66mil），但 PCB 全部 14 段 VBUS 走线实际仅 6mil（最大安全载流约 0.61A），存在严重过热烧线风险。",
+          "expectedComponents": [],
+          "expectedNets": ["VBUS"],
+          "affectedPins": [
+            "J1.A4B9(VBUS)",
+            "J1.B4A9(VBUS)",
+            "J2.1",
+            "C1.1",
+            "U1.3(VIN)"
+          ],
+          "componentSpecs": {
+            "VBUS": {
+              "configCurrentA": 1.5,
+              "ipc2221MinWidthMil_1oz_10C": 20.69,
+              "readmeRoundedWidthMil": 20.66,
+              "actualMinWidthMil": 6,
+              "actualMaxWidthMil": 6,
+              "segmentCount": 14,
+              "hasCopperPour": false
+            }
+          },
+          "sourceBasis": [
+            "examples/02_typec_i2c_power_track/README.md",
+            "examples/02_typec_i2c_power_track/circuitguard.config.json",
+            "examples/02_typec_i2c_power_track/pcb/pcb1.epcb2"
+          ],
+          "match": {
+            "code": "PCB_TRACE_CURRENT_UNDERSIZE",
+            "severity": "critical",
+            "requiredComponents": [],
+            "requiredNets": ["VBUS"]
+          }
+        }
+      ],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "3 distinct critical defects (2 schematic, 1 PCB) across a 9-component, 5-net board. All decoupling capacitors are <8mm from closest power pins (U1.2-C2.1=2.63mm, U2.8-C2.1=7.51mm, U3.4-C4.1=3.39mm).",
+      "nonAuditNotes": [
+        "README notes IPC-2221 min width as 20.66mil; exact formula with 1oz = 1.378mil yields 20.69mil (0.03mil rounding difference, both >3.4x the actual 6mil trace).",
+        "TYPEC_MISSING_CC_PD covers 2 missing resistors (CC1/A5 and CC2/B5) and I2C_MISSING_PULLUP covers 2 missing resistors (SDA and SCL); kept at 1 defect each to match finding granularity rather than inflating counts."
+      ]
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "examples/03_level_mismatch_decoupling",
+      "projectName": "Case03-LevelMismatch-Decoupling",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/03_level_mismatch_decoupling/README.md",
+        "examples/03_level_mismatch_decoupling/sch/Schematic1/p1.esch2",
+        "examples/03_level_mismatch_decoupling/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Default auditProject() options; no circuitguard.config.json present.",
+      "expectedDefects": [
+        {
+          "id": "DEF-03-IO-LVL",
+          "expectedCode": "IO_LEVEL_EXCEED_MAX",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "voltage_domain",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case03:SENSOR_5V_OUT:IO_LEVEL_EXCEED_MAX",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique cross-voltage-domain (5V -> 3.3V non-5V-tolerant PA0) IO overvoltage defect.",
+          "physicalCause": "由 VCC_5V (5V) 供电的 I/O 扩展器 U2 (PCF8574AT/3,518) 引脚 4(P0) 经 SENSOR_5V_OUT 直连由 VDD_3V3 (3.3V) 供电的 MCU U3 (STM32G030K6T6) 引脚 7(PA0)；PA0 非 5V 耐受，5V 电平超过 3.6V IO 耐压上限，存在闩锁/损坏风险。",
+          "expectedComponents": ["U2", "U3"],
+          "expectedNets": ["SENSOR_5V_OUT"],
+          "affectedPins": [
+            "U2.4(P0)=SENSOR_5V_OUT",
+            "U2.16(VDD)=VCC_5V",
+            "U3.7(PA0)=SENSOR_5V_OUT",
+            "U3.4(VDD/VDDA)=VDD_3V3"
+          ],
+          "componentSpecs": {
+            "U2": { "mpn": "PCF8574AT/3,518", "lcsc": "C86832", "supplyNet": "VCC_5V", "supplyV": 5.0 },
+            "U3": { "mpn": "STM32G030K6T6", "lcsc": "C529331", "supplyNet": "VDD_3V3", "supplyV": 3.3, "pa0FiveVoltTolerant": false }
+          },
+          "sourceBasis": [
+            "examples/03_level_mismatch_decoupling/README.md",
+            "examples/03_level_mismatch_decoupling/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "IO_LEVEL_EXCEED_MAX",
+            "severity": "critical",
+            "requiredComponents": ["U2", "U3"],
+            "requiredNets": ["SENSOR_5V_OUT"]
+          }
+        },
+        {
+          "id": "DEF-03-PMOS-REV",
+          "expectedCode": "MOS_BODY_DIODE_REVERSE",
+          "expectedSeverity": "critical",
+          "domain": "schematic",
+          "category": "derating_polarity",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case03:Q1:MOS_BODY_DIODE_REVERSE",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique P-MOS reverse-polarity protection drain/source orientation reversal.",
+          "physicalCause": "防反接 P-MOS Q1 (AO3401A 封装 / C15127, 栅极 G=GND) 将源极 S(2脚) 接外部输入连接器 J1 的 VIN_RAW_5V、漏极 D(3脚) 接后级电源轨 VCC_5V。由于 P-MOS 体二极管方向为 D(3)->S(2)，电源反接时体二极管通过负载 GND 回路正向导通，防反接保护完全失效（正确应为 D 接输入、S 接后级）。",
+          "expectedComponents": ["Q1"],
+          "expectedNets": ["VIN_RAW_5V", "VCC_5V"],
+          "affectedPins": [
+            "Q1.1(G)=GND",
+            "Q1.2(S)=VIN_RAW_5V",
+            "Q1.3(D)=VCC_5V",
+            "J1.1=VIN_RAW_5V"
+          ],
+          "componentSpecs": {
+            "Q1": { "lcsc": "C15127", "footprintName": "AO3401A_SOT-23-3", "symbolName": "P_MOS", "channel": "P" }
+          },
+          "sourceBasis": [
+            "examples/03_level_mismatch_decoupling/README.md",
+            "examples/03_level_mismatch_decoupling/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "MOS_BODY_DIODE_REVERSE",
+            "severity": "critical",
+            "requiredComponents": ["Q1"],
+            "requiredNets": ["VIN_RAW_5V", "VCC_5V"]
+          }
+        },
+        {
+          "id": "DEF-03-DEC-FAR",
+          "expectedCode": "PCB_DECOUPLING_TOO_FAR",
+          "expectedSeverity": "critical",
+          "domain": "pcb",
+          "category": "pcb_layout",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case03:U3+C3:VDD_3V3:PCB_DECOUPLING_TOO_FAR",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique PCB decoupling capacitor placement distance violation on VDD_3V3.",
+          "physicalCause": "VDD_3V3 网络上距 U3.4 (VDD/VDDA) 最近的去耦电容 C3 (100nF/50V/0603) 实测焊盘欧氏距离为 28.24mm (1111.89mil)，另一颗电容 C4 (10uF) 更远达 44.88mm，远超 10mm 去耦距离阈值，严重恶化瞬态回流环路电感与电源完整性。",
+          "expectedComponents": ["U3", "C3"],
+          "expectedNets": ["VDD_3V3"],
+          "affectedPins": [
+            "U3.4(VDD/VDDA)=VDD_3V3",
+            "C3.1=VDD_3V3"
+          ],
+          "componentSpecs": {
+            "C3": { "mpn": "CC0603KRX7R9BB104", "lcsc": "C14663", "value": "100nF", "package": "0603" },
+            "C4": { "mpn": "CL21A106KAYNNNE", "lcsc": "C15850", "value": "10uF", "package": "0805" },
+            "measuredPadDistanceMm_U3_4_to_C3_1": 28.24,
+            "measuredPadDistanceMm_U3_4_to_C4_1": 44.88,
+            "thresholdMm": 10.0
+          },
+          "sourceBasis": [
+            "examples/03_level_mismatch_decoupling/README.md",
+            "examples/03_level_mismatch_decoupling/pcb/pcb1.epcb2"
+          ],
+          "match": {
+            "code": "PCB_DECOUPLING_TOO_FAR",
+            "severity": "critical",
+            "requiredComponents": ["U3", "C3"],
+            "requiredNets": ["VDD_3V3"]
+          }
+        }
+      ],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "3 distinct critical defects (2 schematic, 1 PCB) across an 11-component, 7-net board with 4 vias.",
+      "nonAuditNotes": [
+        "Real-world EE nuance (unmodeled by current rule set): I2C_SDA and I2C_SCL are pulled up via R1/R2 (4.7kΩ) to VDD_3V3 (3.3V), while U2 (PCF8574AT) is powered from VCC_5V (5V) where V_IH_min = 0.7×VDD = 3.5V; not counted as a preset defect or auditor FP because I2C V_IH threshold checks are outside the documented rule scope.",
+        "Real-world EE nuance: PCF8574 P0 uses a quasi-bidirectional weak high pull-up (~100µA typical) to VDD=5V rather than a strong push-pull driver, though the direct 5V-to-3.3V non-FT connection remains a preset IO_LEVEL_EXCEED_MAX defect."
+      ]
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "examples/04_clean_reference_board",
+      "projectName": "BREATH-555 呼吸灯",
+      "role": "clean_reference",
+      "derivedFrom": null,
+      "expectedClean": true,
+      "sourceEvidence": [
+        "examples/04_clean_reference_board/README.md",
+        "examples/04_clean_reference_board/reference/expected_netlist.json",
+        "examples/04_clean_reference_board/sch/Schematic1/p1.esch2",
+        "examples/04_clean_reference_board/pcb/pcb1_1.epcb2"
+      ],
+      "auditOptionsNote": "Default auditProject() options; zero-false-positive golden reference baseline (25 components, 19 nets, 153 tracks, 1 via, GND bottom pour).",
+      "expectedDefects": [],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "Clean baseline has 25 components and 19 nets (Type-C 5.1kΩ CC1/CC2, TP4056 Rprog=2kΩ -> 0.6A, TLC555CDR, S8050, current-limited LEDs, decoupling <8.1mm). However, it is only ONE clean board and lacks MCUs, I2C buses, buck dividers, and MOSFETs, so 0 false alarms here does not establish low FP rate on complex production boards.",
+      "nonAuditNotes": [
+        "C6 (100uF, 6.3V) sits on the RC-filtered RAMP node driven from TLC555CDR OUT through R8=10kΩ under a 1S LiPo (<=4.2V) supply; 6.3V/4.2V = 1.50x (and actual RAMP voltage is further clamped by R9=33kΩ -> Q1 base), so it is physically safe.",
+        "README describes Q1 (S8050) as emitter-follower driver, while raw schematic connects Q1.E=GND, Q1.C=LED1_K, Q1.B=BASE (low-side NPN switch); either way the LED has R10=100Ω current limiting and is safe."
+      ]
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "examples/05a_conflict_rollback",
+      "projectName": "Case05a-ConflictRollback",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/05a_conflict_rollback/README.md",
+        "examples/05a_conflict_rollback/circuitguard.config.json",
+        "examples/05a_conflict_rollback/sch/Schematic1/p1.esch2",
+        "examples/05a_conflict_rollback/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Uses project-local circuitguard.config.json (minPowerTrackWidthMil = 45), loaded automatically by auditProject().",
+      "expectedDefects": [
+        {
+          "id": "DEF-05A-VBUS-W",
+          "expectedCode": "PCB_TRACE_CURRENT_UNDERSIZE",
+          "expectedSeverity": "critical",
+          "domain": "pcb",
+          "category": "pcb_layout",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case05a:VBUS:rule_45mil:PCB_TRACE_CURRENT_UNDERSIZE",
+          "sharesScenarioWith": null,
+          "distinctnessRationale": "Unique explicit power-track width rule conflict (minPowerTrackWidthMil=45mil vs 10mil routed tracks), distinct board and mechanism from Case-02 IPC-2221 1.5A ampacity defect.",
+          "physicalCause": "circuitguard.config.json 明确要求电源走线最小线宽 minPowerTrackWidthMil = 45mil，但电源网络 VBUS 无覆铜且全部 8 段走线仅 10mil（虽 10mil 在 IPC-2221 下可承载约 0.89A，但严重违反项目级 45mil 电源线宽规则约束）。",
+          "expectedComponents": [],
+          "expectedNets": ["VBUS"],
+          "affectedPins": [
+            "J1.1",
+            "J2.1",
+            "C1.1",
+            "R1.1"
+          ],
+          "componentSpecs": {
+            "VBUS": {
+              "configMinPowerTrackWidthMil": 45,
+              "actualMinWidthMil": 10,
+              "actualMaxWidthMil": 10,
+              "segmentCount": 8,
+              "hasCopperPour": false
+            }
+          },
+          "sourceBasis": [
+            "examples/05a_conflict_rollback/README.md",
+            "examples/05a_conflict_rollback/circuitguard.config.json",
+            "examples/05a_conflict_rollback/pcb/pcb1.epcb2"
+          ],
+          "match": {
+            "code": "PCB_TRACE_CURRENT_UNDERSIZE",
+            "severity": "critical",
+            "requiredComponents": [],
+            "requiredNets": ["VBUS"]
+          }
+        }
+      ],
+      "expectedUnknown": [],
+      "sampleAdequacyNote": "Minimal 5-component, 3-net synthetic rollback board with 1 PCB rule-conflict defect (45mil vs 10mil). LED1 is properly current-limited by R1=1kΩ.",
+      "nonAuditNotes": [
+        "Tests explicit minPowerTrackWidthMil rule enforcement and subsequent safe rollback when widening conflicts with compact clearances."
+      ]
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "examples/05b_unknown_part_offline",
+      "projectName": "Case05b-UnknownPartOffline",
+      "role": "unknown_offline_guardrail",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "sourceEvidence": [
+        "examples/05b_unknown_part_offline/README.md",
+        "examples/05b_unknown_part_offline/sch/Schematic1/p1.esch2",
+        "examples/05b_unknown_part_offline/pcb/pcb1.epcb2"
+      ],
+      "auditOptionsNote": "Default auditProject() offline options; zero critical defects expected, 1 UNKNOWN guardrail info finding tracked separately.",
+      "expectedDefects": [],
+      "expectedUnknown": [
+        {
+          "id": "UNK-05B-U1",
+          "expectedCode": "PART_SPEC_UNKNOWN",
+          "expectedSeverity": "info",
+          "domain": "schematic",
+          "category": "component_spec",
+          "physicalCause": "私有器件 U1 (CUSTOM_ASIC_X1) 无 LCSC 料号 (Supplier Part='') 且不在离线器件规格库中，必须在离线场景下显式标注为 UNKNOWN (Low Confidence) 并产生 0 条臆造 critical 报错。",
+          "expectedComponents": ["U1"],
+          "expectedNets": [],
+          "affectedPins": [
+            "U1.1(GND)=GND",
+            "U1.2(TRIG)=SIG_IO",
+            "U1.4(RESET)=VCC_3V3",
+            "U1.8(VDD)=VCC_3V3"
+          ],
+          "componentSpecs": {
+            "U1": {
+              "mpn": "CUSTOM_ASIC_X1",
+              "lcsc": "",
+              "description": "Proprietary Sensor ASIC",
+              "rawClonedSymbolName": "TLC555CDR",
+              "rawLeftoverSupplyAttr": "2V~15V"
+            }
+          },
+          "sourceBasis": [
+            "examples/05b_unknown_part_offline/README.md",
+            "examples/05b_unknown_part_offline/sch/Schematic1/p1.esch2"
+          ],
+          "match": {
+            "code": "PART_SPEC_UNKNOWN",
+            "severity": "info",
+            "requiredComponents": ["U1"],
+            "requiredNets": []
+          }
+        }
+      ],
+      "sampleAdequacyNote": "Single 4-component, 3-net synthetic offline unknown-part guardrail case. Tests only 1 proprietary IC with no LCSC ID; does not cover multi-vendor unknown MCUs, ambiguous suffix variants, or partial datasheet extraction.",
+      "nonAuditNotes": [
+        "Raw .esch2 carries leftover SymbolName='TLC555CDR' and attribute 'Voltage - Supply'='2V~15V' from symbol reuse; per README, U1 is treated as a proprietary ASIC with no LCSC ID or datasheet spec, so it must stay UNKNOWN without hallucinated critical errors."
+      ]
+    }
+  ],
+  "coverageLimitations": [
+    "样本规模有限：仓库仅有 8 套工程例，其中 Case-01B 与 Case-01C 均派生自 Case-01，完全克隆了 PWR_FB_OVER_VOLTAGE（去重后剔除 2 条精确重复项）。",
+    "去重口径说明：将 Case-01C 的 C1 (C17024, 10uF/10V/0805) 作为独立料号/耐压/封装缺陷实例时共 10 个预设高危缺陷实例（7 个原理图 + 3 个 PCB）；若进一步按 VIN_12V/C1/CAP_DERATING_VIOLATION 根场景家族归并，则仅剩 9 个严格独立场景家族（6 个原理图 + 3 个 PCB）。JSON 同时输出 raw=12、deduplicated=10、strictScenarios=9。",
+    "规则类别覆盖有限：在 src/auditor/types.ts 定义的 17 条故障/工艺规则码（不含 PART_SPEC_UNKNOWN）中，这 8 套工程例仅覆盖 8 条（含 PART_SPEC_UNKNOWN 为 9/18），完全未覆盖 PWR_FB_UNDER_VOLTAGE、PWR_VIN_EXCEED_MAX、PWR_VIN_UNDER_MIN、PWR_EN_FLOATING、PWR_CHARGER_PROG_INVALID、MCU_RESET_MISSING_PULLUP、LED_CIRCUIT_INVALID、PCB_CRAFT_GEOMETRY、PCB_CRAFT_DFM 共 9 条规则。",
+    "洁净基线样本单一：Case-04 (BREATH-555 呼吸灯) 是唯一洁净基准板（25 器件、19 网络），不含 MCU、I2C 总线、DC-DC 分压与 MOSFET，因此 Case-04 零误报不能直接外推至复杂量产板。",
+    "UNKNOWN 样本单一：Case-05B 仅包含 1 颗私有 ASIC (CUSTOM_ASIC_X1)，且原始 .esch2 仍保留复用自 TLC555CDR 的 SymbolName 与 Voltage - Supply='2V~15V' 残留属性。",
+    "物理建模边界：Case-03 中 PCF8574AT (5V 供电) 的 3.3V I2C 上拉 V_IH_min (3.5V) 未被当前规则集建模；Case-01C 的符号外框不兼容属于编辑器替换回滚流程而非静态审计规则。"
+  ]
+}

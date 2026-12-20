@@ -11,10 +11,10 @@
 
 | 优先级 | 风险与处理 | 复核方式 |
 | --- | --- | --- |
-| P0 | 小窗初始设置可能写原图。默认使用副本，保留明确保存的用户设置。无头工程启动时先确认就绪，失败则关闭新会话。 | `npm test`（全量 `141` 项）检查小窗配置、事务、跨板保护和回滚 |
+| P0 | 小窗初始设置可能写原图。默认使用副本，保留明确保存的用户设置。无头工程启动时先确认就绪，失败则关闭新会话。 | `npm test`（全量 `175` 项）检查小窗配置、事务、跨板保护和回滚 |
 | P1 | 首关原先使用 `--lenient` 宽松校验。基线 `0780eaf` 首关已改严格 `format validate`，并按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 与现有空串 `preferenceConfig`。 | `npm run verify:strict` 核验 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-8a63201.json`](reports/strict-8a63201.json)） |
 | P1 | 网关就绪后后台仍走直连。小窗显示并传递路由，Sidecar 和 Worker 分别解析。 | `npm run test:offline` 使用本地模拟服务 |
-| P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight`。候选 ZIP 无 `.git`，预检已支持 ZIP 并在独立解压目录通过；独立临时目录解压实测 `npm ci`、类型检查、3 例离线审计、离线 130 项、严格 24/24 通过 |
+| P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight`。候选 ZIP 无 `.git`，预检已支持 ZIP 并在独立解压目录通过；本轮独立源码 ZIP 解压复验 `npm ci`、类型检查、无 Git 预检及离线 164/164 通过，工作区严格 24/24 通过 |
 | P1 | 子集跑分或复测可能被算作首轮完整通过。区分历史六例（`8b3455d`）、同版七例（`8a63201` 每家计一次完整七例）和本地八例（独立复验），校验版本与逐项结果。 | `node scripts/check-release-evidence.mjs` 核验 [12 份完整日志](../benchmarks/8a63201/first/)，[10 家完成全部七例；xAI 首次进程异常后单独完整重跑七例，完整重跑的结果计入归档 70/84，异常退出的不完整运行未计入](../benchmarks/8a63201/README.md) |
 | P2 | 提交前核对历史视频、旧发布包（`v0.2.3`，未发布新版）、当前修复边界与 A2 目标状态。 | 对照下方清单及[0.2.5 独立解包八例复验](reports/cases-d189f59.json)，旧日志/旧发布包/旧视频均标注历史、不计入本版 |
 
@@ -36,13 +36,23 @@
 | **M5** | 核心 | **8%** | 画布原位可视化高亮与图文审计报告生成 | 1. 自动调用 `DMT_EditorControl.generateIndicatorMarkers` 在原理图（`0.01inch`）和 PCB（`mil`）画布上请求红（Critical）/橙（Warn）圆形标记，最终颜色由画布渲染并支持一键清除；<br>2. 导出包含问题根因、计算公式、整改建议及定位截图（`getPngFile` / `getCurrentRenderedAreaImage`）的 Markdown + JSON 报告。 | 运行带 `--highlight --export-report` 参数的审计命令：<br>① 编辑器画布成功渲染高亮标记且 `generateIndicatorMarkers` 返回 `true`；<br>② 本地生成非空 `audit_report.md`、`audit_report.json` 及原理图/PCB PNG 截图，并逐图核对器件与标记。[M5 证据](M5_VERIFICATION.md)记录 5+5 处圆圈及零标记对照。 |
 | **M6** | 核心 | **15%** | 限定修改范围 | 先核对唯一板、原理图、图页和 PCB 的 UUID。按计划保留器件 ID，按目标网络重连，锁定图元和其他网络保持原样。 | Case-01 保留原始 100 µF。Case-01B 仅调反馈。Case-02、03 检查网络、器件位置和铜线变化。多板禁止自动写入。 |
 | **M7** | 核心 | **10%** | 五重验证与回滚 | 严格格式校验（首关已关闭 `--lenient`）、原理图 ERC、覆铜重建与 PCB DRC、飞线、跨域连接及语义审查。缺少结果即停止。 | `npm run verify:strict` 确认 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-8a63201.json`](reports/strict-8a63201.json)）；Case-01B、02、03 的五关必须全部通过；Case-01C 由编辑器拒绝，Case-05A 必须有真实 DRC 违例或飞线，两者均要求原始文件 SHA-256 与引脚网络保持一致。 |
-| **M8** | 核心 | **5%** | 开源交付规范与可复现基准案例集 | GitHub 公开仓库包含完整中文 `README.md`、本验收表、保留参赛话题、一键安装指引、≥ 5 个独立 `.eprj3` 测试工程及自动化测试脚本，且有从立项开始的连续开发 Commit/PR 记录。 | 克隆仓库执行 `npm ci && npm run test:offline`，安装并启动 EDA 后执行 `npm run verify:strict`、`npm test`（`141` 项）与 `npm run verify-cases`：<br>① 至少 **5 个测试案例全部可一键运行**（现含 8 套基准工程）；<br>② README 命令与实际 CLI 输出完全一致。 |
-| **A1** | 进阶 | **8%** | 三位一体多生态封装（CLI + MCP + `SKILL.md`） | 除独立命令行 `circuitguard` 外，同时封装标准 `circuitguard-mcp`（stdio）以及符合规范的 `SKILL.md`（支持被 Claude Code / Antigravity / Trae / 嘉立创专用 Agent 等宿主直接调用）。 | ① MCP 客户端成功列举并调用全部 12 个审查修复 Tool；<br>② 在至少 2 个不同 Agent 宿主中通过 `SKILL.md` 自然语言触发全闭环通过（注：[历史宿主报告](HOST_INTEGRATION_REPORT.md)中的 Case-01 自动换料记录属旧版，现版已改人工复核；旧宿主 Claude Code `v2.1.312` 等记录未在 0.2.5 重跑，A1 实测状态为历史）。 |
-| **A2** | 进阶 | **7%** | 多模型厂商横向兼容性实测验证 | 使用**同一代码版本**与**同一组标准测试案例（历史旧版 `8b3455d` 为 6 例；本轮 `8a63201` 跑分为 7 例，另有 01C 仅做本地回滚测试）**，横向接入并实测国内外主流大模型厂商（目标 **≥ 10 家**），每家记录模型准确名称+版本号、运行命令、日志与通过率。 | 0.2.5 引擎在同一测试源码 `8a63201` 上重跑 12 家 × 7 例。完整归档 70/84，10 家厂商首轮各通过全部 7 例；xAI 首次进程异常后单独完整重跑七例并归档，完整重跑的结果计入归档 70/84，异常退出的不完整运行未计入。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。 [实测明细](../benchmarks/8a63201/README.md) |
+| **M8** | 核心 | **5%** | 开源交付规范与可复现基准案例集 | GitHub 公开仓库包含完整中文 `README.md`、本验收表、保留参赛话题、一键安装指引、≥ 5 个独立 `.eprj3` 测试工程及自动化测试脚本，且有从立项开始的连续开发 Commit/PR 记录。 | 克隆仓库执行 `npm ci && npm run test:offline`，安装并启动 EDA 后执行 `npm run verify:strict`、`npm test`（`175` 项）与 `npm run verify-cases`：<br>① 至少 **5 个测试案例全部可一键运行**（现含 8 套基准工程）；<br>② README 命令与实际 CLI 输出完全一致。 |
+| **A1** | 进阶 | **8%** | 三位一体多生态封装（CLI + MCP + `SKILL.md`） | 除独立命令行 `circuitguard` 外，同时封装标准 `circuitguard-mcp`（stdio）以及符合规范的 `SKILL.md`（支持被 Claude Code / Antigravity / Trae / 嘉立创专用 Agent 等宿主直接调用）。 | ① MCP 客户端成功列举并调用全部 12 个审查修复 Tool；<br>② 在至少 2 个不同 Agent 宿主中通过 `SKILL.md` 自然语言触发全闭环通过（本轮 Codex CLI / Antigravity CLI 两宿主原生 MCP 闭环通过，见 [A1 实测](HOST_INTEGRATION_025.md)；旧宿主报告保留历史）。 |
+| **A2** | 进阶 | **7%** | 多模型厂商横向兼容性实测验证 | 使用**同一代码版本**与**同一组标准测试案例（历史旧版 `8b3455d` 为 6 例；本轮 `8a63201` 跑分为 7 例，另有 01C 仅做本地回滚测试）**，横向接入并实测国内外主流大模型厂商（目标 **≥ 10 家**），每家记录模型准确名称+版本号、运行命令、日志与通过率。 | 0.2.5 引擎此前在同一测试源码 `8a63201` 上重跑 12 家 × 7 例。完整归档 70/84，10 家厂商首轮各通过全部 7 例；xAI 首次进程异常后单独完整重跑七例并归档，完整重跑的结果计入归档 70/84，异常退出的不完整运行未计入。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。 [实测明细](../benchmarks/8a63201/README.md) |
 
 ---
 
-> **指标口径**：M1–M4 中的准确率、召回率、误差等数值（如 100%、≥95%、≥90%、`<0.1 mm`）是项目自设目标，目前仅有 8 套基准样例的逐例核验，**尚无独立统计样本支撑**，不应视为已量化达标。
+## 本轮独立量化实测（2026-12-20）
+
+| 项目 | 复验结果 | 样本范围与原始证据 |
+| --- | --- | --- |
+| M1 | 241/241 连接对，器件 87/87、网络 55/55，100% | 八套样例原生 Protel2 对照，[JSON](../benchmarks/quantitative/m1-result.json) |
+| M2 | 46/46 已知参数检查，8/8 UNKNOWN，5/5 文本提取与阴性对照 | 19 料号、17 厂商，独立来源已核查；文本提取不等同 PDF OCR 或在线库测试，[JSON](../benchmarks/quantitative/m2-result.json) |
+| M3 | 10/10 去重复高危实例（12/12 原始，9/9 严格根场景），Case-04 零误报 | 覆盖 8 类缺陷规则，尚未覆盖全部规则，[JSON](../benchmarks/quantitative/m3-result.json) |
+| M4 | 14/14 VBUS 违规线段与去耦目标定位，最大误差 0.0042 mm | 两板原生 PCB API；Case-02 非目标 I2C_SDA 微线段未枚举，全板 ID 严格一致性有一差异，[JSON](../benchmarks/quantitative/m4-result.json) |
+| A1 | 12/12 工具真实 stdio，两宿主闭环与独立二次五门禁最终通过 | Codex CLI、Antigravity CLI；原工程哈希不变，[报告](HOST_INTEGRATION_025.md) |
+
+详见 [M1–M4 独立量化报告](QUANTITATIVE_VALIDATION.md)。这些结果为自设验收指标的限定样本实测；模型归档仍对应此前的 8a63201，本轮 M2 修复后未重跑 12 厂商全矩阵。
 
 ## 三、8 套可运行的验收工程
 
@@ -70,4 +80,6 @@
 - [x] README 和[视频简介](VIDEO_DESCRIPTION.txt) 已核对 #嘉立创EDA AI生态热身赛。
 - [x] 扩展 0.2.5 完成真机验证（[小窗实测](STABILITY_025.md)）；03:05 连续操作视频已在本地生成。
 - [x] M5 在 `b894c1d` 通过真机复核。原理图及 PCB 各有 5 个可见标记，Case-04 均为 0。
+- [x] 本轮全量回归 175/175，独立解包离线 164/164，零失败、零跳过。
+- [x] M1–M4 独立量化与 A1 两真实宿主复验完成，结果及限制见 [报告](QUANTITATIVE_VALIDATION.md) 与 [宿主实测](HOST_INTEGRATION_025.md)。
 - [ ] 公开发布与提交仍待完成，见[终审记录](FINAL_REVIEW.md)。

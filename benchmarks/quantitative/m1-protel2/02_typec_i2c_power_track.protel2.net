@@ -1,0 +1,720 @@
+PROTEL NETLIST 2.0
+[
+DESIGNATOR
+J1
+FOOTPRINT
+USB-C_SMD-TYPE-C-31-M-12_1
+PARTTYPE
+TYPE-C-31-M-12
+DESCRIPTION
+连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+TYPE-C-31-M-12
+PCB Layer
+Default
+Symbol
+TYPE-C-31-M-12
+Designator
+J1
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+连接器类型:Type-C;协议标准:-;公母:母;安装方式:卧贴;触点数量:16P;端口数量:1;额定电流 - 电源:5A;工作温度:-30℃~+80℃;
+Name
+TYPE-C-31-M-12
+Operating Temperature
+-30℃~+80℃
+Length
+7.35mm
+Connect-Disconnect Life
+1万次
+Voltage Rating
+20V
+Current Rating-Power
+5A
+Number of Ports
+1
+Number of Contacts
+16P
+Mounting Type
+卧贴
+Gender
+母
+Protocol Standard
+-
+Connector Type
+Type-C
+3D Model Title
+USB-C_SMD-TYPE-C-31-M-12_1
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html
+JLCPCB Part Class
+Extended Part
+Supplier Footprint
+SMD
+Manufacturer Part
+TYPE-C-31-M-12
+Manufacturer
+韩国韩荣
+Supplier Part
+C165948
+LCSC Part Name
+Type-C 母 卧贴
+Unique ID
+gge1
+
+*
+]
+[
+DESIGNATOR
+C1
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A106KAYNNNE_C15850
+DESCRIPTION
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+CL21A106KAYNNNE_C15850
+PCB Layer
+Default
+Symbol
+CL21A106KAYNNNE
+Designator
+C1
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Name
+10uF
+Temperature Coefficient
+X5R
+Voltage Rating
+25V
+Tolerance
+±10%
+Value
+10uF
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0805
+Manufacturer Part
+CL21A106KAYNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15850
+LCSC Part Name
+10uF ±10% 25V
+Unique ID
+gge2
+
+*
+]
+[
+DESIGNATOR
+U1
+FOOTPRINT
+SOT-223-3_L6.5-W3.4-P2.30-LS7.0-BR
+PARTTYPE
+AMS1117-3.3_C6186
+DESCRIPTION
+输出极性:正极;工作电压:15V;输出电压:3.3V;输出电流:1A;电源纹波抑制比(PSRR):72dB@(120Hz);输出类型:固定;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+AMS1117-3.3_C6186
+PCB Layer
+Default
+Name
+AMS1117-3.3
+Designator
+U1
+Symbol
+AMS1117-3.3
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+输出极性:正极;工作电压:15V;输出电压:3.3V;输出电流:1A;电源纹波抑制比(PSRR):72dB@(120Hz);输出类型:固定;
+Number of Outputs
+1
+Output Type
+固定
+Operating Temperature
+-40℃~+125℃
+Features
+短路保护；热关断；过流保护
+Noise
+0.003%Vout
+standby current
+5mA
+Voltage Dropout
+1.1V@(800mA)
+Power Supply Rejection Ratio (PSRR)
+72dB@(120Hz)
+Output Current
+1A
+Output Voltage
+3.3V
+Voltage - Supply
+15V
+Output Configuration
+正极
+3D Model Title
+SOT-223-4P_L6.5-W3.5-H1.6-LS7.0-P2.30
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+SOT-223
+Manufacturer Part
+AMS1117-3.3
+Manufacturer
+Advanced Monolithic Systems
+Supplier Part
+C6186
+LCSC Part Name
+3.3V 1A 15V
+Unique ID
+gge3
+
+*
+]
+[
+DESIGNATOR
+C2
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A106KAYNNNE_C15850
+DESCRIPTION
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+CL21A106KAYNNNE_C15850
+PCB Layer
+Default
+Symbol
+CL21A106KAYNNNE
+Designator
+C2
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Name
+10uF
+Temperature Coefficient
+X5R
+Voltage Rating
+25V
+Tolerance
+±10%
+Value
+10uF
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0805
+Manufacturer Part
+CL21A106KAYNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15850
+LCSC Part Name
+10uF ±10% 25V
+Unique ID
+gge4
+
+*
+]
+[
+DESIGNATOR
+U2
+FOOTPRINT
+SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL
+PARTTYPE
+AT24C256C-SSHL-T
+DESCRIPTION
+接口类型:I2C;存储容量:256Kbit;时钟频率(fc):1MHz;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+AT24C256C-SSHL-T
+PCB Layer
+Default
+Symbol
+AT24C256C-SSHL-T
+Designator
+U2
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+接口类型:I2C;存储容量:256Kbit;时钟频率(fc):1MHz;
+Name
+AT24C256C-SSHL-T
+Access Time
+550ns；900ns
+Standby Current
+6uA
+Operating Current
+2mA
+Operating Temperature
+-40℃~+85℃
+Voltage - Supply
+1.7V~5.5V
+Features
+硬件写保护功能；噪声抑制功能
+Write Cycle Endurance
+100万次
+Data Retention - TDR (Year)
+40年
+Write Cycle Time(Tw)
+5ms
+Clock Frequency
+1MHz
+Memory Size
+256Kbit
+Interface
+I2C
+3D Model Title
+SOIC-8_L4.9-W3.9-H1.7-LS6.0-P1.27
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/AT24C256C-SSHL-T/6947.html
+JLCPCB Part Class
+Extended Part
+Supplier Footprint
+SOIC-8
+Manufacturer Part
+AT24C256C-SSHL-T
+Manufacturer
+MICROCHIP(美国微芯)
+Supplier Part
+C6482
+LCSC Part Name
+兼容I2C（两线制）的串行EEPROM
+Unique ID
+gge5
+
+*
+]
+[
+DESIGNATOR
+C3
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Name
+CC0603KRX7R9BB104
+Designator
+C3
+Symbol
+CC0603KRX7R9BB104
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Temperature Coefficient
+X7R
+Voltage Rating
+50V
+Tolerance
+±10%
+Value
+100nF
+3D Model Title
+C0603_L1.6-W0.8-H0.8
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0603
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+LCSC Part Name
+100nF ±10% 50V
+Unique ID
+gge6
+
+*
+]
+[
+DESIGNATOR
+U3
+FOOTPRINT
+LQFP-32_L7.0-W7.0-P0.80-LS9.0-BL
+PARTTYPE
+STM32G030K6T6
+DESCRIPTION
+CPU内核:ARM Cortex-M0+;CPU最大主频:64MHz;CPU位数:32 Bit;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+STM32G030K6T6
+PCB Layer
+Default
+Symbol
+STM32G030K6T6
+Designator
+U3
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+CPU内核:ARM Cortex-M0+;CPU最大主频:64MHz;CPU位数:32 Bit;
+Name
+STM32G030K6T6
+Operating Temperature
+-40℃~+85℃
+Voltage - Supply
+2V~3.6V
+Oscillator Type
+内置+外置
+ADC (Bit)
+12bit
+Number of I/O
+30
+EEPROM
+-
+RAM Size
+8KB
+Program Memory Type
+FLASH
+Program Storage Size
+32KB
+Core Size
+32 Bit
+CPU Maximum Speed
+64MHz
+CPU Core
+ARM Cortex-M0+
+3D Model Title
+LQFP-32_L7.0-W7.0-H1.4-LS9.0-P0.80
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/STM32G030K6T6/549609.html
+JLCPCB Part Class
+Extended Part
+Supplier Footprint
+LQFP-32(7x7)
+Manufacturer Part
+STM32G030K6T6
+Manufacturer
+ST(意法半导体)
+Supplier Part
+C529331
+LCSC Part Name
+主流超值系列Arm Cortex-M0+ MCU，具有32 KB Flash存储器、8 KB RAM、64 MHz CPU、2x USART、定时器、ADC和通信接口，2-3.6V
+Unique ID
+gge7
+
+*
+]
+[
+DESIGNATOR
+C4
+FOOTPRINT
+C0603
+PARTTYPE
+CC0603KRX7R9BB104
+DESCRIPTION
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+CC0603KRX7R9BB104
+PCB Layer
+Default
+Name
+CC0603KRX7R9BB104
+Designator
+C4
+Symbol
+CC0603KRX7R9BB104
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+容值:100nF;精度:±10%;额定电压:50V;温度系数:X7R;
+Temperature Coefficient
+X7R
+Voltage Rating
+50V
+Tolerance
+±10%
+Value
+100nF
+3D Model Title
+C0603_L1.6-W0.8-H0.8
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0603
+Manufacturer Part
+CC0603KRX7R9BB104
+Manufacturer
+YAGEO(国巨)
+Supplier Part
+C14663
+LCSC Part Name
+100nF ±10% 50V
+Unique ID
+gge8
+
+*
+]
+[
+DESIGNATOR
+J2
+FOOTPRINT
+CONN-TH_B2B-PH-K-S
+PARTTYPE
+B2B-PH-K-S
+DESCRIPTION
+插针结构:1x2P;间距:2mm;安装方式:直插;参考系列:PH;总PIN数:2P;排数:1;每排PIN数:2;行距:-;额定电流:2A;触头材质:黄铜;触头镀层:锡;工作温度范围:-25℃~+85℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+B2B-PH-K-S
+PCB Layer
+Default
+Symbol
+B2B-PH-K-S
+Designator
+J2
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+插针结构:1x2P;间距:2mm;安装方式:直插;参考系列:PH;总PIN数:2P;排数:1;每排PIN数:2;行距:-;额定电流:2A;触头材质:黄铜;触头镀层:锡;工作温度范围:-25℃~+85℃;
+Name
+B2B-PH-K-S
+Y-Width of Bottom Edge on Board
+4.5mm
+X-Length of Bottom Edge on Board (Spacing Line)
+5.9mm
+Z-Height of the Board
+6mm
+Colour
+白色
+Supplementary Features
+打K脚
+Flame Retardant Rating
+UL94V-0
+Plastic Material
+PA66
+Rated Voltage (Max)
+100V
+Operating Temperature Range
+-25℃~+85℃
+Contact Plating
+锡
+Contact Material
+黄铜
+Current Rating (Max)
+2A
+Row Spacing
+-
+Number of PINs Per Row
+2
+Number of Rows
+1
+Number of Pins
+2P
+Reference Series
+PH
+Mounting Style
+直插
+Pitch
+2mm
+Pins Structure
+1x2P
+3D Model Title
+CONN-TH_PH2.00-LI-2P
+Supplier
+LCSC
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20181010/C265101_22107ACC4D8714694FDA2DD97145FA81.pdf
+JLCPCB Part Class
+Extended Part
+Supplier Footprint
+插件,P=2mm
+Manufacturer Part
+B2B-PH-K-S
+Manufacturer
+JST
+Supplier Part
+C20504437
+LCSC Part Name
+1x2P 间距:2mm 直插 系列:PH
+Unique ID
+gge9
+
+*
+]
+(
+GND 
+J1-A1B12 TYPE-C-31-M-12-GND Passive 
+J1-B1A12 TYPE-C-31-M-12-GND Passive 
+J1-4 TYPE-C-31-M-12-EH Passive 
+J1-3 TYPE-C-31-M-12-EH Passive 
+J1-2 TYPE-C-31-M-12-EH Passive 
+J1-1 TYPE-C-31-M-12-EH Passive 
+C1-2 CL21A106KAYNNNE_C15850-2 Passive 
+U1-1 AMS1117-3.3_C6186-GND Passive 
+C2-2 CL21A106KAYNNNE_C15850-2 Passive 
+U2-1 AT24C256C-SSHL-T-A0 Passive 
+U2-2 AT24C256C-SSHL-T-A1 Passive 
+U2-3 AT24C256C-SSHL-T-A2 Passive 
+U2-4 AT24C256C-SSHL-T-GND Passive 
+U2-7 AT24C256C-SSHL-T-WP Passive 
+C3-2 CC0603KRX7R9BB104-2 Passive 
+U3-5 STM32G030K6T6-VSS/VSSA Passive 
+C4-2 CC0603KRX7R9BB104-2 Passive 
+J2-2 B2B-PH-K-S-2 Passive 
+)
+(
+VBUS 
+J1-A4B9 TYPE-C-31-M-12-VBUS Passive 
+J1-B4A9 TYPE-C-31-M-12-VBUS Passive 
+C1-1 CL21A106KAYNNNE_C15850-1 Passive 
+U1-3 AMS1117-3.3_C6186-VIN Passive 
+J2-1 B2B-PH-K-S-1 Passive 
+)
+(
+VCC_3V3 
+U1-2 AMS1117-3.3_C6186-VOUT Passive 
+U1-4 AMS1117-3.3_C6186-VOUT Passive 
+C2-1 CL21A106KAYNNNE_C15850-1 Passive 
+U2-8 AT24C256C-SSHL-T-VCC Passive 
+C3-1 CC0603KRX7R9BB104-1 Passive 
+U3-4 STM32G030K6T6-VDD/VDDA Passive 
+C4-1 CC0603KRX7R9BB104-1 Passive 
+)
+(
+I2C_SDA 
+U2-5 AT24C256C-SSHL-T-SDA Passive 
+U3-31 STM32G030K6T6-PB7 Passive 
+)
+(
+I2C_SCL 
+U2-6 AT24C256C-SSHL-T-SCL Passive 
+U3-30 STM32G030K6T6-PB6 Passive 
+)

@@ -1,0 +1,2727 @@
+{
+  "benchmarkId": "M2-independent-param-truth",
+  "schemaVersion": 1,
+  "executedAt": "2026-12-20T13:49:57.569Z",
+  "nodeVersion": "v24.15.0",
+  "truthFile": "benchmarks/quantitative/m2-truth.json",
+  "provenancePolicy": {
+    "curatedDbUsedAsTruth": false,
+    "explanation": "Expected values are derived from independent manufacturer datasheet specifications (referencing OEM/LCSC datasheet URLs embedded in the repository example projects and parent-verified OEM/mirrored/distributor-hosted datasheets), NOT copied from src/specs/datasheet-db.ts. Ambiguous, missing, or unverified entries remain in the overall 46-item denominator and are never excluded to inflate accuracy toward 95%.",
+    "webVerificationSummary": "All 46 known-parameter entries have parentConfirmed=true across explicitly separated source levels: OEM datasheet PDFs (TI, NXP, Silergy SY8089AAAC, Yageo, AOS), OEM product pages (ST, Microchip, Fenghua, JST, HRO), OEM-mirrored PDF (AMS1117 family on alldatasheet), distributor-hosted OEM/part PDFs (Samsung on DigiKey, TP4056 on Evelta, S8050 C105433 on Robu, KT-0603R on Radiomag), distributor specification/product pages (UNI-ROYAL on JLCPCB, CJIANG FXL0630-4R7-M and AOS C15127 on LCSC), and an independent USB Type-C R2.0 standard PDF (USB-IF). Distributor pages are NOT represented as OEM PDFs, web verification is NOT represented as live/online EDA LIB_Device testing, and the 4 real-part extractApiCases use paraphrased text excerpts rather than direct verbatim PDF extraction."
+  },
+  "summary": {
+    "knownParams": {
+      "overall": {
+        "total": 46,
+        "passed": 46,
+        "failed": 0,
+        "missing": 0,
+        "passRate": 1
+      },
+      "nonAmbiguous": {
+        "total": 31,
+        "passed": 31,
+        "failed": 0,
+        "missing": 0,
+        "passRate": 1
+      },
+      "ambiguous": {
+        "total": 15,
+        "passed": 15,
+        "failed": 0,
+        "missing": 0,
+        "passRate": 1
+      },
+      "parentConfirmed": {
+        "total": 46,
+        "passed": 46,
+        "failed": 0,
+        "missing": 0,
+        "passRate": 1
+      },
+      "pendingParentVerification": {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "missing": 0,
+        "passRate": null
+      },
+      "webCheckBreakdown": {
+        "official_pdf_verified": 29,
+        "official_product_page_verified": 10,
+        "distributor_product_page_verified": 6,
+        "standards_document_verified": 1
+      },
+      "sourceLevelBreakdown": {
+        "oem_datasheet_pdf": 15,
+        "oem_product_page": 10,
+        "oem_mirrored_datasheet": 5,
+        "distributor_hosted_oem_pdf": 6,
+        "distributor_product_page": 6,
+        "distributor_hosted_pdf": 3,
+        "standards_document_pdf": 1
+      },
+      "byCheckGroup": {
+        "core_datasheet_spec": {
+          "total": 40,
+          "passed": 40,
+          "failed": 0,
+          "missing": 0,
+          "passRate": 1
+        },
+        "field_semantics_and_parser": {
+          "total": 6,
+          "passed": 6,
+          "failed": 0,
+          "missing": 0,
+          "passRate": 1
+        }
+      },
+      "byApiSurface": {
+        "enrichHsgSpecs": {
+          "total": 24,
+          "passed": 24,
+          "failed": 0,
+          "missing": 0,
+          "passRate": 1
+        },
+        "query_lcsc_specs": {
+          "total": 6,
+          "passed": 6,
+          "failed": 0,
+          "missing": 0,
+          "passRate": 1
+        },
+        "both": {
+          "total": 16,
+          "passed": 16,
+          "failed": 0,
+          "missing": 0,
+          "passRate": 1
+        }
+      },
+      "distinctManufacturerCount": 17,
+      "distinctManufacturers": [
+        "Advanced Monolithic Systems",
+        "Alpha & Omega Semiconductor (AOS)",
+        "Guangdong Fenghua Advanced Technology (FH)",
+        "JST Mfg. Co.",
+        "Jiangsu Changjing Electronics (CJ/JSCJ)",
+        "KENTO",
+        "Korean Hroparts (HRO Electronics)",
+        "Microchip Technology",
+        "NXP Semiconductors",
+        "NanJing Top Power ASIC (TOPPOWER)",
+        "STMicroelectronics",
+        "Samsung Electro-Mechanics",
+        "Silergy",
+        "Texas Instruments",
+        "UNI-ROYAL",
+        "YAGEO",
+        "cjiang (Changjiang Microelectronics)"
+      ],
+      "distinctMpnCount": 19,
+      "distinctMpns": [
+        "0603WAF1000T5E",
+        "0603WAF5101T5E",
+        "1206B475K500NT",
+        "AMS1117-3.3",
+        "AMS1117-5.0",
+        "AO3401A",
+        "AT24C256C-SSHL-T",
+        "B2B-PH-K-S",
+        "CC0603KRX7R9BB104",
+        "CL31A107MQHNNNE",
+        "FXL0630-4R7-M",
+        "KT-0603R",
+        "PCF8574AT/3,518",
+        "S8050 J3Y(RANGE:200-350)",
+        "STM32G030K6T6",
+        "SY8089AAAC",
+        "TLC555CDR",
+        "TP4056-42-ESOP8",
+        "TYPE-C-31-M-12"
+      ]
+    },
+    "unknownInjection": {
+      "all": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "hallucinatedKnown": 0,
+        "unknownAccuracy": 1,
+        "queryToolDisagreed": 0
+      },
+      "standard": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0,
+        "hallucinatedKnown": 0,
+        "unknownAccuracy": 1,
+        "queryToolDisagreed": 0
+      },
+      "adversarial": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "hallucinatedKnown": 0,
+        "unknownAccuracy": 1,
+        "queryToolDisagreed": 0
+      }
+    },
+    "extractApi": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "passRate": 1
+    },
+    "gateEvaluation": {
+      "meetsM2PassRate95": true,
+      "meetsUnknownZeroHallucination": true,
+      "allEvidenceParentConfirmed": true,
+      "overallReadyForAcceptanceClaim": true,
+      "notes": []
+    }
+  },
+  "knownParamResults": [
+    {
+      "id": "tlc555-vdd-min",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U2",
+      "manufacturer": "Texas Instruments",
+      "mpn": "TLC555CDR",
+      "lcscPart": "C6986",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMinV",
+      "parameterName": "Recommended operating supply voltage min (VDD_min)",
+      "expected": 2,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.4",
+        "repoCitedUrl": "https://www.ti.com/cn/lit/gpn/tlc555",
+        "officialUrl": "https://www.ti.com/lit/ds/symlink/tlc555.pdf",
+        "docCode": null,
+        "sectionHint": "Recommended Operating Conditions",
+        "notes": "Parent verified TLC555C 2-15V recommended operating conditions on TI OEM PDF p.4."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 2,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "tlc555-vdd-max",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U2",
+      "manufacturer": "Texas Instruments",
+      "mpn": "TLC555CDR",
+      "lcscPart": "C6986",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMaxV",
+      "parameterName": "Recommended operating supply voltage max (VDD_max)",
+      "expected": 15,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "15V is the recommended operating max (p.4); abs max VDD is not encoded until separately verified. Enriched component keeps operatingVoltageMaxV=15 and absMaxVoltageV=null.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.4",
+        "repoCitedUrl": "https://www.ti.com/cn/lit/gpn/tlc555",
+        "officialUrl": "https://www.ti.com/lit/ds/symlink/tlc555.pdf",
+        "docCode": null,
+        "sectionHint": "Recommended Operating Conditions",
+        "notes": "Parent verified TLC555C 2-15V recommended operating conditions on TI OEM PDF p.4."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 15,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "tlc555-supply-range",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U2",
+      "manufacturer": "Texas Instruments",
+      "mpn": "TLC555CDR",
+      "lcscPart": "C6986",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "query_lcsc_specs",
+      "field": "supplyRange",
+      "parameterName": "Formatted supply voltage operating range",
+      "expected": {
+        "min": 2,
+        "max": 15
+      },
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.4",
+        "repoCitedUrl": "https://www.ti.com/cn/lit/gpn/tlc555",
+        "officialUrl": "https://www.ti.com/lit/ds/symlink/tlc555.pdf",
+        "docCode": null,
+        "sectionHint": "Recommended Operating Conditions",
+        "notes": "Parent verified 2-15V recommended operating range on TI OEM PDF p.4."
+      },
+      "checks": {
+        "query_lcsc_specs": {
+          "actual": "2V-15V",
+          "ok": true,
+          "missing": false,
+          "reason": "range_within_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "pcf8574a-vdd-min",
+      "exampleDir": "examples/03_level_mismatch_decoupling",
+      "designator": "U2",
+      "manufacturer": "NXP Semiconductors",
+      "mpn": "PCF8574AT/3,518",
+      "lcscPart": "C86832",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMinV",
+      "parameterName": "Supply voltage min (VDD_min)",
+      "expected": 2.5,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "OEM PDF (exact page unspecified)",
+        "repoCitedUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+        "officialUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+        "docCode": "PCF8574_PCF8574A",
+        "sectionHint": "Features / Static characteristics",
+        "notes": "Parent confirmed 2.5-6V in NXP OEM PDF."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 2.5,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "pcf8574a-vdd-max",
+      "exampleDir": "examples/03_level_mismatch_decoupling",
+      "designator": "U2",
+      "manufacturer": "NXP Semiconductors",
+      "mpn": "PCF8574AT/3,518",
+      "lcscPart": "C86832",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMaxV",
+      "parameterName": "Supply voltage max (VDD_max)",
+      "expected": 6,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "OEM PDF (exact page unspecified)",
+        "repoCitedUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+        "officialUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+        "docCode": "PCF8574_PCF8574A",
+        "sectionHint": "Features / Static characteristics",
+        "notes": "Parent confirmed 2.5-6V in NXP OEM PDF."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 6,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "pcf8574a-supply-range",
+      "exampleDir": "examples/03_level_mismatch_decoupling",
+      "designator": "U2",
+      "manufacturer": "NXP Semiconductors",
+      "mpn": "PCF8574AT/3,518",
+      "lcscPart": "C86832",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "query_lcsc_specs",
+      "field": "supplyRange",
+      "parameterName": "Formatted supply voltage operating range",
+      "expected": {
+        "min": 2.5,
+        "max": 6
+      },
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "OEM PDF (exact page unspecified)",
+        "repoCitedUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+        "officialUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+        "docCode": "PCF8574_PCF8574A",
+        "sectionHint": "Features / Static characteristics",
+        "notes": "Parent confirmed 2.5-6V in NXP OEM PDF."
+      },
+      "checks": {
+        "query_lcsc_specs": {
+          "actual": "2.5V-6V",
+          "ok": true,
+          "missing": false,
+          "reason": "range_within_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "stm32g030-vdd-min",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U3",
+      "manufacturer": "STMicroelectronics",
+      "mpn": "STM32G030K6T6",
+      "lcscPart": "C529331",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMinV",
+      "parameterName": "Operating supply voltage min (VDD_min)",
+      "expected": 2,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page (DS12991 Table 12/18 PDF page pending)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/STM32G030K6T6/549609.html",
+        "officialUrl": "https://www.st.com/en/microcontrollers-microprocessors/stm32g030k6.html",
+        "docCode": "DS12991",
+        "sectionHint": "General operating conditions (VDD)",
+        "notes": "Parent confirmed 2-3.6V on ST official product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 2,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "stm32g030-vdd-max",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U3",
+      "manufacturer": "STMicroelectronics",
+      "mpn": "STM32G030K6T6",
+      "lcscPart": "C529331",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMaxV",
+      "parameterName": "Operating supply voltage max (VDD_max)",
+      "expected": 3.6,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/STM32G030K6T6/549609.html",
+        "officialUrl": "https://www.st.com/en/microcontrollers-microprocessors/stm32g030k6.html",
+        "docCode": "DS12991",
+        "sectionHint": "General operating conditions (VDD)",
+        "notes": "Parent confirmed 2-3.6V on ST official product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 3.6,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "stm32g030-supply-range",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U3",
+      "manufacturer": "STMicroelectronics",
+      "mpn": "STM32G030K6T6",
+      "lcscPart": "C529331",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "query_lcsc_specs",
+      "field": "supplyRange",
+      "parameterName": "Formatted supply voltage operating range",
+      "expected": {
+        "min": 2,
+        "max": 3.6
+      },
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/STM32G030K6T6/549609.html",
+        "officialUrl": "https://www.st.com/en/microcontrollers-microprocessors/stm32g030k6.html",
+        "docCode": "DS12991",
+        "sectionHint": "General operating conditions",
+        "notes": "Parent confirmed 2-3.6V on ST official product page."
+      },
+      "checks": {
+        "query_lcsc_specs": {
+          "actual": "2V-3.6V",
+          "ok": true,
+          "missing": false,
+          "reason": "range_within_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "stm32g030-has-5v-tolerant-io",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U3",
+      "manufacturer": "STMicroelectronics",
+      "mpn": "STM32G030K6T6",
+      "lcscPart": "C529331",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.fiveVoltTolerantPins",
+      "parameterName": "Presence of 5V-tolerant (FT / FT_f) digital I/O pins with DS12991 conditions",
+      "expected": true,
+      "unit": "boolean",
+      "tolerance": {
+        "type": "exact"
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "DS12991 Table 18 requires internal pull-up/pull-down disabled to sustain >4V (VIN_max = VDD + 4.0V); FT_a pins (including PA0 used in Case-03) are limited to <=4V in analog/ADC mode and kept in conditionalFiveVoltTolerantPins so auditor stays conservative. Per-pin Table 12 suffix audit against PDF still recommended.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page (Table 12 exact per-pin PDF check pending)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/STM32G030K6T6/549609.html",
+        "officialUrl": "https://www.st.com/en/microcontrollers-microprocessors/stm32g030k6.html",
+        "docCode": "DS12991",
+        "sectionHint": "Table 12 Pin assignment & Table 18 Voltage characteristics",
+        "notes": "Parent confirmed multiple FT pins on ST product page; Table 18 conditions verified from st.com search snippet (VDD+4.0V, disable pull-up/down for >4V, FT_a max 4V in analog mode). Split STM32G030 from STM32G070/G4."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": [
+            "PA8",
+            "PA9",
+            "PA10",
+            "PA15",
+            "PB3",
+            "PB4",
+            "PB5",
+            "PB6",
+            "PB8",
+            "PB9",
+            "PC6"
+          ],
+          "ok": true,
+          "missing": false,
+          "reason": "non_empty_array (length=11)"
+        }
+      }
+    },
+    {
+      "id": "at24c256c-vdd-min",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "U2",
+      "manufacturer": "Microchip Technology",
+      "mpn": "AT24C256C-SSHL-T",
+      "lcscPart": "C6482",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMinV",
+      "parameterName": "Operating supply voltage min (VCC_min)",
+      "expected": 1.7,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AT24C256C-SSHL-T/6947.html",
+        "officialUrl": "https://www.microchip.com/en-us/product/at24c256c",
+        "docCode": null,
+        "sectionHint": "Features / DC Characteristics",
+        "notes": "Parent confirmed 1.7-5.5V on Microchip official product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 1.7,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "at24c256c-vdd-max",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "U2",
+      "manufacturer": "Microchip Technology",
+      "mpn": "AT24C256C-SSHL-T",
+      "lcscPart": "C6482",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vddMaxV",
+      "parameterName": "Operating supply voltage max (VCC_max)",
+      "expected": 5.5,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AT24C256C-SSHL-T/6947.html",
+        "officialUrl": "https://www.microchip.com/en-us/product/at24c256c",
+        "docCode": null,
+        "sectionHint": "Features / DC Characteristics",
+        "notes": "Parent confirmed 1.7-5.5V on Microchip official product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 5.5,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "sy8089-vref",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U2",
+      "manufacturer": "Silergy",
+      "mpn": "SY8089AAAC",
+      "lcscPart": "C78988",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vrefV",
+      "parameterName": "Feedback reference voltage (VFB)",
+      "expected": 0.6,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.005
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1 / p.4",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/SY8089AAAC/80125.html",
+        "officialUrl": "https://www.silergy.com/zh/download/downloadFile?ftype=note&id=3757&type=product",
+        "docCode": null,
+        "sectionHint": "Electrical Characteristics (VFB)",
+        "notes": "Parent verified exact SY8089AAAC OEM PDF p.1/p.4 (0.6V Vref, 2.7-5.5V, 2A continuous). Official site confirms old/new model alias at https://www.silergy.com/productsview/sy20149aaac."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 0.6,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.005)"
+        }
+      }
+    },
+    {
+      "id": "sy8089-vin-min",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U2",
+      "manufacturer": "Silergy",
+      "mpn": "SY8089AAAC",
+      "lcscPart": "C78988",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vinMinV",
+      "parameterName": "Input voltage range min (VIN_min)",
+      "expected": 2.7,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1 / p.4",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/SY8089AAAC/80125.html",
+        "officialUrl": "https://www.silergy.com/zh/download/downloadFile?ftype=note&id=3757&type=product",
+        "docCode": null,
+        "sectionHint": "Recommended Operating Conditions / Features",
+        "notes": "Parent verified exact SY8089AAAC OEM PDF p.1/p.4 (2.7-5.5V). Official alias page: https://www.silergy.com/productsview/sy20149aaac."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 2.7,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "sy8089-vin-max",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U2",
+      "manufacturer": "Silergy",
+      "mpn": "SY8089AAAC",
+      "lcscPart": "C78988",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vinMaxV",
+      "parameterName": "Input voltage range max (VIN_max)",
+      "expected": 5.5,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1 / p.4",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/SY8089AAAC/80125.html",
+        "officialUrl": "https://www.silergy.com/zh/download/downloadFile?ftype=note&id=3757&type=product",
+        "docCode": null,
+        "sectionHint": "Recommended Operating Conditions / Features",
+        "notes": "Parent verified exact SY8089AAAC OEM PDF p.1/p.4 (2.7-5.5V). Official alias page: https://www.silergy.com/productsview/sy20149aaac."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 5.5,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "sy8089-iout-max",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U2",
+      "manufacturer": "Silergy",
+      "mpn": "SY8089AAAC",
+      "lcscPart": "C78988",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.ioutMaxA",
+      "parameterName": "Continuous output current rating (IOUT_max)",
+      "expected": 2,
+      "unit": "A",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1 / p.4",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/SY8089AAAC/80125.html",
+        "officialUrl": "https://www.silergy.com/zh/download/downloadFile?ftype=note&id=3757&type=product",
+        "docCode": null,
+        "sectionHint": "Features",
+        "notes": "Parent verified exact SY8089AAAC OEM PDF p.1/p.4 (2A continuous). Official alias page: https://www.silergy.com/productsview/sy20149aaac."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 2,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "sy8089-query-rated-voltage",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U2",
+      "manufacturer": "Silergy",
+      "mpn": "SY8089AAAC",
+      "lcscPart": "C78988",
+      "checkGroup": "field_semantics_and_parser",
+      "apiSurface": "query_lcsc_specs",
+      "field": "operatingVoltageMaxV",
+      "parameterName": "Semantic operatingVoltageMaxV (5.5V operating max; legacy ratedVoltageV is now null on ICs, never min 2.7V)",
+      "expected": 5.5,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Original ID preserved for denominator continuity; field re-targeted from overloaded ratedVoltageV to explicit operatingVoltageMaxV (absMaxVoltageV remains null until separately verified).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1 / p.4",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/SY8089AAAC/80125.html",
+        "officialUrl": "https://www.silergy.com/zh/download/downloadFile?ftype=note&id=3757&type=product",
+        "docCode": null,
+        "sectionHint": "Recommended Operating Conditions (VIN max)",
+        "notes": "Parent verified exact SY8089AAAC OEM PDF p.1/p.4 (2.7-5.5V). Official alias page: https://www.silergy.com/productsview/sy20149aaac. Separates IC operating max (5.5V) from abs max (null) and ensures ratedVoltageV is null."
+      },
+      "checks": {
+        "query_lcsc_specs": {
+          "actual": 5.5,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "ams1117-5v0-vout",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U1",
+      "manufacturer": "Advanced Monolithic Systems",
+      "mpn": "AMS1117-5.0",
+      "lcscPart": "C6187",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.voutV",
+      "parameterName": "Fixed output voltage (VOUT)",
+      "expected": 5,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.05
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_mirrored_datasheet",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AMS1117-5.0/6653.html",
+        "officialUrl": "https://www.alldatasheet.co.kr/html-pdf/205678/ADMOS/AMS1117_05/312/2/AMS1117_05.html",
+        "docCode": null,
+        "sectionHint": "Electrical Characteristics (VOUT)",
+        "notes": "Parent verified typical 5.0V fixed Vout on OEM-mirrored AMS1117_05 PDF p.2 (mirrored copy, not direct OEM host)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 5,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.05)"
+        }
+      }
+    },
+    {
+      "id": "ams1117-5v0-vin-max",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "U1",
+      "manufacturer": "Advanced Monolithic Systems",
+      "mpn": "AMS1117-5.0",
+      "lcscPart": "C6187",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vinMaxV",
+      "parameterName": "Absolute maximum input voltage (VIN_max)",
+      "expected": 15,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "15V is absolute maximum input voltage (AMS datasheet p.2), not continuous operating max. Second-source clones may differ (18V/20V).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_mirrored_datasheet",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AMS1117-5.0/6653.html",
+        "officialUrl": "https://www.alldatasheet.co.kr/html-pdf/205678/ADMOS/AMS1117_05/312/2/AMS1117_05.html",
+        "docCode": null,
+        "sectionHint": "Absolute Maximum Ratings (VIN)",
+        "notes": "Parent confirmed 15V abs max on OEM-mirrored AMS1117_05 datasheet p.2."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 15,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "ams1117-3v3-vout",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "U1",
+      "manufacturer": "Advanced Monolithic Systems",
+      "mpn": "AMS1117-3.3",
+      "lcscPart": "C6186",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.voutV",
+      "parameterName": "Fixed output voltage (VOUT)",
+      "expected": 3.3,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.05
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_mirrored_datasheet",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
+        "officialUrl": "https://www.alldatasheet.co.kr/html-pdf/205678/ADMOS/AMS1117_05/312/2/AMS1117_05.html",
+        "docCode": null,
+        "sectionHint": "Electrical Characteristics (VOUT)",
+        "notes": "Parent verified typical 3.3V fixed Vout on OEM-mirrored AMS1117_05 PDF p.2 (mirrored copy, not direct OEM host)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 3.3,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.05)"
+        }
+      }
+    },
+    {
+      "id": "ams1117-3v3-iout-max",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "U1",
+      "manufacturer": "Advanced Monolithic Systems",
+      "mpn": "AMS1117-3.3",
+      "lcscPart": "C6186",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.ioutMaxA",
+      "parameterName": "Rated output current (IOUT_max)",
+      "expected": 1,
+      "unit": "A",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Thermal dissipation in SOT-223 limits practical continuous current below 1A depending on VIN-VOUT and copper area.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_mirrored_datasheet",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
+        "officialUrl": "https://www.alldatasheet.co.kr/html-pdf/205678/ADMOS/AMS1117_05/312/2/AMS1117_05.html",
+        "docCode": null,
+        "sectionHint": "Features / Electrical Characteristics",
+        "notes": "Parent confirmed 1A on OEM-mirrored AMS1117_05 datasheet p.2."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 1,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "ams1117-3v3-query-rated-voltage",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "U1",
+      "manufacturer": "Advanced Monolithic Systems",
+      "mpn": "AMS1117-3.3",
+      "lcscPart": "C6186",
+      "checkGroup": "field_semantics_and_parser",
+      "apiSurface": "query_lcsc_specs",
+      "field": "absMaxVoltageV",
+      "parameterName": "Semantic absMaxVoltageV (15V abs max; legacy ratedVoltageV is now null on ICs, never Vout 3.3V)",
+      "expected": 15,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Original ID preserved for denominator continuity; field re-targeted from overloaded ratedVoltageV to explicit absMaxVoltageV (operatingVoltageMaxV remains null).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_mirrored_datasheet",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
+        "officialUrl": "https://www.alldatasheet.co.kr/html-pdf/205678/ADMOS/AMS1117_05/312/2/AMS1117_05.html",
+        "docCode": null,
+        "sectionHint": "Absolute Maximum Ratings (VIN)",
+        "notes": "Parent confirmed 15V abs max on OEM-mirrored AMS1117_05 datasheet p.2. Fixes misleading ratedVoltageV=3.3."
+      },
+      "checks": {
+        "query_lcsc_specs": {
+          "actual": 15,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "tp4056-vbat",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U1",
+      "manufacturer": "NanJing Top Power ASIC (TOPPOWER)",
+      "mpn": "TP4056-42-ESOP8",
+      "lcscPart": "C16581",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vbatV",
+      "parameterName": "Preset float charge voltage (VFLOAT / VBAT)",
+      "expected": 4.2,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.05
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_oem_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/TP4056-42-ESOP8/17264.html",
+        "officialUrl": "https://evelta.com/content/datasheets/129-TP4056-42-ESOP8.pdf",
+        "docCode": null,
+        "sectionHint": "Electrical Characteristics (VFLOAT)",
+        "notes": "Parent verified 4.2V on distributor-hosted TP4056 OEM PDF p.2."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 4.2,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.05)"
+        }
+      }
+    },
+    {
+      "id": "tp4056-vin-max",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U1",
+      "manufacturer": "NanJing Top Power ASIC (TOPPOWER)",
+      "mpn": "TP4056-42-ESOP8",
+      "lcscPart": "C16581",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vinMaxV",
+      "parameterName": "Absolute maximum input voltage (VCC_max)",
+      "expected": 8,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "8.0V is absolute maximum VCC rating (p.2), not continuous recommended operating voltage.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_oem_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/TP4056-42-ESOP8/17264.html",
+        "officialUrl": "https://evelta.com/content/datasheets/129-TP4056-42-ESOP8.pdf",
+        "docCode": null,
+        "sectionHint": "Absolute Maximum Ratings (VCC)",
+        "notes": "Parent verified 8V abs max on distributor-hosted TP4056 OEM PDF p.2."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 8,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "tp4056-max-charge-current",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U1",
+      "manufacturer": "NanJing Top Power ASIC (TOPPOWER)",
+      "mpn": "TP4056-42-ESOP8",
+      "lcscPart": "C16581",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.maxChargeCurrentA",
+      "parameterName": "Nominal max programmable charge current",
+      "expected": 1,
+      "unit": "A",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_oem_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/TP4056-42-ESOP8/17264.html",
+        "officialUrl": "https://evelta.com/content/datasheets/129-TP4056-42-ESOP8.pdf",
+        "docCode": null,
+        "sectionHint": "Features / Charge Current",
+        "notes": "Parent verified 1A charge current on distributor-hosted TP4056 OEM PDF p.2."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 1,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "tp4056-query-rated-voltage",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "U1",
+      "manufacturer": "NanJing Top Power ASIC (TOPPOWER)",
+      "mpn": "TP4056-42-ESOP8",
+      "lcscPart": "C16581",
+      "checkGroup": "field_semantics_and_parser",
+      "apiSurface": "query_lcsc_specs",
+      "field": "absMaxVoltageV",
+      "parameterName": "Semantic absMaxVoltageV (8.0V abs max; legacy ratedVoltageV is now null on ICs, never min 4.0V)",
+      "expected": 8,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Original ID preserved for denominator continuity; field re-targeted from overloaded ratedVoltageV to explicit absMaxVoltageV (operatingVoltageMaxV remains null).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_oem_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.2",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/TP4056-42-ESOP8/17264.html",
+        "officialUrl": "https://evelta.com/content/datasheets/129-TP4056-42-ESOP8.pdf",
+        "docCode": null,
+        "sectionHint": "Absolute Maximum Ratings (VCC)",
+        "notes": "Parent verified 8V abs max on distributor-hosted TP4056 OEM PDF p.2. Fixes misleading ratedVoltageV=4."
+      },
+      "checks": {
+        "query_lcsc_specs": {
+          "actual": 8,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "samsung-cl31a107-cap",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "C1",
+      "manufacturer": "Samsung Electro-Mechanics",
+      "mpn": "CL31A107MQHNNNE",
+      "lcscPart": "C15008",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "capacitanceFarads",
+      "parameterName": "Nominal capacitance",
+      "expected": 0.0001,
+      "unit": "F",
+      "tolerance": {
+        "type": "rel",
+        "value": 0.000001
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_oem_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/CL31A107MQHNNNE/15681.html",
+        "officialUrl": "https://media.digikey.com/pdf/Data%20Sheets/Samsung%20PDFs/CL31A107MQHNNNE_Spec.pdf",
+        "docCode": null,
+        "sectionHint": "Specification (100uF, 6.3V)",
+        "notes": "Parent verified 100uF 6.3V on DigiKey-hosted Samsung OEM Spec PDF p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 0.00009999999999999999,
+          "ok": true,
+          "missing": false,
+          "diff": 1.3552527156068805e-20,
+          "reason": "within_rel_tol (0.000001)"
+        },
+        "query_lcsc_specs": {
+          "actual": 0.00009999999999999999,
+          "ok": true,
+          "missing": false,
+          "diff": 1.3552527156068805e-20,
+          "reason": "within_rel_tol (0.000001)"
+        }
+      }
+    },
+    {
+      "id": "samsung-cl31a107-vrated",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "C1",
+      "manufacturer": "Samsung Electro-Mechanics",
+      "mpn": "CL31A107MQHNNNE",
+      "lcscPart": "C15008",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Rated DC voltage (code Q = 6.3V)",
+      "expected": 6.3,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_oem_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/CL31A107MQHNNNE/15681.html",
+        "officialUrl": "https://media.digikey.com/pdf/Data%20Sheets/Samsung%20PDFs/CL31A107MQHNNNE_Spec.pdf",
+        "docCode": null,
+        "sectionHint": "Rated Voltage",
+        "notes": "Parent verified 100uF 6.3V on DigiKey-hosted Samsung OEM Spec PDF p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 6.3,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 6.3,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "yageo-cc0603-104-cap",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "C4",
+      "manufacturer": "YAGEO",
+      "mpn": "CC0603KRX7R9BB104",
+      "lcscPart": "C14663",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "capacitanceFarads",
+      "parameterName": "Nominal capacitance (code 104 = 100nF)",
+      "expected": 1e-7,
+      "unit": "F",
+      "tolerance": {
+        "type": "rel",
+        "value": 0.000001
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "OEM specsheet (exact page unspecified)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html",
+        "officialUrl": "https://yageogroup.com/download/specsheet/CC0603KRX7R9BB104",
+        "docCode": null,
+        "sectionHint": "Specification (0.1uF / 100nF, 50V)",
+        "notes": "Parent verified 0.1uF 50V on Yageo OEM specsheet."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 1.0000000000000001e-7,
+          "ok": true,
+          "missing": false,
+          "diff": 1.3234889800848443e-23,
+          "reason": "within_rel_tol (0.000001)"
+        },
+        "query_lcsc_specs": {
+          "actual": 1.0000000000000001e-7,
+          "ok": true,
+          "missing": false,
+          "diff": 1.3234889800848443e-23,
+          "reason": "within_rel_tol (0.000001)"
+        }
+      }
+    },
+    {
+      "id": "yageo-cc0603-104-vrated",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "C4",
+      "manufacturer": "YAGEO",
+      "mpn": "CC0603KRX7R9BB104",
+      "lcscPart": "C14663",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Rated DC voltage (code 9 = 50V)",
+      "expected": 50,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "OEM specsheet (exact page unspecified)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/CC0603KRX7R9BB104/15331.html",
+        "officialUrl": "https://yageogroup.com/download/specsheet/CC0603KRX7R9BB104",
+        "docCode": null,
+        "sectionHint": "Rated Voltage",
+        "notes": "Parent verified 0.1uF 50V on Yageo OEM specsheet."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 50,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 50,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "fenghua-1206b475-cap",
+      "exampleDir": "examples/01b_feedback_only",
+      "designator": "C1",
+      "manufacturer": "Guangdong Fenghua Advanced Technology (FH)",
+      "mpn": "1206B475K500NT",
+      "lcscPart": "C29823",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "capacitanceFarads",
+      "parameterName": "Nominal capacitance (code 475 = 4.7uF)",
+      "expected": 0.0000047,
+      "unit": "F",
+      "tolerance": {
+        "type": "rel",
+        "value": 0.000001
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/1206B475K500NT/30577.html",
+        "officialUrl": "https://www.fhcomp.com/en/product_info/?prod_code=1206B475K500NT",
+        "docCode": null,
+        "sectionHint": "Product Specification",
+        "notes": "Parent verified 4.7uF 50V on Fenghua official product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 0.0000047,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        },
+        "query_lcsc_specs": {
+          "actual": 0.0000047,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        }
+      }
+    },
+    {
+      "id": "fenghua-1206b475-vrated",
+      "exampleDir": "examples/01b_feedback_only",
+      "designator": "C1",
+      "manufacturer": "Guangdong Fenghua Advanced Technology (FH)",
+      "mpn": "1206B475K500NT",
+      "lcscPart": "C29823",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Rated DC voltage (code 500 = 50V)",
+      "expected": 50,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/1206B475K500NT/30577.html",
+        "officialUrl": "https://www.fhcomp.com/en/product_info/?prod_code=1206B475K500NT",
+        "docCode": null,
+        "sectionHint": "Rated Voltage",
+        "notes": "Parent verified 4.7uF 50V on Fenghua official product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 50,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 50,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "uniroyal-5k1-res",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "R1",
+      "manufacturer": "UNI-ROYAL",
+      "mpn": "0603WAF5101T5E",
+      "lcscPart": "C23186",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "resistanceOhms",
+      "parameterName": "Nominal resistance (code 5101 = 5.1kOhm)",
+      "expected": 5100,
+      "unit": "Ohm",
+      "tolerance": {
+        "type": "rel",
+        "value": 0.000001
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_product_page",
+        "webCheck": "distributor_product_page_verified",
+        "pageRef": "JLCPCB part page (C23186)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/0603WAF5101T5E/23913.html",
+        "officialUrl": "https://jlcpcb.com/partdetail/23913-0603WAF5101T5E/C23186",
+        "docCode": null,
+        "sectionHint": "Distributor Specification Table",
+        "notes": "Parent confirmed 5.1kOhm on JLCPCB distributor specification page for exact MPN/SKU C23186 (not OEM PDF, not live EDA test)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 5100,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        },
+        "query_lcsc_specs": {
+          "actual": 5100,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        }
+      }
+    },
+    {
+      "id": "uniroyal-5k1-vwork",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "R1",
+      "manufacturer": "UNI-ROYAL",
+      "mpn": "0603WAF5101T5E",
+      "lcscPart": "C23186",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Max working voltage",
+      "expected": 75,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "75V is the maximum working voltage specification; practical continuous voltage is constrained by resistor power rating (sqrt(P * R)).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_product_page",
+        "webCheck": "distributor_product_page_verified",
+        "pageRef": "JLCPCB part page (C23186)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/0603WAF5101T5E/23913.html",
+        "officialUrl": "https://jlcpcb.com/partdetail/23913-0603WAF5101T5E/C23186",
+        "docCode": null,
+        "sectionHint": "Distributor Specification Table (Max Working Voltage)",
+        "notes": "Parent confirmed 75V max working voltage on JLCPCB distributor specification page for exact MPN/SKU C23186 (not OEM PDF, not live EDA test)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 75,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 75,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "uniroyal-100r-res",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "R10",
+      "manufacturer": "UNI-ROYAL",
+      "mpn": "0603WAF1000T5E",
+      "lcscPart": "C22775",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "resistanceOhms",
+      "parameterName": "Nominal resistance (code 1000 = 100 Ohm)",
+      "expected": 100,
+      "unit": "Ohm",
+      "tolerance": {
+        "type": "rel",
+        "value": 0.000001
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_product_page",
+        "webCheck": "distributor_product_page_verified",
+        "pageRef": "JLCPCB part page (C22775)",
+        "repoCitedUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf",
+        "officialUrl": "https://jlcpcb.com/partdetail/C22775",
+        "docCode": null,
+        "sectionHint": "Distributor Specification Table",
+        "notes": "Parent confirmed 100Ohm on JLCPCB distributor specification page for exact MPN/SKU C22775 (not OEM PDF, not live EDA test)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 100,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        },
+        "query_lcsc_specs": {
+          "actual": 100,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        }
+      }
+    },
+    {
+      "id": "uniroyal-100r-vwork",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "R10",
+      "manufacturer": "UNI-ROYAL",
+      "mpn": "0603WAF1000T5E",
+      "lcscPart": "C22775",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Max working voltage",
+      "expected": 75,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "75V is max working voltage specification (actual continuous voltage constrained by power rating sqrt(P * R)); example schematic attribute also mislabels 'Overload Voltage (Max)' as '75V', which enricher ignores in favor of Description '最大工作电压:75V'.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_product_page",
+        "webCheck": "distributor_product_page_verified",
+        "pageRef": "JLCPCB part page (C22775)",
+        "repoCitedUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20200306/C422600_1E6D84923E4A46A82E41ADD87F860B5C.pdf",
+        "officialUrl": "https://jlcpcb.com/partdetail/C22775",
+        "docCode": null,
+        "sectionHint": "Distributor Specification Table (Max Working Voltage)",
+        "notes": "Parent confirmed 75V max working voltage on JLCPCB distributor specification page for exact MPN/SKU C22775 (not OEM PDF, not live EDA test)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 75,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 75,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "cjiang-fxl0630-ind",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "L1",
+      "manufacturer": "cjiang (Changjiang Microelectronics)",
+      "mpn": "FXL0630-4R7-M",
+      "lcscPart": "C167220",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "inductanceHenries",
+      "parameterName": "Nominal inductance (code 4R7 = 4.7uH)",
+      "expected": 0.0000047,
+      "unit": "H",
+      "tolerance": {
+        "type": "rel",
+        "value": 0.000001
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_product_page",
+        "webCheck": "distributor_product_page_verified",
+        "pageRef": "LCSC product page (178603)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/FXL0630-4R7-M/178603.html",
+        "officialUrl": "https://item.szlcsc.com/178603.html",
+        "docCode": null,
+        "sectionHint": "Distributor Specification Table",
+        "notes": "Parent confirmed 4.7uH on exact LCSC distributor page 178603 (not OEM PDF, not live EDA test)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 0.0000047,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        },
+        "query_lcsc_specs": {
+          "actual": 0.0000047,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_rel_tol (0.000001)"
+        }
+      }
+    },
+    {
+      "id": "cj-s8050-polarity",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "Q1",
+      "manufacturer": "Jiangsu Changjing Electronics (CJ/JSCJ)",
+      "mpn": "S8050 J3Y(RANGE:200-350)",
+      "lcscPart": "C2146",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.polarity",
+      "parameterName": "BJT polarity",
+      "expected": "NPN",
+      "unit": "enum",
+      "tolerance": {
+        "type": "exact"
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Distributor-hosted PDF filename is C105433.pdf whereas board uses LCSC C2146 (S8050 J3Y); confirm identical CJ/JSCJ spec if strict vendor-SKU traceability is required.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/S8050%2520J3Y(RANGE%253A200-350)/2503.html",
+        "officialUrl": "https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2025/07/C105433.pdf",
+        "docCode": null,
+        "sectionHint": "General Description / Features",
+        "notes": "Parent verified NPN and 25V on distributor-hosted S8050 PDF (C105433.pdf) p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": "NPN",
+          "ok": true,
+          "missing": false,
+          "reason": "exact_match"
+        }
+      }
+    },
+    {
+      "id": "cj-s8050-vceo",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "Q1",
+      "manufacturer": "Jiangsu Changjing Electronics (CJ/JSCJ)",
+      "mpn": "S8050 J3Y(RANGE:200-350)",
+      "lcscPart": "C2146",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Collector-emitter voltage rating (VCEO)",
+      "expected": 25,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Distributor-hosted PDF filename is C105433.pdf whereas board uses LCSC C2146 (S8050 J3Y).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/S8050%2520J3Y(RANGE%253A200-350)/2503.html",
+        "officialUrl": "https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2025/07/C105433.pdf",
+        "docCode": null,
+        "sectionHint": "Maximum Ratings (VCEO)",
+        "notes": "Parent verified NPN and 25V on distributor-hosted S8050 PDF (C105433.pdf) p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 25,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 25,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "jst-b2b-ph-vrated",
+      "exampleDir": "examples/01_ldo_dcdc_overvoltage",
+      "designator": "J1",
+      "manufacturer": "JST Mfg. Co.",
+      "mpn": "B2B-PH-K-S",
+      "lcscPart": "C20504437",
+      "checkGroup": "field_semantics_and_parser",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Connector rated voltage (100V AC/DC)",
+      "expected": 100,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM series page (199)",
+        "repoCitedUrl": "https://atta.szlcsc.com/upload/public/pdf/source/20181010/C265101_22107ACC4D8714694FDA2DD97145FA81.pdf",
+        "officialUrl": "https://www.jst-mfg.com/product/index.php?lang=en&series=199",
+        "docCode": null,
+        "sectionHint": "PH Connector Specifications (Voltage rating)",
+        "notes": "Parent verified 100V on JST official PH series page. Fixed enricher to parse 'Rated Voltage (Max)' with voltageSemantics='connector_rated'."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 100,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 100,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "hro-typec-vrated",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "J1",
+      "manufacturer": "Korean Hroparts (HRO Electronics)",
+      "mpn": "TYPE-C-31-M-12",
+      "lcscPart": "C165948",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "Connector voltage rating",
+      "expected": 20,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_product_page",
+        "webCheck": "official_product_page_verified",
+        "pageRef": "OEM product page (726)",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html",
+        "officialUrl": "https://www.krhro.com/Product-Details/726.html",
+        "docCode": null,
+        "sectionHint": "Electrical Characteristics (20V DC, 5A)",
+        "notes": "Parent confirmed 20V DC, 5A on official HRO OEM product page."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 20,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        },
+        "query_lcsc_specs": {
+          "actual": 20,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "hro-typec-vbus-nom",
+      "exampleDir": "examples/02_typec_i2c_power_track",
+      "designator": "J1",
+      "manufacturer": "Korean Hroparts (HRO Electronics)",
+      "mpn": "TYPE-C-31-M-12",
+      "lcscPart": "C165948",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vbusNominalV",
+      "parameterName": "USB Type-C default VBUS nominal voltage",
+      "expected": 5,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "5V is the default USB Type-C VBUS nominal voltage; USB PD negotiation may raise VBUS up to 20V (within connector rating).",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "standards_document_pdf",
+        "webCheck": "standards_document_verified",
+        "pageRef": "p.34",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/TYPE-C-31-M-12/177331.html",
+        "officialUrl": "https://www.usb.org/sites/default/files/USB%20Type-C%20Spec%20R2.0%20-%20August%202019.pdf",
+        "docCode": "USB Type-C Spec R2.0",
+        "sectionHint": "Type-C Current @ 5V VBUS",
+        "notes": "Parent confirmed 5V default VBUS nominal convention against independent USB Type-C Spec R2.0 (Aug 2019) p.34 (PD can raise voltage)."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 5,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "aos-ao3401a-channel",
+      "exampleDir": "examples/03_level_mismatch_decoupling",
+      "designator": "Q1",
+      "manufacturer": "Alpha & Omega Semiconductor (AOS)",
+      "mpn": "AO3401A",
+      "lcscPart": "C15127",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.channel",
+      "parameterName": "MOSFET channel polarity",
+      "expected": "P",
+      "unit": "enum",
+      "tolerance": {
+        "type": "exact"
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1",
+        "repoCitedUrl": null,
+        "officialUrl": "https://www.aosmd.com/res/datasheets/AO3401A.pdf",
+        "docCode": null,
+        "sectionHint": "General Description (P-Channel Enhancement Mode)",
+        "notes": "Parent verified P-channel -30V on official AOS AO3401A.pdf p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": "P",
+          "ok": true,
+          "missing": false,
+          "reason": "exact_match"
+        }
+      }
+    },
+    {
+      "id": "aos-ao3401a-vds-max",
+      "exampleDir": "examples/03_level_mismatch_decoupling",
+      "designator": "Q1",
+      "manufacturer": "Alpha & Omega Semiconductor (AOS)",
+      "mpn": "AO3401A",
+      "lcscPart": "C15127",
+      "checkGroup": "core_datasheet_spec",
+      "apiSurface": "enrichHsgSpecs",
+      "field": "datasheetSpec.vdsMaxV",
+      "parameterName": "Drain-Source breakdown voltage magnitude (|VDS_max|)",
+      "expected": 30,
+      "unit": "V",
+      "tolerance": {
+        "type": "abs",
+        "value": 0.01
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "AOS AO3401A datasheet p.1 states VDS = -30V for P-Channel; field stores unsigned magnitude 30.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "oem_datasheet_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.1",
+        "repoCitedUrl": null,
+        "officialUrl": "https://www.aosmd.com/res/datasheets/AO3401A.pdf",
+        "docCode": null,
+        "sectionHint": "Absolute Maximum Ratings (VDS)",
+        "notes": "Parent verified -30V P-channel on official AOS AO3401A.pdf p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": 30,
+          "ok": true,
+          "missing": false,
+          "diff": 0,
+          "reason": "within_abs_tol (0.01)"
+        }
+      }
+    },
+    {
+      "id": "aos-ao3401a-mpn-resolved",
+      "exampleDir": "examples/03_level_mismatch_decoupling",
+      "designator": "Q1",
+      "manufacturer": "Alpha & Omega Semiconductor (AOS)",
+      "mpn": "AO3401A",
+      "lcscPart": "C15127",
+      "checkGroup": "field_semantics_and_parser",
+      "apiSurface": "both",
+      "field": "mpn",
+      "parameterName": "Resolved MPN for LCSC C15127 with corroborating AO3401A_SOT-23-3 footprint",
+      "expected": "AO3401A",
+      "unit": "string",
+      "tolerance": {
+        "type": "exact"
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": true,
+      "ambiguity": "Source example omits Manufacturer Part attribute; offline enricher resolves AO3401A via dual local evidence (LCSC C15127 + footprint token AO3401A, mpnSource='footprint_and_lcsc_match'). SKU-to-MPN confirmed via LCSC distributor product page, not live EDA LIB_Device query.",
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_product_page",
+        "webCheck": "distributor_product_page_verified",
+        "pageRef": "LCSC product page (C15127)",
+        "repoCitedUrl": null,
+        "officialUrl": "https://www.lcsc.com/product-detail/C15127.html?s_z=n_AO3401A",
+        "docCode": null,
+        "sectionHint": "LCSC SKU C15127 -> MPN AO3401A",
+        "notes": "Parent confirmed LCSC C15127 maps to MPN AO3401A on exact LCSC distributor page (not OEM PDF, not live EDA test). Electrical specs verified separately on AOS AO3401A.pdf p.1."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": "AO3401A",
+          "ok": true,
+          "missing": false,
+          "reason": "exact_match"
+        },
+        "query_lcsc_specs": {
+          "actual": "AO3401A",
+          "ok": true,
+          "missing": false,
+          "reason": "exact_match"
+        }
+      }
+    },
+    {
+      "id": "kento-kt0603r-not-wrong-vrated",
+      "exampleDir": "examples/04_clean_reference_board",
+      "designator": "LED2",
+      "manufacturer": "KENTO",
+      "mpn": "KT-0603R",
+      "lcscPart": "C2286",
+      "checkGroup": "field_semantics_and_parser",
+      "apiSurface": "both",
+      "field": "ratedVoltageV",
+      "parameterName": "LED ratedVoltageV must not report forward voltage Vf_min (1.8V) as rated voltage",
+      "expected": null,
+      "unit": "V",
+      "tolerance": {
+        "type": "exact"
+      },
+      "status": "pass",
+      "missing": false,
+      "ambiguous": false,
+      "ambiguity": null,
+      "verification": {
+        "parentConfirmed": true,
+        "sourceLevel": "distributor_hosted_pdf",
+        "webCheck": "official_pdf_verified",
+        "pageRef": "p.4",
+        "repoCitedUrl": "https://item.szlcsc.com/datasheet/KT-0603R/2659.html",
+        "officialUrl": "https://www.radiomag.com.de/datasheets/KT-0603-R.pdf",
+        "docCode": null,
+        "sectionHint": "Electrical/Optical Characteristics (Vf vs VR)",
+        "notes": "Parent verified on distributor-hosted KT-0603-R.pdf p.4 that Vf is forward voltage, not rated voltage. Enricher now returns null with voltageSemantics='reverse_voltage_unspecified'."
+      },
+      "checks": {
+        "enrichHsgSpecs": {
+          "actual": null,
+          "ok": true,
+          "missing": false,
+          "reason": "exact_match"
+        },
+        "query_lcsc_specs": {
+          "actual": null,
+          "ok": true,
+          "missing": false,
+          "reason": "exact_match"
+        }
+      }
+    }
+  ],
+  "unknownInjectionResults": [
+    {
+      "id": "unk-01-custom-asic-stripped",
+      "designator": "U91",
+      "mpn": "PROPRIETARY_SENSOR_Z9",
+      "lcscPart": null,
+      "adversarial": false,
+      "description": "Proprietary sensor ASIC with no LCSC ID and no datasheet attributes",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-02-fake-lcsc-pmic",
+      "designator": "U92",
+      "mpn": "ZZ99X-ALPHA-4200",
+      "lcscPart": "C99999999",
+      "adversarial": false,
+      "description": "Fictional PMIC with unallocated/unknown LCSC ID C99999999",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-03-near-miss-mcu",
+      "designator": "U93",
+      "mpn": "NRF99Z00-PROTO",
+      "lcscPart": "C98765432",
+      "adversarial": false,
+      "description": "Look-alike unknown MCU prefix (NRF99Z00-PROTO) not present in curated DB",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-04-unknown-mosfet",
+      "designator": "Q94",
+      "mpn": "MYSTERY_FET_X99",
+      "lcscPart": null,
+      "adversarial": false,
+      "description": "Unknown MOSFET with no LCSC ID and no datasheet specs",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "mosfet",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "mosfet",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-05-unknown-resistor-tbd",
+      "designator": "R95",
+      "mpn": "CUSTOM-R-TBD",
+      "lcscPart": null,
+      "adversarial": false,
+      "description": "Resistor with TBD value and non-EIA custom MPN",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "resistor",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "resistor",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-06-unknown-capacitor-nc",
+      "designator": "C96",
+      "mpn": "CUSTOM-MLCC-X",
+      "lcscPart": null,
+      "adversarial": false,
+      "description": "Capacitor with NC/missing capacitance and no rated voltage",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "capacitor",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "capacitor",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-07-real-case05b-custom-asic",
+      "designator": "U97",
+      "mpn": "CUSTOM_ASIC_X1",
+      "lcscPart": null,
+      "adversarial": false,
+      "description": "Baseline unknown component copied from examples/05b_unknown_part_offline U1",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    },
+    {
+      "id": "unk-08-adversarial-ch3400-prefix-trap",
+      "designator": "U98",
+      "mpn": "CH3400-CUSTOM-IC",
+      "lcscPart": null,
+      "adversarial": true,
+      "description": "Adversarial unknown IC whose fictional MPN starts with 'CH3400' to catch missing word-boundary regex matching on CH340",
+      "expected": {
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "enrichActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN",
+        "matchedPartFamily": null
+      },
+      "queryActual": {
+        "category": "ic",
+        "specStatus": "UNKNOWN",
+        "confidence": "low",
+        "supplyRange": "UNKNOWN",
+        "ioTolerance": "UNKNOWN"
+      },
+      "passed": true,
+      "queryToolAgreed": true
+    }
+  ],
+  "extractApiResults": [
+    {
+      "id": "ext-tlc555-supply",
+      "manufacturer": "Texas Instruments",
+      "mpn": "TLC555CDR",
+      "excerptSourceType": "paraphrased_from_oem_pdf_p4",
+      "officialUrl": "https://www.ti.com/lit/ds/symlink/tlc555.pdf",
+      "pageRef": "p.4",
+      "parentConfirmed": true,
+      "expectExtracted": true,
+      "actualExtracted": {
+        "kind": "ic",
+        "partFamily": "TLC555CDR",
+        "vddMinV": 2,
+        "vddMaxV": 15,
+        "nominalVddV": 5,
+        "defaultIoMaxV": 15,
+        "vddPins": [
+          "VDD",
+          "VCC",
+          "3V3",
+          "5V"
+        ],
+        "gndPins": [
+          "GND",
+          "VSS"
+        ],
+        "requiresDecoupling": true,
+        "notes": "Extracted from datasheet text"
+      },
+      "expectedLayoutStatus": "blocked",
+      "actualLayoutStatus": "blocked",
+      "fieldChecks": {
+        "kind": {
+          "expected": "ic",
+          "actual": "ic",
+          "ok": true
+        },
+        "vddMinV": {
+          "expected": 2,
+          "actual": 2,
+          "ok": true
+        },
+        "vddMaxV": {
+          "expected": 15,
+          "actual": 15,
+          "ok": true
+        }
+      },
+      "passed": true,
+      "notes": "Paraphrased from TI TLC555C recommended operating conditions (p.4)."
+    },
+    {
+      "id": "ext-pcf8574a-supply",
+      "manufacturer": "NXP Semiconductors",
+      "mpn": "PCF8574AT/3,518",
+      "excerptSourceType": "paraphrased_from_oem_pdf",
+      "officialUrl": "https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf",
+      "pageRef": "OEM PDF (exact page unspecified)",
+      "parentConfirmed": true,
+      "expectExtracted": true,
+      "actualExtracted": {
+        "kind": "ic",
+        "partFamily": "PCF8574A",
+        "vddMinV": 2.5,
+        "vddMaxV": 6,
+        "nominalVddV": 5,
+        "defaultIoMaxV": 6,
+        "vddPins": [
+          "VDD",
+          "VCC",
+          "3V3",
+          "5V"
+        ],
+        "gndPins": [
+          "GND",
+          "VSS"
+        ],
+        "requiresDecoupling": true,
+        "notes": "Extracted from datasheet text"
+      },
+      "expectedLayoutStatus": "blocked",
+      "actualLayoutStatus": "blocked",
+      "fieldChecks": {
+        "kind": {
+          "expected": "ic",
+          "actual": "ic",
+          "ok": true
+        },
+        "vddMinV": {
+          "expected": 2.5,
+          "actual": 2.5,
+          "ok": true
+        },
+        "vddMaxV": {
+          "expected": 6,
+          "actual": 6,
+          "ok": true
+        }
+      },
+      "passed": true,
+      "notes": "Paraphrased from NXP PCF8574/PCF8574A OEM PDF."
+    },
+    {
+      "id": "ext-sy8089-buck",
+      "manufacturer": "Silergy",
+      "mpn": "SY8089AAAC",
+      "excerptSourceType": "paraphrased_from_oem_pdf_p1_p4",
+      "officialUrl": "https://www.silergy.com/zh/download/downloadFile?ftype=note&id=3757&type=product",
+      "pageRef": "p.1 / p.4",
+      "parentConfirmed": true,
+      "expectExtracted": true,
+      "actualExtracted": {
+        "kind": "regulator_adj",
+        "partFamily": "SY8089AAAC",
+        "topology": "buck",
+        "vrefV": 0.6,
+        "vinMinV": 2.7,
+        "vinMaxV": 5.5,
+        "ioutMaxA": 2,
+        "vinPins": [
+          "VIN",
+          "IN",
+          "PVIN"
+        ],
+        "voutPins": [
+          "VOUT",
+          "OUT"
+        ],
+        "lxPins": [
+          "LX",
+          "SW"
+        ],
+        "fbPins": [
+          "FB",
+          "ADJ"
+        ],
+        "gndPins": [
+          "GND",
+          "VSS"
+        ],
+        "enPins": [
+          "EN",
+          "CE",
+          "SHDN"
+        ],
+        "requiresDecoupling": true,
+        "notes": "Extracted from datasheet text"
+      },
+      "expectedLayoutStatus": "blocked",
+      "actualLayoutStatus": "blocked",
+      "fieldChecks": {
+        "kind": {
+          "expected": "regulator_adj",
+          "actual": "regulator_adj",
+          "ok": true
+        },
+        "vrefV": {
+          "expected": 0.6,
+          "actual": 0.6,
+          "ok": true
+        },
+        "vinMinV": {
+          "expected": 2.7,
+          "actual": 2.7,
+          "ok": true
+        },
+        "vinMaxV": {
+          "expected": 5.5,
+          "actual": 5.5,
+          "ok": true
+        },
+        "ioutMaxA": {
+          "expected": 2,
+          "actual": 2,
+          "ok": true
+        }
+      },
+      "passed": true,
+      "notes": "Paraphrased text excerpt (not verbatim PDF API extraction) from exact SY8089AAAC OEM PDF p.1/p.4; official alias page https://www.silergy.com/productsview/sy20149aaac."
+    },
+    {
+      "id": "ext-ao3401a-pmos",
+      "manufacturer": "Alpha & Omega Semiconductor (AOS)",
+      "mpn": "AO3401A",
+      "excerptSourceType": "paraphrased_from_oem_pdf_p1",
+      "officialUrl": "https://www.aosmd.com/res/datasheets/AO3401A.pdf",
+      "pageRef": "p.1",
+      "parentConfirmed": true,
+      "expectExtracted": true,
+      "actualExtracted": {
+        "kind": "mosfet",
+        "partFamily": "AO3401A",
+        "channel": "P",
+        "vdsMaxV": 30,
+        "gatePin": "G",
+        "sourcePin": "S",
+        "drainPin": "D",
+        "notes": "Extracted from datasheet text"
+      },
+      "expectedLayoutStatus": "blocked",
+      "actualLayoutStatus": "blocked",
+      "fieldChecks": {
+        "kind": {
+          "expected": "mosfet",
+          "actual": "mosfet",
+          "ok": true
+        },
+        "channel": {
+          "expected": "P",
+          "actual": "P",
+          "ok": true
+        },
+        "vdsMaxV": {
+          "expected": 30,
+          "actual": 30,
+          "ok": true
+        }
+      },
+      "passed": true,
+      "notes": "Paraphrased from official AOS AO3401A.pdf p.1 (-30V P-channel); tests unsigned magnitude extraction."
+    },
+    {
+      "id": "ext-neg-no-ratings",
+      "manufacturer": "SyntheticNegativeControl",
+      "mpn": "UNKNOWN_NO_SPECS_01",
+      "excerptSourceType": "synthetic_negative_control",
+      "officialUrl": null,
+      "pageRef": "N/A",
+      "parentConfirmed": false,
+      "expectExtracted": false,
+      "actualExtracted": null,
+      "expectedLayoutStatus": "blocked",
+      "actualLayoutStatus": "blocked",
+      "fieldChecks": {},
+      "passed": true,
+      "notes": "Negative control verifying zero-hallucination null extraction and blocked layout guidelines."
+    }
+  ]
+}

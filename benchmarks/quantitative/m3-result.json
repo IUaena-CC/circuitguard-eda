@@ -1,0 +1,979 @@
+{
+  "schemaVersion": "1.0.0",
+  "benchmarkId": "M3-independent-blind-audit-8cases",
+  "timestamp": "2026-12-20T13:49:57.915Z",
+  "nodeVersion": "v24.15.0",
+  "independenceDeclaration": {
+    "derivedFromAuditorOutput": false,
+    "evidenceSources": [
+      "examples/*/README.md",
+      "examples/*/sch/Schematic1/p1.esch2",
+      "examples/*/pcb/*.epcb2",
+      "examples/*/circuitguard.config.json",
+      "examples/04_clean_reference_board/reference/expected_netlist.json",
+      "Physical formulas: Vout = Vref*(1+R_top/R_bot), capacitor derating margin, IPC-2221 outer 1oz dT=10C, P-MOS body diode polarity, Euclidean pad distance"
+    ]
+  },
+  "severityPolicy": {
+    "highRiskSeverities": [
+      "critical"
+    ],
+    "unknownRuleCodes": [
+      "PART_SPEC_UNKNOWN"
+    ],
+    "note": "High-risk TP/FN/FP, precision, recall, and F1 include ONLY severity='critical' findings. PART_SPEC_UNKNOWN is tracked exclusively in the separate UNKNOWN guardrail section. Warnings and non-UNKNOWN info findings are reported separately and never silently counted as high-risk TPs or hidden from Case-04 clean false alarms."
+  },
+  "deduplicationPolicy": {
+    "rawPresetDefectCount": 12,
+    "deduplicatedPresetDefectCount": 10,
+    "duplicateDefectsExcluded": 2,
+    "strictUniqueScenarioCount": 9,
+    "explanation": "Case-01B (01b_feedback_only) and Case-01C (01c_symbol_mismatch) clone the exact same U2/R1/R2/U3/VDD_MCU feedback-divider circuit and PCB layout from Case-01, so DEF-01B-FB-OV and DEF-01C-FB-OV are marked isDuplicate=true (duplicateOf='DEF-01-FB-OV') and excluded from deduplicated counts. Case-01C C1 (CL21A106KPFNNNE / C17024, 10uF 10V 0805, 10V/12V=0.833x) is a distinct planted capacitor part/package/voltage-rating defect compared to Case-01 C1 (CL31A107MQHNNNE / C15008, 100uF 6.3V 1206, 6.3V/12V=0.525x), yielding 10 deduplicated preset critical defect instances (7 schematic, 3 PCB). Because both C1 defects share the same VIN_12V/C1/CAP_DERATING_VIOLATION root scenario family, strictUniqueScenarioCount=9 is also reported transparently alongside deduplicated=10 and raw=12."
+  },
+  "sampleSummary": {
+    "totalCases": 8,
+    "defectCases": 6,
+    "duplicateOnlyCases": 1,
+    "partialDuplicateCases": 1,
+    "cleanReferenceCases": 1,
+    "unknownGuardrailCases": 1,
+    "rawPresetDefects": 12,
+    "deduplicatedPresetDefects": 10,
+    "duplicateDefectsExcluded": 2,
+    "strictUniqueScenarios": 9,
+    "schematicDefects": 7,
+    "pcbDefects": 3,
+    "unknownSpecimens": 1,
+    "definedAuditRuleCodes": 18,
+    "definedFaultAndCraftRuleCodes": 17,
+    "coveredFaultRuleCodes": 8,
+    "coveredFaultRuleCodeList": [
+      "CAP_DERATING_VIOLATION",
+      "I2C_MISSING_PULLUP",
+      "IO_LEVEL_EXCEED_MAX",
+      "MOS_BODY_DIODE_REVERSE",
+      "PCB_DECOUPLING_TOO_FAR",
+      "PCB_TRACE_CURRENT_UNDERSIZE",
+      "PWR_FB_OVER_VOLTAGE",
+      "TYPEC_MISSING_CC_PD"
+    ],
+    "coveredRuleCodesIncludingUnknown": 9,
+    "uncoveredFaultRuleCodes": [
+      "PWR_FB_UNDER_VOLTAGE",
+      "PWR_VIN_EXCEED_MAX",
+      "PWR_VIN_UNDER_MIN",
+      "PWR_EN_FLOATING",
+      "PWR_CHARGER_PROG_INVALID",
+      "MCU_RESET_MISSING_PULLUP",
+      "LED_CIRCUIT_INVALID",
+      "PCB_CRAFT_GEOMETRY",
+      "PCB_CRAFT_DFM"
+    ]
+  },
+  "adequacyChecks": {
+    "minDeduplicatedDefectsRequired": 10,
+    "minDeduplicatedDefectsMet": true,
+    "hasSchematicAndPcb": true,
+    "hasCleanReferenceCase": true,
+    "hasUnknownGuardrailCase": true,
+    "noEmptyDefectCases": true,
+    "truthIndependentDeclarationPresent": true,
+    "passed": true
+  },
+  "metrics": {
+    "highRiskDeduplicated": {
+      "tp": 10,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "duplicateTracking": {
+        "excludedMatched": 2,
+        "excludedMissed": 0
+      }
+    },
+    "highRiskRawAllRuns": {
+      "tp": 12,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "highRiskStrictScenarios": {
+      "tp": 9,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "byDomain": {
+      "schematic": {
+        "tp": 7,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "pcb": {
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "case04CleanFalseAlarms": {
+      "caseId": "Case-04",
+      "expectedClean": true,
+      "critical": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "findings": []
+    },
+    "unknown": {
+      "ruleCode": "PART_SPEC_UNKNOWN",
+      "expectedCount": 1,
+      "tp": 1,
+      "fn": 0,
+      "fp": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "unexpectedCriticalOnUnknownCases": [],
+      "details": [
+        {
+          "caseId": "Case-05B",
+          "expectedCount": 1,
+          "tp": 1,
+          "fn": 0,
+          "fp": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "matched": [
+            {
+              "id": "UNK-05B-U1",
+              "actual": {
+                "id": "CG-001",
+                "code": "PART_SPEC_UNKNOWN",
+                "severity": "info",
+                "category": "component_spec",
+                "components": [
+                  "U1"
+                ],
+                "nets": [],
+                "title": "未收录器件参数降级标注 (U1: CUSTOM_ASIC_X1)"
+              }
+            }
+          ],
+          "missed": [],
+          "falsePositives": [],
+          "unexpectedCritical": []
+        }
+      ]
+    },
+    "nonCriticalFindings": {
+      "count": 0,
+      "findings": []
+    }
+  },
+  "perCase": [
+    {
+      "caseId": "Case-01",
+      "folder": "examples/01_ldo_dcdc_overvoltage",
+      "projectName": "Case01-Overvoltage-Derating",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "auditDurationMs": 9.0595,
+      "rawPresetCount": 2,
+      "dedupedPresetCount": 2,
+      "duplicatePresetCount": 0,
+      "highRiskRaw": {
+        "tp": 2,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "highRiskDeduplicated": {
+        "tp": 2,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "matchedDefects": [
+        {
+          "id": "DEF-01-FB-OV",
+          "expectedCode": "PWR_FB_OVER_VOLTAGE",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case01-family:VDD_MCU:PWR_FB_OVER_VOLTAGE",
+          "actual": {
+            "id": "CG-001",
+            "code": "PWR_FB_OVER_VOLTAGE",
+            "severity": "critical",
+            "category": "power_tree",
+            "components": [
+              "U2",
+              "R1",
+              "R2",
+              "U3"
+            ],
+            "nets": [
+              "VDD_MCU"
+            ],
+            "title": "电源反馈分压过压烧片风险 (U2 -> U3)"
+          }
+        },
+        {
+          "id": "DEF-01-C1-DERAT",
+          "expectedCode": "CAP_DERATING_VIOLATION",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case01-family:VIN_12V:C1:CAP_DERATING_VIOLATION",
+          "actual": {
+            "id": "CG-002",
+            "code": "CAP_DERATING_VIOLATION",
+            "severity": "critical",
+            "category": "derating_polarity",
+            "components": [
+              "C1"
+            ],
+            "nets": [
+              "VIN_12V"
+            ],
+            "title": "电容耐压严重不足/倒挂击穿风险 (C1)"
+          }
+        }
+      ],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 0,
+        "excludedMissed": 0,
+        "excludedIds": []
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": true,
+        "hasUniquePresetDefects": true,
+        "isCleanReference": false,
+        "isUnknownGuardrail": false,
+        "note": "2 distinct schematic critical defects on an 11-component, 6-net board. PCB tracks are all 10mil with no load current constraint specified; C4 (100nF) sits 2.89mm from U3.4."
+      },
+      "nonAuditNotes": [
+        "Bulk capacitor C3 (10uF) is 12.04mm from U3.4, while local bypass C4 (100nF) is 2.89mm from U3.4, so decoupling proximity is satisfied by C4.",
+        "No netCurrentsA or minPowerTrackWidthMil config is defined for Case-01, so 10mil tracks are not preset ampacity faults."
+      ]
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "examples/01b_feedback_only",
+      "projectName": "Case01B-Feedback",
+      "role": "regression_variant",
+      "derivedFrom": "Case-01",
+      "expectedClean": false,
+      "auditDurationMs": 1.879,
+      "rawPresetCount": 1,
+      "dedupedPresetCount": 0,
+      "duplicatePresetCount": 1,
+      "highRiskRaw": {
+        "tp": 1,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "highRiskDeduplicated": {
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "matchedDefects": [
+        {
+          "id": "DEF-01B-FB-OV",
+          "expectedCode": "PWR_FB_OVER_VOLTAGE",
+          "domain": "schematic",
+          "isDuplicate": true,
+          "duplicateOf": "DEF-01-FB-OV",
+          "strictScenarioKey": "case01-family:VDD_MCU:PWR_FB_OVER_VOLTAGE",
+          "actual": {
+            "id": "CG-001",
+            "code": "PWR_FB_OVER_VOLTAGE",
+            "severity": "critical",
+            "category": "power_tree",
+            "components": [
+              "U2",
+              "R1",
+              "R2",
+              "U3"
+            ],
+            "nets": [
+              "VDD_MCU"
+            ],
+            "title": "电源反馈分压过压烧片风险 (U2 -> U3)"
+          }
+        }
+      ],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 1,
+        "excludedMissed": 0,
+        "excludedIds": [
+          "DEF-01B-FB-OV"
+        ]
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": true,
+        "hasUniquePresetDefects": false,
+        "isCleanReference": false,
+        "isUnknownGuardrail": false,
+        "note": "Duplicate-only regression board derived from Case-01 (C1 swapped to 50V C29823); contributes 0 new unique defect instances to deduplicated metrics, while any unmatched critical finding here still counts as FP."
+      },
+      "nonAuditNotes": [
+        "Designed as a feedback-only auto-fix regression board where C1 is already 50V and traces/vias must remain untouched."
+      ]
+    },
+    {
+      "caseId": "Case-01C",
+      "folder": "examples/01c_symbol_mismatch",
+      "projectName": "Case01C-Symbol",
+      "role": "regression_variant",
+      "derivedFrom": "Case-01",
+      "expectedClean": false,
+      "auditDurationMs": 1.3868,
+      "rawPresetCount": 2,
+      "dedupedPresetCount": 1,
+      "duplicatePresetCount": 1,
+      "highRiskRaw": {
+        "tp": 2,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "highRiskDeduplicated": {
+        "tp": 1,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "matchedDefects": [
+        {
+          "id": "DEF-01C-FB-OV",
+          "expectedCode": "PWR_FB_OVER_VOLTAGE",
+          "domain": "schematic",
+          "isDuplicate": true,
+          "duplicateOf": "DEF-01-FB-OV",
+          "strictScenarioKey": "case01-family:VDD_MCU:PWR_FB_OVER_VOLTAGE",
+          "actual": {
+            "id": "CG-001",
+            "code": "PWR_FB_OVER_VOLTAGE",
+            "severity": "critical",
+            "category": "power_tree",
+            "components": [
+              "U2",
+              "R1",
+              "R2",
+              "U3"
+            ],
+            "nets": [
+              "VDD_MCU"
+            ],
+            "title": "电源反馈分压过压烧片风险 (U2 -> U3)"
+          }
+        },
+        {
+          "id": "DEF-01C-C1-DERAT",
+          "expectedCode": "CAP_DERATING_VIOLATION",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case01-family:VIN_12V:C1:CAP_DERATING_VIOLATION",
+          "actual": {
+            "id": "CG-002",
+            "code": "CAP_DERATING_VIOLATION",
+            "severity": "critical",
+            "category": "derating_polarity",
+            "components": [
+              "C1"
+            ],
+            "nets": [
+              "VIN_12V"
+            ],
+            "title": "电容耐压严重不足/倒挂击穿风险 (C1)"
+          }
+        }
+      ],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 1,
+        "excludedMissed": 0,
+        "excludedIds": [
+          "DEF-01C-FB-OV"
+        ]
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": true,
+        "hasUniquePresetDefects": true,
+        "isCleanReference": false,
+        "isUnknownGuardrail": false,
+        "note": "Partial duplicate of Case-01: PWR_FB_OVER_VOLTAGE is excluded as an exact duplicate, while C1 (C17024, 10uF/10V/0805) is counted as a distinct component/rating defect instance (10th deduplicated instance) but merged into Case-01 C1 under strictUniqueScenarioCount=9."
+      },
+      "nonAuditNotes": [
+        "The symbol-outline incompatibility between C17024 and replacement candidate C15850 in EDA 4.1.123 is a fix/editor-rejection workflow property, not a static electrical audit rule."
+      ]
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "examples/02_typec_i2c_power_track",
+      "projectName": "Case02-TypeC-I2C-ThinTrack",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "auditDurationMs": 4.8422,
+      "rawPresetCount": 3,
+      "dedupedPresetCount": 3,
+      "duplicatePresetCount": 0,
+      "highRiskRaw": {
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "highRiskDeduplicated": {
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "matchedDefects": [
+        {
+          "id": "DEF-02-CC-PD",
+          "expectedCode": "TYPEC_MISSING_CC_PD",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case02:J1:TYPEC_MISSING_CC_PD",
+          "actual": {
+            "id": "CG-001",
+            "code": "TYPEC_MISSING_CC_PD",
+            "severity": "critical",
+            "category": "interface_bus",
+            "components": [
+              "J1"
+            ],
+            "nets": [],
+            "title": "Type-C 接口缺少独立 5.1kΩ CC 下拉电阻 (J1)"
+          }
+        },
+        {
+          "id": "DEF-02-I2C-PU",
+          "expectedCode": "I2C_MISSING_PULLUP",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case02:I2C_SDA+I2C_SCL:I2C_MISSING_PULLUP",
+          "actual": {
+            "id": "CG-002",
+            "code": "I2C_MISSING_PULLUP",
+            "severity": "critical",
+            "category": "interface_bus",
+            "components": [
+              "U2",
+              "U3"
+            ],
+            "nets": [
+              "I2C_SCL",
+              "I2C_SDA"
+            ],
+            "title": "I2C 开漏总线缺少上拉电阻 (I2C_SCL, I2C_SDA)"
+          }
+        },
+        {
+          "id": "DEF-02-VBUS-W",
+          "expectedCode": "PCB_TRACE_CURRENT_UNDERSIZE",
+          "domain": "pcb",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case02:VBUS:IPC2221_1.5A:PCB_TRACE_CURRENT_UNDERSIZE",
+          "actual": {
+            "id": "CG-003",
+            "code": "PCB_TRACE_CURRENT_UNDERSIZE",
+            "severity": "critical",
+            "category": "pcb_layout",
+            "components": [],
+            "nets": [
+              "VBUS"
+            ],
+            "title": "PCB 电源走线载流线宽不足 (VBUS: 6mil < 20.69mil)"
+          }
+        }
+      ],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 0,
+        "excludedMissed": 0,
+        "excludedIds": []
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": true,
+        "hasUniquePresetDefects": true,
+        "isCleanReference": false,
+        "isUnknownGuardrail": false,
+        "note": "3 distinct critical defects (2 schematic, 1 PCB) across a 9-component, 5-net board. All decoupling capacitors are <8mm from closest power pins (U1.2-C2.1=2.63mm, U2.8-C2.1=7.51mm, U3.4-C4.1=3.39mm)."
+      },
+      "nonAuditNotes": [
+        "README notes IPC-2221 min width as 20.66mil; exact formula with 1oz = 1.378mil yields 20.69mil (0.03mil rounding difference, both >3.4x the actual 6mil trace).",
+        "TYPEC_MISSING_CC_PD covers 2 missing resistors (CC1/A5 and CC2/B5) and I2C_MISSING_PULLUP covers 2 missing resistors (SDA and SCL); kept at 1 defect each to match finding granularity rather than inflating counts."
+      ]
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "examples/03_level_mismatch_decoupling",
+      "projectName": "Case03-LevelMismatch-Decoupling",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "auditDurationMs": 3.1738,
+      "rawPresetCount": 3,
+      "dedupedPresetCount": 3,
+      "duplicatePresetCount": 0,
+      "highRiskRaw": {
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "highRiskDeduplicated": {
+        "tp": 3,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "matchedDefects": [
+        {
+          "id": "DEF-03-IO-LVL",
+          "expectedCode": "IO_LEVEL_EXCEED_MAX",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case03:SENSOR_5V_OUT:IO_LEVEL_EXCEED_MAX",
+          "actual": {
+            "id": "CG-001",
+            "code": "IO_LEVEL_EXCEED_MAX",
+            "severity": "critical",
+            "category": "voltage_domain",
+            "components": [
+              "U2",
+              "U3"
+            ],
+            "nets": [
+              "SENSOR_5V_OUT"
+            ],
+            "title": "跨电压域直连烧毁 IO 风险 (U2 -> U3)"
+          }
+        },
+        {
+          "id": "DEF-03-PMOS-REV",
+          "expectedCode": "MOS_BODY_DIODE_REVERSE",
+          "domain": "schematic",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case03:Q1:MOS_BODY_DIODE_REVERSE",
+          "actual": {
+            "id": "CG-002",
+            "code": "MOS_BODY_DIODE_REVERSE",
+            "severity": "critical",
+            "category": "derating_polarity",
+            "components": [
+              "Q1"
+            ],
+            "nets": [
+              "VIN_RAW_5V",
+              "VCC_5V"
+            ],
+            "title": "防反接 PMOS 源漏接反（体二极管失效: Q1）"
+          }
+        },
+        {
+          "id": "DEF-03-DEC-FAR",
+          "expectedCode": "PCB_DECOUPLING_TOO_FAR",
+          "domain": "pcb",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case03:U3+C3:VDD_3V3:PCB_DECOUPLING_TOO_FAR",
+          "actual": {
+            "id": "CG-003",
+            "code": "PCB_DECOUPLING_TOO_FAR",
+            "severity": "critical",
+            "category": "pcb_layout",
+            "components": [
+              "U3",
+              "C3"
+            ],
+            "nets": [
+              "VDD_3V3"
+            ],
+            "title": "PCB 去耦电容距芯片电源脚过远 (C3 <-> U3.4)"
+          }
+        }
+      ],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 0,
+        "excludedMissed": 0,
+        "excludedIds": []
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": true,
+        "hasUniquePresetDefects": true,
+        "isCleanReference": false,
+        "isUnknownGuardrail": false,
+        "note": "3 distinct critical defects (2 schematic, 1 PCB) across an 11-component, 7-net board with 4 vias."
+      },
+      "nonAuditNotes": [
+        "Real-world EE nuance (unmodeled by current rule set): I2C_SDA and I2C_SCL are pulled up via R1/R2 (4.7kΩ) to VDD_3V3 (3.3V), while U2 (PCF8574AT) is powered from VCC_5V (5V) where V_IH_min = 0.7×VDD = 3.5V; not counted as a preset defect or auditor FP because I2C V_IH threshold checks are outside the documented rule scope.",
+        "Real-world EE nuance: PCF8574 P0 uses a quasi-bidirectional weak high pull-up (~100µA typical) to VDD=5V rather than a strong push-pull driver, though the direct 5V-to-3.3V non-FT connection remains a preset IO_LEVEL_EXCEED_MAX defect."
+      ]
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "examples/04_clean_reference_board",
+      "projectName": "BREATH-555 呼吸灯",
+      "role": "clean_reference",
+      "derivedFrom": null,
+      "expectedClean": true,
+      "auditDurationMs": 3.0391,
+      "rawPresetCount": 0,
+      "dedupedPresetCount": 0,
+      "duplicatePresetCount": 0,
+      "highRiskRaw": {
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "highRiskDeduplicated": {
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "matchedDefects": [],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 0,
+        "excludedMissed": 0,
+        "excludedIds": []
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": {
+        "critical": 0,
+        "warning": 0,
+        "info": 0,
+        "total": 0,
+        "findings": []
+      },
+      "sampleAdequacy": {
+        "hasPresetDefects": false,
+        "hasUniquePresetDefects": false,
+        "isCleanReference": true,
+        "isUnknownGuardrail": false,
+        "note": "Clean baseline has 25 components and 19 nets (Type-C 5.1kΩ CC1/CC2, TP4056 Rprog=2kΩ -> 0.6A, TLC555CDR, S8050, current-limited LEDs, decoupling <8.1mm). However, it is only ONE clean board and lacks MCUs, I2C buses, buck dividers, and MOSFETs, so 0 false alarms here does not establish low FP rate on complex production boards."
+      },
+      "nonAuditNotes": [
+        "C6 (100uF, 6.3V) sits on the RC-filtered RAMP node driven from TLC555CDR OUT through R8=10kΩ under a 1S LiPo (<=4.2V) supply; 6.3V/4.2V = 1.50x (and actual RAMP voltage is further clamped by R9=33kΩ -> Q1 base), so it is physically safe.",
+        "README describes Q1 (S8050) as emitter-follower driver, while raw schematic connects Q1.E=GND, Q1.C=LED1_K, Q1.B=BASE (low-side NPN switch); either way the LED has R10=100Ω current limiting and is safe."
+      ]
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "examples/05a_conflict_rollback",
+      "projectName": "Case05a-ConflictRollback",
+      "role": "defect_benchmark",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "auditDurationMs": 2.4653,
+      "rawPresetCount": 1,
+      "dedupedPresetCount": 1,
+      "duplicatePresetCount": 0,
+      "highRiskRaw": {
+        "tp": 1,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "highRiskDeduplicated": {
+        "tp": 1,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "matchedDefects": [
+        {
+          "id": "DEF-05A-VBUS-W",
+          "expectedCode": "PCB_TRACE_CURRENT_UNDERSIZE",
+          "domain": "pcb",
+          "isDuplicate": false,
+          "duplicateOf": null,
+          "strictScenarioKey": "case05a:VBUS:rule_45mil:PCB_TRACE_CURRENT_UNDERSIZE",
+          "actual": {
+            "id": "CG-001",
+            "code": "PCB_TRACE_CURRENT_UNDERSIZE",
+            "severity": "critical",
+            "category": "pcb_layout",
+            "components": [],
+            "nets": [
+              "VBUS"
+            ],
+            "title": "PCB 电源走线载流线宽不足 (VBUS: 10mil < 45mil)"
+          }
+        }
+      ],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 0,
+        "excludedMissed": 0,
+        "excludedIds": []
+      },
+      "unknown": {
+        "expectedCount": 0,
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null,
+        "matched": [],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": true,
+        "hasUniquePresetDefects": true,
+        "isCleanReference": false,
+        "isUnknownGuardrail": false,
+        "note": "Minimal 5-component, 3-net synthetic rollback board with 1 PCB rule-conflict defect (45mil vs 10mil). LED1 is properly current-limited by R1=1kΩ."
+      },
+      "nonAuditNotes": [
+        "Tests explicit minPowerTrackWidthMil rule enforcement and subsequent safe rollback when widening conflicts with compact clearances."
+      ]
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "examples/05b_unknown_part_offline",
+      "projectName": "Case05b-UnknownPartOffline",
+      "role": "unknown_offline_guardrail",
+      "derivedFrom": null,
+      "expectedClean": false,
+      "auditDurationMs": 0.8408,
+      "rawPresetCount": 0,
+      "dedupedPresetCount": 0,
+      "duplicatePresetCount": 0,
+      "highRiskRaw": {
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "highRiskDeduplicated": {
+        "tp": 0,
+        "fn": 0,
+        "fp": 0,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "matchedDefects": [],
+      "missedDefects": [],
+      "falsePositives": [],
+      "duplicateTracking": {
+        "excludedMatched": 0,
+        "excludedMissed": 0,
+        "excludedIds": []
+      },
+      "unknown": {
+        "expectedCount": 1,
+        "tp": 1,
+        "fn": 0,
+        "fp": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "matched": [
+          {
+            "id": "UNK-05B-U1",
+            "actual": {
+              "id": "CG-001",
+              "code": "PART_SPEC_UNKNOWN",
+              "severity": "info",
+              "category": "component_spec",
+              "components": [
+                "U1"
+              ],
+              "nets": [],
+              "title": "未收录器件参数降级标注 (U1: CUSTOM_ASIC_X1)"
+            }
+          }
+        ],
+        "missed": [],
+        "falsePositives": [],
+        "unexpectedCritical": []
+      },
+      "nonCriticalFindings": [],
+      "cleanFalseAlarms": null,
+      "sampleAdequacy": {
+        "hasPresetDefects": false,
+        "hasUniquePresetDefects": false,
+        "isCleanReference": false,
+        "isUnknownGuardrail": true,
+        "note": "Single 4-component, 3-net synthetic offline unknown-part guardrail case. Tests only 1 proprietary IC with no LCSC ID; does not cover multi-vendor unknown MCUs, ambiguous suffix variants, or partial datasheet extraction."
+      },
+      "nonAuditNotes": [
+        "Raw .esch2 carries leftover SymbolName='TLC555CDR' and attribute 'Voltage - Supply'='2V~15V' from symbol reuse; per README, U1 is treated as a proprietary ASIC with no LCSC ID or datasheet spec, so it must stay UNKNOWN without hallucinated critical errors."
+      ]
+    }
+  ],
+  "limitations": [
+    "样本规模有限：仓库仅有 8 套工程例，其中 Case-01B 与 Case-01C 均派生自 Case-01，完全克隆了 PWR_FB_OVER_VOLTAGE（去重后剔除 2 条精确重复项）。",
+    "去重口径说明：将 Case-01C 的 C1 (C17024, 10uF/10V/0805) 作为独立料号/耐压/封装缺陷实例时共 10 个预设高危缺陷实例（7 个原理图 + 3 个 PCB）；若进一步按 VIN_12V/C1/CAP_DERATING_VIOLATION 根场景家族归并，则仅剩 9 个严格独立场景家族（6 个原理图 + 3 个 PCB）。JSON 同时输出 raw=12、deduplicated=10、strictScenarios=9。",
+    "规则类别覆盖有限：在 src/auditor/types.ts 定义的 17 条故障/工艺规则码（不含 PART_SPEC_UNKNOWN）中，这 8 套工程例仅覆盖 8 条（含 PART_SPEC_UNKNOWN 为 9/18），完全未覆盖 PWR_FB_UNDER_VOLTAGE、PWR_VIN_EXCEED_MAX、PWR_VIN_UNDER_MIN、PWR_EN_FLOATING、PWR_CHARGER_PROG_INVALID、MCU_RESET_MISSING_PULLUP、LED_CIRCUIT_INVALID、PCB_CRAFT_GEOMETRY、PCB_CRAFT_DFM 共 9 条规则。",
+    "洁净基线样本单一：Case-04 (BREATH-555 呼吸灯) 是唯一洁净基准板（25 器件、19 网络），不含 MCU、I2C 总线、DC-DC 分压与 MOSFET，因此 Case-04 零误报不能直接外推至复杂量产板。",
+    "UNKNOWN 样本单一：Case-05B 仅包含 1 颗私有 ASIC (CUSTOM_ASIC_X1)，且原始 .esch2 仍保留复用自 TLC555CDR 的 SymbolName 与 Voltage - Supply='2V~15V' 残留属性。",
+    "物理建模边界：Case-03 中 PCF8574AT (5V 供电) 的 3.3V I2C 上拉 V_IH_min (3.5V) 未被当前规则集建模；Case-01C 的符号外框不兼容属于编辑器替换回滚流程而非静态审计规则。"
+  ]
+}

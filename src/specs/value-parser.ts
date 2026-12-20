@@ -77,19 +77,86 @@ export function parseCapacitanceFarads(
   return null;
 }
 
+const VOLTAGE_RANGE_RE =
+  /(?<![A-Za-z0-9.])(\d+(?:\.\d+)?)\s*V?\s*(?:to|~|–|—|-)\s*(\d+(?:\.\d+)?)\s*V(?:DC)?\b/i;
+
+const NON_RATING_VOLTAGE_FRAGMENT_RE =
+  /(?:Voltage\s*-\s*Forward(?:\s*\(Vf\))?|Forward\s+Voltage(?:\s*\(Vf\))?|正向压降(?:\s*\(Vf\))?|\bVf\b|Output\s+Voltage|输出电压|\bVout\b|Overload\s+Voltage(?:\s*\(Max\))?|过载电压|Voltage\s+Dropout|压差)\s*[:=：]?\s*\d+(?:\.\d+)?\s*V?(?:\s*(?:to|~|–|—|-)\s*\d+(?:\.\d+)?\s*V)?(?:\s*@\s*\([^)]*\))?/gi;
+
 /**
- * Extract rated DC voltage (Volts) from component attribute strings such as
- * "25V", "6.3V", "10uF ±10% 25V", or "额定电压:6.3V".
+ * Parse a voltage range (e.g. "2.7V~5.5V", "2V to 15V", "4V-8V") into min/max Volts.
  */
-export function parseVoltageVolts(...candidates: Array<string | null | undefined>): number | null {
+export function parseVoltageRangeVolts(
+  ...candidates: Array<string | null | undefined>
+): { minV: number; maxV: number } | null {
   for (const cand of candidates) {
     const raw = (cand ?? '').trim();
     if (!raw) continue;
-    // Prefer explicit Vdc / rated voltage match if multiple numbers appear
-    const rated = /(?:额定电压|Voltage Rating|Vdc)?[:：\s]*(\d+(?:\.\d+)?)\s*V(?:DC)?\b/i.exec(raw);
-    if (rated) {
-      const num = Number(rated[1]);
+    const m = VOLTAGE_RANGE_RE.exec(raw);
+    if (!m) continue;
+    const minV = Number(m[1]);
+    const maxV = Number(m[2]);
+    if (Number.isFinite(minV) && Number.isFinite(maxV) && maxV > minV && minV >= 0) {
+      return { minV, maxV };
+    }
+  }
+  return null;
+}
+
+/**
+ * Parse a voltage value only when preceded by an explicit semantic label
+ * (e.g. `Rated Voltage (Max)`, `额定电压`, `最大工作电压`, `VCEO`).
+ * Rejects bare ranges like "2.7V~5.5V" so min values are never mistaken for ratings.
+ */
+export function parseLabeledVoltageVolts(
+  candidates: Array<string | null | undefined>,
+  labelPattern: RegExp,
+): number | null {
+  for (const cand of candidates) {
+    const raw = (cand ?? '').trim();
+    if (!raw) continue;
+    const m = labelPattern.exec(raw);
+    if (!m || !m[1]) continue;
+    const num = Number(m[1]);
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+  return null;
+}
+
+/**
+ * Extract rated DC voltage (Volts) from component attribute strings such as
+ * "25V", "6.3V", "10uF ±10% 25V", or "额定电压:6.3V".
+ * Refuses to scrape LED forward voltage (Vf), output voltage (Vout), overload voltage,
+ * or bare supply voltage ranges (e.g. "2.7V~5.5V").
+ */
+export function parseVoltageVolts(...candidates: Array<string | null | undefined>): number | null {
+  const labeledRatedRe =
+    /(?:额定电压|Voltage\s+Rating|Voltage\s+Rated|Rated\s+Voltage(?:\s*\(Max\))?|最大工作电压|最高工作电压|工作电压|反向耐压|反向击穿电压|集射极击穿电压(?:\s*\(Vceo\))?|漏源电压(?:\s*\(Vdss?\))?|VCEO|VDC)\s*[:=：]?\s*(\d+(?:\.\d+)?)\s*V(?:DC)?\b(?!\s*(?:~|to|–|—|-)\s*\d)/i;
+
+  for (const cand of candidates) {
+    const raw = (cand ?? '').trim();
+    if (!raw) continue;
+
+    // 1. Prefer explicit semantic rating label first (excluding ranges).
+    const labeled = labeledRatedRe.exec(raw);
+    if (labeled) {
+      const num = Number(labeled[1]);
       if (Number.isFinite(num) && num > 0) return num;
+    }
+
+    // 2. Strip known non-rating segments (Vf, Vout, overload voltage, dropout) and ranges.
+    const cleaned = raw
+      .replace(NON_RATING_VOLTAGE_FRAGMENT_RE, ' ')
+      .replace(new RegExp(VOLTAGE_RANGE_RE.source, 'gi'), ' ')
+      .trim();
+    if (!cleaned) continue;
+
+    // Avoid scraping the first voltage out of multi-voltage active-IC summaries like "3.3V 1A 15V".
+    const allVolts = Array.from(cleaned.matchAll(/(\d+(?:\.\d+)?)\s*V(?:DC)?\b/gi))
+      .map((m) => Number(m[1]))
+      .filter((v) => Number.isFinite(v) && v > 0);
+    if (allVolts.length === 1) {
+      return allVolts[0];
     }
   }
   return null;

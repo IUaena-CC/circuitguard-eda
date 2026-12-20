@@ -1,0 +1,1153 @@
+{
+  "timestamp": "2026-12-20T13:46:01.242Z",
+  "node": "v24.15.0",
+  "environment": {
+    "executable": "D:/jialicchuang/lceda-pro/lceda-pro.exe",
+    "bridgeVersion": "4.1.123.e61f456f",
+    "versionMatch": true,
+    "mode": "HALF_OFFLINE"
+  },
+  "apiNote": "Uses eda.sch_Netlist.getNetlist(\"Protel2\") confirmed via local doc api (deprecated in favor of SCH_ManufactureData.getNetlistFile; both share the same netlist bus per client doc).",
+  "finalSessionCheckOk": true,
+  "finalSessionCheckError": null,
+  "stillOpenCreatedSessions": [],
+  "totals": {
+    "projectsAttempted": 8,
+    "projectsSucceeded": 8,
+    "projectsFailed": 0,
+    "exactMatchProjects": 8,
+    "allSourcesUnchanged": true,
+    "allCreatedSessionsClosed": true,
+    "totalHsgNcPins": 172,
+    "totalHsgFloatingPins": 0,
+    "totalProtelUnnamedNets": 0,
+    "totalHsgSyntheticNets": 0,
+    "totalMissingComponents": 0,
+    "totalExtraComponents": 0,
+    "exactMicro": {
+      "tp": 241,
+      "fp": 0,
+      "fn": 0,
+      "expectedCount": 241,
+      "actualCount": 241,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "exactMacro": {
+      "sampleProjects": 8,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    },
+    "unnamedBijectionDiagnosticMicro": {
+      "tp": 241,
+      "fp": 0,
+      "fn": 0,
+      "expectedCount": 241,
+      "actualCount": 241,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    }
+  },
+  "results": [
+    {
+      "project": "01_ldo_dcdc_overvoltage",
+      "ok": true,
+      "durationMs": 11956,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "ca5f9eeed76c1fa2",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\01_ldo_dcdc_overvoltage.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 11,
+        "symbolDocTypes": {
+          "2": 10
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 11,
+          "netCount": 6,
+          "pinAssignmentCount": 27,
+          "uniquePinCount": 27,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 27,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 27,
+          "actualCount": 27,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 27,
+          "unionConnectedPins": 27,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 57,
+          "totalPinsInUnion": 57,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 11,
+          "hsgSchematicCount": 11,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 6,
+          "hsgSchematicNetCount": 6,
+          "hsgTotalNetCount": 6,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 30,
+            "absentFromProtelNetsCount": 30,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 27,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 27,
+                "actualCount": 27,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "f8c1e6c9-4a88-44f2-ad6d-9fdeda69f581",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "a0f6d953bce465ade82fe1c21cd62620855190771b6a0195e18063c6c44c4cd7",
+      "sourceDigestAfter": "a0f6d953bce465ade82fe1c21cd62620855190771b6a0195e18063c6c44c4cd7",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "01b_feedback_only",
+      "ok": true,
+      "durationMs": 14328,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "ca5f9eeed76c1fa2",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\01b_feedback_only.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 11,
+        "symbolDocTypes": {
+          "2": 10
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 11,
+          "netCount": 6,
+          "pinAssignmentCount": 27,
+          "uniquePinCount": 27,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 27,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 27,
+          "actualCount": 27,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 27,
+          "unionConnectedPins": 27,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 57,
+          "totalPinsInUnion": 57,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 11,
+          "hsgSchematicCount": 11,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 6,
+          "hsgSchematicNetCount": 6,
+          "hsgTotalNetCount": 6,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 30,
+            "absentFromProtelNetsCount": 30,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 27,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 27,
+                "actualCount": 27,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "5c37f302-df62-455b-9d93-9c15a21557a1",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "9b8157e123b159ed7d1ae82e29cffb6511f0dfa9e656cea0468fa85960f3279c",
+      "sourceDigestAfter": "9b8157e123b159ed7d1ae82e29cffb6511f0dfa9e656cea0468fa85960f3279c",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "01c_symbol_mismatch",
+      "ok": true,
+      "durationMs": 12508,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "ca5f9eeed76c1fa2",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\01c_symbol_mismatch.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 11,
+        "symbolDocTypes": {
+          "2": 10
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 11,
+          "netCount": 6,
+          "pinAssignmentCount": 27,
+          "uniquePinCount": 27,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 27,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 27,
+          "actualCount": 27,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 27,
+          "unionConnectedPins": 27,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 57,
+          "totalPinsInUnion": 57,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 11,
+          "hsgSchematicCount": 11,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 6,
+          "hsgSchematicNetCount": 6,
+          "hsgTotalNetCount": 6,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 30,
+            "absentFromProtelNetsCount": 30,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 27,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 27,
+                "actualCount": 27,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "90640f85-f492-4046-87e8-a023115c7e11",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "7aeebb08fbe73fa40c7f8c1322ce457f11eff6943b480db012e0b3604eaaa73a",
+      "sourceDigestAfter": "7aeebb08fbe73fa40c7f8c1322ce457f11eff6943b480db012e0b3604eaaa73a",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "02_typec_i2c_power_track",
+      "ok": true,
+      "durationMs": 11523,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "b9b3e8eb8e56218f",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\02_typec_i2c_power_track.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 9,
+        "symbolDocTypes": {
+          "2": 7
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 9,
+          "netCount": 5,
+          "pinAssignmentCount": 34,
+          "uniquePinCount": 34,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 34,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 34,
+          "actualCount": 34,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 34,
+          "unionConnectedPins": 34,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 70,
+          "totalPinsInUnion": 70,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 9,
+          "hsgSchematicCount": 9,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 5,
+          "hsgSchematicNetCount": 5,
+          "hsgTotalNetCount": 5,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 36,
+            "absentFromProtelNetsCount": 36,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 34,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 34,
+                "actualCount": 34,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "cb3b8855-a9f0-4d61-80d0-d7a25dc0f45a",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "d9fa2b83002375e9bc3eb797639d63e78b9f0319bf27be104baabbc87089d275",
+      "sourceDigestAfter": "d9fa2b83002375e9bc3eb797639d63e78b9f0319bf27be104baabbc87089d275",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "03_level_mismatch_decoupling",
+      "ok": true,
+      "durationMs": 13019,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "c4701d8c5bb338a6",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\03_level_mismatch_decoupling.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 11,
+        "symbolDocTypes": {
+          "2": 8
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 11,
+          "netCount": 7,
+          "pinAssignmentCount": 34,
+          "uniquePinCount": 34,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 34,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 34,
+          "actualCount": 34,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 34,
+          "unionConnectedPins": 34,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 69,
+          "totalPinsInUnion": 69,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 11,
+          "hsgSchematicCount": 11,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 7,
+          "hsgSchematicNetCount": 7,
+          "hsgTotalNetCount": 7,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 35,
+            "absentFromProtelNetsCount": 35,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 34,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 34,
+                "actualCount": 34,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "3168b864-6671-494d-b542-ace2299bab8b",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "47dee756cb1feec68ca44f394e32ae551277426215c7056826438f9edd066df6",
+      "sourceDigestAfter": "47dee756cb1feec68ca44f394e32ae551277426215c7056826438f9edd066df6",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "04_clean_reference_board",
+      "ok": true,
+      "durationMs": 13087,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "b0fb252e57a7fc3c",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\04_clean_reference_board.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 25,
+        "symbolDocTypes": {
+          "2": 21
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 25,
+          "netCount": 19,
+          "pinAssignmentCount": 72,
+          "uniquePinCount": 72,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 72,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 72,
+          "actualCount": 72,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 72,
+          "unionConnectedPins": 72,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 79,
+          "totalPinsInUnion": 79,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 25,
+          "hsgSchematicCount": 25,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 19,
+          "hsgSchematicNetCount": 19,
+          "hsgTotalNetCount": 19,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 7,
+            "absentFromProtelNetsCount": 7,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 72,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 72,
+                "actualCount": 72,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "4e65b0bd-a87f-43a7-af64-b4a0c13a2550",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "e5e4edd6cee718487a7c363390cdb76328d38fc77acb8afbd7999a15b627062b",
+      "sourceDigestAfter": "e5e4edd6cee718487a7c363390cdb76328d38fc77acb8afbd7999a15b627062b",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "05a_conflict_rollback",
+      "ok": true,
+      "durationMs": 13434,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "005354d2c336866e",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\05a_conflict_rollback.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 0,
+        "componentInstances": 5,
+        "symbolDocTypes": {
+          "2": 4
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 5,
+          "netCount": 3,
+          "pinAssignmentCount": 10,
+          "uniquePinCount": 10,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 10,
+          "actualCount": 10,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 10,
+          "unionConnectedPins": 10,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 10,
+          "totalPinsInUnion": 10,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 5,
+          "hsgSchematicCount": 5,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 3,
+          "hsgSchematicNetCount": 3,
+          "hsgTotalNetCount": 3,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 10,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 10,
+                "actualCount": 10,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "a1f818ce-5669-4638-b062-3c55aa6f48e5",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "117a1abd350a2ac6ac5417c88c6b06f09f8ba27c5704c3746ab6aa4768a38218",
+      "sourceDigestAfter": "117a1abd350a2ac6ac5417c88c6b06f09f8ba27c5704c3746ab6aa4768a38218",
+      "sourceUnchanged": true
+    },
+    {
+      "project": "05b_unknown_part_offline",
+      "ok": true,
+      "durationMs": 17946,
+      "editorVersion": "4.1.123",
+      "edaPages": [
+        {
+          "uuid": "32933a79e930d511",
+          "name": "P1",
+          "title": null
+        }
+      ],
+      "edaSchematicCount": 1,
+      "edaPageCount": 1,
+      "archivedProtel2Path": "<USER_HOME>\\.gemini\\antigravity-cli\\brain\\2b69ff6c-7dbb-468f-8f06-555b1415acf4\\scratch\\m1-archive\\05b_unknown_part_offline.protel2.net",
+      "boundaryMetadata": {
+        "sheetCount": 1,
+        "schematicCount": 1,
+        "virtualPowerFlagInstances": 0,
+        "netPortInstances": 0,
+        "drawingFrameInstances": 1,
+        "componentInstances": 4,
+        "symbolDocTypes": {
+          "2": 4,
+          "20": 1
+        },
+        "virtualPowerNames": [],
+        "multiSheetBoundaryNote": "Single-sheet project: no cross-sheet stitching occurs in this sample; multi-sheet HSG currently runs per-sheet UnionFind and merges only identical explicit net names across sheets."
+      },
+      "parseSummary": {
+        "ok": true,
+        "stats": {
+          "componentCount": 4,
+          "netCount": 3,
+          "pinAssignmentCount": 10,
+          "uniquePinCount": 10,
+          "unnamedNetCount": 0,
+          "unparsedLineCount": 0,
+          "duplicatePinCount": 0
+        },
+        "warnings": [],
+        "errors": [],
+        "unparsedLines": []
+      },
+      "comparison": {
+        "exactAllMatched": true,
+        "metrics": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "expectedCount": 10,
+          "actualCount": 10,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "connectedPinAccuracy": {
+          "matchedPins": 10,
+          "unionConnectedPins": 10,
+          "accuracy": 1
+        },
+        "allPinsIncludingUnconnected": {
+          "matchedPins": 14,
+          "totalPinsInUnion": 14,
+          "accuracy": 1
+        },
+        "components": {
+          "protelCount": 4,
+          "hsgSchematicCount": 4,
+          "hsgPcbOnly": [],
+          "missingInHsg": [],
+          "extraInHsg": []
+        },
+        "nets": {
+          "protelNetCount": 3,
+          "hsgSchematicNetCount": 3,
+          "hsgTotalNetCount": 3,
+          "protelUnnamedNets": [],
+          "hsgSyntheticNets": []
+        },
+        "boundaries": {
+          "noConnectPins": {
+            "hsgCount": 4,
+            "absentFromProtelNetsCount": 4,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "Protel2 net blocks omit unconnected/NC pins (no explicit NC block). HSG stores noConnect pins with net=\"\". Any NC pin that appears inside a Protel2 net block is reported as FN mismatch and never suppressed."
+          },
+          "floatingPins": {
+            "hsgCount": 0,
+            "absentFromProtelNetsCount": 0,
+            "connectedInProtelCount": 0,
+            "connectedInProtel": [],
+            "note": "HSG floating pins (no NC flag, empty net) have net=\"\". If Protel2 assigns any net to them, they appear as FN mismatch."
+          },
+          "unnamedNets": {
+            "protelUnnamedCount": 0,
+            "hsgSyntheticCount": 0,
+            "note": "Primary precision/recall require exact net name equality. Secondary unnamedNetBijectionDiagnostic checks strict 1-to-1 pin-set bijection strictly between unnamed/synthetic nets (never remapping named nets).",
+            "bijectionDiagnostic": {
+              "protelUnnamedNetCount": 0,
+              "hsgSyntheticNetCount": 0,
+              "matchedBijectionCount": 0,
+              "matchedMappings": [],
+              "unmatchedProtelNets": [],
+              "unmatchedHsgNets": [],
+              "metrics": {
+                "tp": 10,
+                "fp": 0,
+                "fn": 0,
+                "expectedCount": 10,
+                "actualCount": 10,
+                "precision": 1,
+                "recall": 1,
+                "f1": 1
+              }
+            }
+          },
+          "duplicates": {
+            "protelDuplicatePinAssignments": [],
+            "hsgDuplicatePins": []
+          },
+          "hsgNetNameConflicts": []
+        },
+        "diffs": {
+          "falseNegatives": [],
+          "falsePositives": []
+        }
+      },
+      "rawSanitizedSnippet": null,
+      "sessionIdCreated": "73fcc3ee-204f-42a1-8c35-c0e664d7f3bd",
+      "sessionClosed": true,
+      "closeError": null,
+      "cleanupError": null,
+      "sourceDigestBefore": "ce9ea6afa2a3b7e0f2a0180f226cac77b4025ff6131004ba6cb2d5ab2d47bb89",
+      "sourceDigestAfter": "ce9ea6afa2a3b7e0f2a0180f226cac77b4025ff6131004ba6cb2d5ab2d47bb89",
+      "sourceUnchanged": true
+    }
+  ]
+}

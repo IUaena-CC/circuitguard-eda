@@ -4,6 +4,8 @@
 
 原始候选包 SHA-256：92FB2B368550377CADAEB31C6043C0121A5B08CAAD4BE807CADCCC25F79C5FA9。独立解压至系统临时目录，开始时无 Git、node_modules 或 .env。Windows、Node.js 24.15.0，已安装嘉立创 EDA 专业版 4.1.123（HALF_OFFLINE，既有器件库）。扩展在既有 EDA 用户配置中重新导入原包，未清空用户配置。验收是项目内部模拟，赛事官方尚未审核。
 
+> 该报告记录前一候选包的独立验收。2026-12-20 追加完成 [M1–M4 独立量化](QUANTITATIVE_VALIDATION.md)、[A1 多宿主原生复验](HOST_INTEGRATION_025.md)，并修复 M2 的电压参数语义、未知识别及条件性 FT 引脚问题。
+
 ## 从零复验结果
 
 | 项目 | 实测 |

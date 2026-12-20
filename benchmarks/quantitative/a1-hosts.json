@@ -1,0 +1,541 @@
+{
+  "date": "2026-12-20",
+  "version": "0.2.5",
+  "eda": "4.1.123 HALF_OFFLINE",
+  "hostCount": 2,
+  "passedHostCount": 2,
+  "attemptedClaudeCode": {
+    "version": "2.1.312",
+    "initialBaselineAttempt": "HTTP 403 No permission to access group kiro-aws; not counted"
+  },
+  "results": [
+    {
+      "host": "Antigravity CLI",
+      "version": "1.6.1",
+      "model": "gemini-helium-xhigh",
+      "skill": "SKILL.md full text passed in the natural-language prompt",
+      "case": "01b_feedback_only",
+      "rawTraceSha256": [
+        {
+          "name": "trace.jsonl",
+          "sha256": "a90688d231402979c7f3868dbbf71fcd2863301499de07babdbce6a72e85cb9c"
+        },
+        {
+          "name": "trace-recheck.jsonl",
+          "sha256": "2d503907f080a7d8da754d06ea7f716be5dd49f7d11f0e00f2d7beccc057f010"
+        },
+        {
+          "name": "trace-recheck-local.jsonl",
+          "sha256": "45797a3e54a84ef5489a0178c733a643fdbb8262c78eea3d7fa60aa9388b851a"
+        }
+      ],
+      "calls": [
+        {
+          "tool": "run_electrical_audit",
+          "state": "DONE",
+          "project": "input",
+          "workingCopy": null,
+          "durationSeconds": 0.3211828,
+          "payload": null
+        },
+        {
+          "tool": "plan_auto_fixes",
+          "state": "DONE",
+          "project": "input",
+          "workingCopy": null,
+          "durationSeconds": 0.9919267,
+          "payload": {
+            "dryRun": true,
+            "statusPreview": "WILL_APPLY_AND_VERIFY",
+            "counts": {
+              "critical": 1,
+              "warning": 0,
+              "info": 0
+            },
+            "plannedActions": [
+              {
+                "code": "PWR_FB_OVER_VOLTAGE"
+              }
+            ],
+            "wouldModifyFiles": true
+          }
+        },
+        {
+          "tool": "apply_atomic_autofix",
+          "state": "DONE",
+          "project": "input",
+          "workingCopy": "fixed",
+          "durationSeconds": 50.3453885,
+          "payload": {
+            "status": "FIXED_VERIFIED",
+            "preCounts": {
+              "critical": 1,
+              "warning": 0,
+              "info": 0
+            },
+            "postCounts": {
+              "critical": 0,
+              "warning": 0,
+              "info": 0
+            },
+            "gates": {
+              "formatValidate": {
+                "passed": true,
+                "details": [
+                  {
+                    "file": "sch/Schematic1/p1.esch2",
+                    "ok": true,
+                    "errors": 0
+                  },
+                  {
+                    "file": "pcb/pcb1.epcb2",
+                    "ok": true,
+                    "errors": 0
+                  }
+                ]
+              },
+              "schErc": {
+                "passed": true,
+                "errorCount": 0,
+                "warningCount": 1,
+                "errors": []
+              },
+              "pcbDrc": {
+                "passed": true,
+                "violations": [],
+                "repourOk": true,
+                "repourError": null
+              },
+              "ratlines": {
+                "passed": true,
+                "unroutedCount": 0
+              },
+              "netlistAndSemantic": {
+                "passed": true,
+                "crossDomainDiffCount": 0,
+                "uncoveredPins": [],
+                "netNameConflicts": 0,
+                "missingInPcb": [],
+                "extraInPcb": [],
+                "padNetMismatches": 0,
+                "remainingCriticalCount": 0,
+                "routeNets": [],
+                "unexpectedGeometry": [],
+                "unexpectedChanges": []
+              },
+              "allPassed": true
+            },
+            "digestBefore": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+            "digestAfter": "d66249b39c8c44c37465f3631392b237b753c5aedf2641b5340ae9ec7c14bac5",
+            "pinNetDiffFromInitialCount": 0,
+            "appliedFixes": [
+              {
+                "findingId": "CG-001",
+                "code": "PWR_FB_OVER_VOLTAGE",
+                "action": "replace_feedback_resistor",
+                "summary": "Tuned U2 divider (R1=100000Ω, R2=22000Ω) for Vout=3.3273V",
+                "details": {
+                  "rTopLcsc": "C25803",
+                  "rTopOhms": 100000,
+                  "rBotLcsc": "C31850",
+                  "rBotOhms": 22000,
+                  "expectedVoutV": 3.3273,
+                  "rTop": "R1",
+                  "rBot": "R2"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "verify_five_gates",
+          "state": "ERROR",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 53.3905938,
+          "payload": {
+            "errorCode": "PROJECT_NOT_READY"
+          }
+        },
+        {
+          "tool": "run_electrical_audit",
+          "state": "DONE",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 0.8648009,
+          "payload": null
+        },
+        {
+          "tool": "verify_five_gates",
+          "state": "ERROR",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 54.9294227,
+          "payload": {
+            "errorCode": "PROJECT_NOT_READY"
+          }
+        },
+        {
+          "tool": "verify_five_gates",
+          "state": "ERROR",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 52.5559003,
+          "payload": {
+            "errorCode": "PROJECT_NOT_READY"
+          }
+        },
+        {
+          "tool": "run_electrical_audit",
+          "state": "DONE",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 0.5338414,
+          "payload": null
+        },
+        {
+          "tool": "verify_five_gates",
+          "state": "DONE",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 29.9412671,
+          "payload": {
+            "gates": {
+              "formatValidate": {
+                "passed": true,
+                "details": [
+                  {
+                    "file": "sch/Schematic1/p1.esch2",
+                    "ok": true,
+                    "errors": 0
+                  },
+                  {
+                    "file": "pcb/pcb1.epcb2",
+                    "ok": true,
+                    "errors": 0
+                  }
+                ]
+              },
+              "schErc": {
+                "passed": true,
+                "errorCount": 0,
+                "warningCount": 1,
+                "errors": []
+              },
+              "pcbDrc": {
+                "passed": true,
+                "violations": [],
+                "repourOk": true,
+                "repourError": null
+              },
+              "ratlines": {
+                "passed": true,
+                "unroutedCount": 0
+              },
+              "netlistAndSemantic": {
+                "passed": true,
+                "crossDomainDiffCount": 0,
+                "uncoveredPins": [],
+                "netNameConflicts": 0,
+                "missingInPcb": [],
+                "extraInPcb": [],
+                "padNetMismatches": 0,
+                "remainingCriticalCount": 0
+              },
+              "allPassed": true
+            },
+            "postCounts": {
+              "critical": 0,
+              "warning": 0,
+              "info": 0
+            },
+            "isolatedCopy": true,
+            "remainingFindings": []
+          }
+        },
+        {
+          "tool": "run_electrical_audit",
+          "state": "DONE",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": 0.7355019,
+          "payload": null
+        }
+      ],
+      "verification": {
+        "sourceDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+        "referenceDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+        "sourceUnchanged": true,
+        "fixedDigest": "d66249b39c8c44c37465f3631392b237b753c5aedf2641b5340ae9ec7c14bac5",
+        "before": {
+          "critical": 1,
+          "warning": 0,
+          "info": 0
+        },
+        "after": {
+          "critical": 0,
+          "warning": 0,
+          "info": 0
+        },
+        "beforeCodes": [
+          "PWR_FB_OVER_VOLTAGE"
+        ],
+        "afterCodes": [],
+        "transactionAllPassed": true,
+        "independentFiveGatePass": true,
+        "closedLoop": true
+      }
+    },
+    {
+      "host": "Codex CLI",
+      "version": "0.179.0-alpha.5.1",
+      "model": "native Codex CLI account default",
+      "skill": "SKILL.md full text passed in the natural-language prompt",
+      "case": "01b_feedback_only",
+      "rawTraceSha256": [
+        {
+          "name": "trace.jsonl",
+          "sha256": "326d6e4ce2468ab9bbf017e5c2ef52823e1591f61dbd379b5d4876df07044829"
+        }
+      ],
+      "calls": [
+        {
+          "tool": "run_electrical_audit",
+          "state": "completed",
+          "project": "input",
+          "workingCopy": null,
+          "durationSeconds": null,
+          "payload": {
+            "counts": {
+              "critical": 1,
+              "warning": 0,
+              "info": 1
+            },
+            "codes": [
+              {
+                "code": "PWR_FB_OVER_VOLTAGE",
+                "severity": "critical"
+              },
+              {
+                "code": "PCB_CRAFT_GEOMETRY",
+                "severity": "info"
+              }
+            ]
+          }
+        },
+        {
+          "tool": "plan_auto_fixes",
+          "state": "completed",
+          "project": "input",
+          "workingCopy": null,
+          "durationSeconds": null,
+          "payload": {
+            "dryRun": true,
+            "statusPreview": "WILL_APPLY_AND_VERIFY",
+            "counts": {
+              "critical": 1,
+              "warning": 0,
+              "info": 0
+            },
+            "plannedActions": [
+              {
+                "code": "PWR_FB_OVER_VOLTAGE"
+              }
+            ],
+            "wouldModifyFiles": true
+          }
+        },
+        {
+          "tool": "apply_atomic_autofix",
+          "state": "completed",
+          "project": "input",
+          "workingCopy": "fixed",
+          "durationSeconds": null,
+          "payload": {
+            "status": "FIXED_VERIFIED",
+            "preCounts": {
+              "critical": 1,
+              "warning": 0,
+              "info": 0
+            },
+            "postCounts": {
+              "critical": 0,
+              "warning": 0,
+              "info": 0
+            },
+            "gates": {
+              "formatValidate": {
+                "passed": true,
+                "details": [
+                  {
+                    "file": "sch/Schematic1/p1.esch2",
+                    "ok": true,
+                    "errors": 0
+                  },
+                  {
+                    "file": "pcb/pcb1.epcb2",
+                    "ok": true,
+                    "errors": 0
+                  }
+                ]
+              },
+              "schErc": {
+                "passed": true,
+                "errorCount": 0,
+                "warningCount": 1,
+                "errors": []
+              },
+              "pcbDrc": {
+                "passed": true,
+                "violations": [],
+                "repourOk": true,
+                "repourError": null
+              },
+              "ratlines": {
+                "passed": true,
+                "unroutedCount": 0
+              },
+              "netlistAndSemantic": {
+                "passed": true,
+                "crossDomainDiffCount": 0,
+                "uncoveredPins": [],
+                "netNameConflicts": 0,
+                "missingInPcb": [],
+                "extraInPcb": [],
+                "padNetMismatches": 0,
+                "remainingCriticalCount": 0,
+                "routeNets": [],
+                "unexpectedGeometry": [],
+                "unexpectedChanges": []
+              },
+              "allPassed": true
+            },
+            "digestBefore": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+            "digestAfter": "b141d320c3edb03728f838c82adbf744d47473d3ccf686ae9b48641a5cf3a1af",
+            "pinNetDiffFromInitialCount": 0,
+            "appliedFixes": [
+              {
+                "findingId": "CG-001",
+                "code": "PWR_FB_OVER_VOLTAGE",
+                "action": "replace_feedback_resistor",
+                "summary": "Tuned U2 divider (R1=100000Ω, R2=22000Ω) for Vout=3.3273V",
+                "details": {
+                  "rTopLcsc": "C25803",
+                  "rTopOhms": 100000,
+                  "rBotLcsc": "C31850",
+                  "rBotOhms": 22000,
+                  "expectedVoutV": 3.3273,
+                  "rTop": "R1",
+                  "rBot": "R2"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "tool": "verify_five_gates",
+          "state": "completed",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": null,
+          "payload": {
+            "gates": {
+              "formatValidate": {
+                "passed": true,
+                "details": [
+                  {
+                    "file": "sch/Schematic1/p1.esch2",
+                    "ok": true,
+                    "errors": 0
+                  },
+                  {
+                    "file": "pcb/pcb1.epcb2",
+                    "ok": true,
+                    "errors": 0
+                  }
+                ]
+              },
+              "schErc": {
+                "passed": true,
+                "errorCount": 0,
+                "warningCount": 1,
+                "errors": []
+              },
+              "pcbDrc": {
+                "passed": true,
+                "violations": [],
+                "repourOk": true,
+                "repourError": null
+              },
+              "ratlines": {
+                "passed": true,
+                "unroutedCount": 0
+              },
+              "netlistAndSemantic": {
+                "passed": true,
+                "crossDomainDiffCount": 0,
+                "uncoveredPins": [],
+                "netNameConflicts": 0,
+                "missingInPcb": [],
+                "extraInPcb": [],
+                "padNetMismatches": 0,
+                "remainingCriticalCount": 0
+              },
+              "allPassed": true
+            },
+            "postCounts": {
+              "critical": 0,
+              "warning": 0,
+              "info": 0
+            },
+            "isolatedCopy": true,
+            "remainingFindings": []
+          }
+        },
+        {
+          "tool": "run_electrical_audit",
+          "state": "completed",
+          "project": "fixed",
+          "workingCopy": null,
+          "durationSeconds": null,
+          "payload": {
+            "counts": {
+              "critical": 0,
+              "warning": 0,
+              "info": 1
+            },
+            "codes": [
+              {
+                "code": "PCB_CRAFT_GEOMETRY",
+                "severity": "info"
+              }
+            ]
+          }
+        }
+      ],
+      "verification": {
+        "sourceDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+        "referenceDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+        "sourceUnchanged": true,
+        "fixedDigest": "b141d320c3edb03728f838c82adbf744d47473d3ccf686ae9b48641a5cf3a1af",
+        "before": {
+          "critical": 1,
+          "warning": 0,
+          "info": 0
+        },
+        "after": {
+          "critical": 0,
+          "warning": 0,
+          "info": 0
+        },
+        "beforeCodes": [
+          "PWR_FB_OVER_VOLTAGE"
+        ],
+        "afterCodes": [],
+        "transactionAllPassed": true,
+        "independentFiveGatePass": true,
+        "closedLoop": true
+      }
+    }
+  ]
+}

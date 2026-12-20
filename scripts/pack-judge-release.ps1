@@ -1,7 +1,7 @@
 ﻿#Requires -Version 7.0
 <#
 Final local judge-release packer. Run from repo root with PowerShell 7:
-  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5]
+  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-QuantZipName benchmarks-quantitative-evidence.zip]
 Requires HEAD already committed and tracked files clean. Never overwrites outputs. Never pushes.
 
 Output:
@@ -12,7 +12,8 @@ Output:
 param(
   [string]$Version = '0.2.5',
   [string]$EngineRev = '8a63201',
-  [string]$OldRev = 'fc8e0d6'
+  [string]$OldRev = 'fc8e0d6',
+  [string]$QuantZipName = 'benchmarks-quantitative-evidence.zip'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -47,20 +48,76 @@ $tmpMap = [ordered]@{
   'clean-preflight-after.log' = 'clean-preflight-after.log'
 }
 foreach ($k in $tmpMap.Keys) { Need (Join-Path $judge $k) }
-$docs = 'JUDGE_REVIEW.md','FINAL_REVIEW.md','VIDEO_DESCRIPTION.txt','reports/cases-d189f59.json','reports/judge-agent-d189f59.json','reports/strict-8a63201.json'
-foreach ($f in $docs) { Need (Join-Path $root "docs/$f") }
+$rootDocs = @('README.md')
+$docs = 'JUDGE_REVIEW.md','FINAL_REVIEW.md','VIDEO_DESCRIPTION.txt','QUANTITATIVE_VALIDATION.md','HOST_INTEGRATION_025.md','ACCEPTANCE.md','reports/cases-d189f59.json','reports/judge-agent-d189f59.json','reports/strict-8a63201.json','reports/strict-025-quant.json'
+foreach ($f in $rootDocs) {
+  $p = Join-Path $root $f
+  Need $p
+  if (-not (Test-Path -LiteralPath $p -PathType Leaf) -or (Get-Item -LiteralPath $p).Length -le 0) { Fail "required file missing or empty: $p" }
+}
+foreach ($f in $docs) {
+  $p = Join-Path $root "docs/$f"
+  Need $p
+  if (-not (Test-Path -LiteralPath $p -PathType Leaf) -or (Get-Item -LiteralPath $p).Length -le 0) { Fail "required doc missing or empty: $p" }
+}
+$docLeafNames = @($rootDocs | ForEach-Object { Split-Path -Leaf $_ }) + @($docs | ForEach-Object { Split-Path -Leaf $_ })
+$dupDocs = @($docLeafNames | Group-Object | Where-Object { $_.Count -gt 1 })
+if ($dupDocs.Count -gt 0) { Fail "duplicate staged doc filename: $($dupDocs[0].Name)" }
+
 $oldZip = Join-Path $root "tmp/CircuitGuard-$OldRev/M5-Case01-Case04.zip"
 Need $oldZip
+$oldZipName = Split-Path -Leaf $oldZip
+
+# Validate quantitative evidence zip filename and directory (never overwrite existing release zips)
+if ([string]::IsNullOrWhiteSpace($QuantZipName)) { Fail 'QuantZipName must not be empty' }
+if ($QuantZipName -ne $QuantZipName.Trim()) { Fail "QuantZipName must not have leading or trailing whitespace: '$QuantZipName'" }
+if ($QuantZipName -ne [IO.Path]::GetFileName($QuantZipName) -or $QuantZipName -match '[\\/]' -or $QuantZipName -in '.','..' -or $QuantZipName.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) {
+  Fail "QuantZipName must be a plain file name without path separators or invalid characters: $QuantZipName"
+}
+if ($QuantZipName -notmatch '\.zip$') { Fail "QuantZipName must end with .zip: $QuantZipName" }
+$reservedNames = @(
+  $tmpMap.Values
+  $docLeafNames
+  $oldZipName
+  "CircuitGuard-$rev-source.zip"
+  "benchmarks-$EngineRev-evidence.zip"
+  'judge025-screenshots.zip'
+  'evidence-summary.json'
+  '说明.txt'
+  'SHA256SUMS.txt'
+)
+if ($reservedNames -contains $QuantZipName) {
+  Fail "QuantZipName collides with an existing release file (refusing to overwrite): $QuantZipName"
+}
+
 $benchDir = Join-Path $root "benchmarks/$EngineRev"
+$quantDir = Join-Path $root 'benchmarks/quantitative'
 $shotDir  = Join-Path $root 'docs/assets/judge025'
-Need $benchDir; Need $shotDir
+Need $benchDir; Need $quantDir; Need $shotDir
+if (-not (Test-Path -LiteralPath $quantDir -PathType Container)) { Fail "quantitative evidence path is not a directory: $quantDir" }
+$quantFiles = @(Get-ChildItem -LiteralPath $quantDir -Recurse -File -Force)
+if ($quantFiles.Count -eq 0) { Fail "quantitative evidence directory is empty: $quantDir" }
+$quantEnv = @($quantFiles | Where-Object { $_.Name -match '^\.env(\.|$)' -and $_.Name -notmatch '\.(example|sample|template)$' })
+if ($quantEnv.Count -gt 0) { Fail ".env found in quantitative evidence directory: $($quantEnv[0].FullName)" }
+$quantRequired = 'm1-result.json','m2-result.json','m3-result.json','m4-result.json','a1-toolset.json','a1-hosts.json'
 
 $providers = 'anthropic','deepseek','gemini','hunyuan','kimi','minimax','openai','qwen','stepfun','xai','xiaomi','zhipu'
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-function ZipNames($p) {
+function ZipEntries($p) {
   $z = [IO.Compression.ZipFile]::OpenRead($p)
-  try { @($z.Entries | Where-Object { $_.Name -ne '' } | ForEach-Object { $_.FullName -replace '\\','/' }) } finally { $z.Dispose() }
+  try {
+    @($z.Entries | Where-Object { $_.Name -ne '' } | ForEach-Object {
+      [pscustomobject]@{
+        Path   = ($_.FullName -replace '\\','/')
+        Name   = $_.Name
+        Length = $_.Length
+      }
+    })
+  } finally { $z.Dispose() }
+}
+function ZipNames($p) {
+  @(ZipEntries $p | ForEach-Object { $_.Path })
 }
 
 # Parse node:test summary lines ("ℹ tests N", "ℹ pass N", "ℹ fail N", "ℹ skipped N").
@@ -89,17 +146,51 @@ New-Item -ItemType Directory -Path $outDir | Out-Null
 try {
   # source archive (nested)
   $srcZip = Join-Path $outDir "CircuitGuard-$rev-source.zip"
+  if (Test-Path -LiteralPath $srcZip) { Fail "output zip exists, refusing to overwrite: $srcZip" }
   git archive --format=zip --prefix=circuitguard-eda/ -o $srcZip HEAD
   if ($LASTEXITCODE -ne 0) { Fail 'git archive failed' }
 
+  # verify source archive itself contains all required docs/reports (catches untracked or export-ignored files)
+  $srcNames = @(ZipNames $srcZip)
+  if ($srcNames.Count -eq 0) { Fail 'source zip empty' }
+  if ($srcNames | Where-Object { $_ -notlike 'circuitguard-eda/*' }) { Fail 'source zip has entries outside circuitguard-eda/' }
+  $srcRequired = @($rootDocs | ForEach-Object { "circuitguard-eda/$_" }) + @($docs | ForEach-Object { "circuitguard-eda/docs/$_" })
+  foreach ($reqPath in $srcRequired) {
+    if ($srcNames -cnotcontains $reqPath) { Fail "source zip missing required report/doc (ensure committed in HEAD): $reqPath" }
+  }
+  if (@($srcNames | Where-Object { $_ -like 'circuitguard-eda/benchmarks/quantitative/*' }).Count -eq 0) {
+    Write-Warning "source zip does not contain benchmarks/quantitative/; quantitative evidence is packaged in $QuantZipName"
+  }
+
   foreach ($k in $tmpMap.Keys) { Copy-Item -LiteralPath (Join-Path $judge $k) -Destination (Join-Path $outDir $tmpMap[$k]) }
+  foreach ($f in $rootDocs) { Copy-Item -LiteralPath (Join-Path $root $f) -Destination $outDir }
   foreach ($f in $docs) { Copy-Item -LiteralPath (Join-Path $root "docs/$f") -Destination $outDir }
-  Copy-Item -LiteralPath $oldZip -Destination $outDir
+  $oldZipOut = Join-Path $outDir $oldZipName
+  if (Test-Path -LiteralPath $oldZipOut) { Fail "output zip exists, refusing to overwrite: $oldZipOut" }
+  Copy-Item -LiteralPath $oldZip -Destination $oldZipOut
 
   $benchZip = Join-Path $outDir "benchmarks-$EngineRev-evidence.zip"
+  $quantZip = Join-Path $outDir $QuantZipName
   $shotZip  = Join-Path $outDir 'judge025-screenshots.zip'
+  foreach ($outCandidate in $benchZip, $quantZip, $shotZip) {
+    if (Test-Path -LiteralPath $outCandidate) { Fail "output zip exists, refusing to overwrite: $outCandidate" }
+  }
   Compress-Archive -Path (Join-Path $benchDir '*') -DestinationPath $benchZip
+  Compress-Archive -Path (Join-Path $quantDir '*') -DestinationPath $quantZip
   Compress-Archive -Path (Join-Path $shotDir '*')  -DestinationPath $shotZip
+
+  # quantitative evidence zip: non-empty and must contain all required result/host/toolset JSON files
+  if (-not (Test-Path -LiteralPath $quantZip -PathType Leaf) -or (Get-Item -LiteralPath $quantZip).Length -le 0) {
+    Fail "quantitative evidence zip missing or empty: $quantZip"
+  }
+  $quantZipEntries = @(ZipEntries $quantZip)
+  if ($quantZipEntries.Count -eq 0) { Fail "quantitative evidence zip has no file entries: $quantZip" }
+  foreach ($req in $quantRequired) {
+    $found = @($quantZipEntries | Where-Object { $_.Name -ceq $req })
+    if ($found.Count -eq 0) { Fail "quantitative evidence zip missing required file: $req" }
+    if (@($found | Where-Object { $_.Length -le 0 }).Count -gt 0) { Fail "quantitative evidence zip has empty required file: $req" }
+  }
+  Write-Host "Quantitative zip: $QuantZipName ($($quantZipEntries.Count) files, required JSON verified)"
 
   # evidence zip: exactly 12 first/*.json matching the 12 providers
   $firstNames = @(ZipNames $benchZip | Where-Object { $_ -match '^first/[^/]+\.json$' })
@@ -137,16 +228,24 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
      node scripts/check-release-evidence.mjs
      npm run test:offline
    启动嘉立创 EDA 后可运行 npm run verify:strict 与 npm run verify-cases。
-4. 在源码目录运行 npm run serve。嘉立创 EDA 专业版：高级 → 扩展管理器 → 导入，选择 circuitguard-eda-assistant-$Version.eext，已安装 → 配置 → 允许外部交互。打开样例副本图页后从 CircuitGuard 菜单打开小窗。模型和报价需自备凭据，详见源码 README。
+4. 在源码目录运行 npm run serve。嘉立创 EDA 专业版：高级 → 扩展管理器 → 导入，选择 circuitguard-eda-assistant-$Version.eext，已安装 → 配置 → 允许外部交互。打开样例副本图页后从 CircuitGuard 菜单打开小窗。模型和报价需自备凭据，详见源码 README.md。
 5. 演示视频：CircuitGuard-$Version.mp4（时长 03:05），字幕 CircuitGuard-$Version.srt。
 
 【版本与证据说明】
 - 版本 ${Version}，视频 03:05。
-- 引擎评测日志对应提交 ${EngineRev}：benchmarks-$EngineRev-evidence.zip（12 家 first/*.json），汇总见 evidence-summary.json 与 strict-8a63201.json。
+- 核心文档与验收报告（源码包与外层根目录均已包含，可直接查看）：
+  - README.md（对应源码根目录 README.md）
+  - ACCEPTANCE.md（对应源码 docs/ACCEPTANCE.md）
+  - QUANTITATIVE_VALIDATION.md（对应源码 docs/QUANTITATIVE_VALIDATION.md）
+  - HOST_INTEGRATION_025.md（对应源码 docs/HOST_INTEGRATION_025.md）
+  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、VIDEO_DESCRIPTION.txt、cases-d189f59.json、judge-agent-d189f59.json、strict-8a63201.json、strict-025-quant.json。
+- 本轮独立量化与多宿主复验证据：$QuantZipName（来自 benchmarks/quantitative/ 整目录，打包已校验非空且包含 m1-result.json、m2-result.json、m3-result.json、m4-result.json、a1-toolset.json、a1-hosts.json）。
+- 重要口径：本轮复验证据的实际状态、通过/未通过/阻断项及适用边界，请以 QUANTITATIVE_VALIDATION.md 与 HOST_INTEGRATION_025.md 两个新增报告为准；本说明不预设通过。
+- 历史多模型评测证据：benchmarks-$EngineRev-evidence.zip（对应提交 ${EngineRev}，12 家 first/*.json），汇总见 evidence-summary.json 与 strict-8a63201.json、strict-025-quant.json。
 - xAI 完整重跑的结果计入 70/84 总成绩。
 - Gemini、Qwen 接口返回 HTTP 403，不计为通过。
 - 独立源码 ZIP 支持预检（见 clean-preflight-after.log）。
-- 此前真机记录：M5-Case01-Case04.zip（来自 ${OldRev}）。
+- 此前真机记录：$oldZipName（来自 ${OldRev}，已保留未覆盖）。
 - 测试日志：final-full.log、final-offline.log。
 - 截图：judge025-screenshots.zip。
 - 本包仅为本地打包，未推送到远程。
@@ -161,11 +260,8 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
   } | Set-Content -LiteralPath $sumFile -Encoding utf8
 
   # inner zip checks
-  $srcNames = ZipNames $srcZip
-  if ($srcNames.Count -eq 0) { Fail 'source zip empty' }
-  if ($srcNames | Where-Object { $_ -notlike 'circuitguard-eda/*' }) { Fail 'source zip has entries outside circuitguard-eda/' }
-  foreach ($z in $srcZip, $benchZip, $shotZip, (Join-Path $outDir 'M5-Case01-Case04.zip')) {
-    $names = ZipNames $z
+  foreach ($z in $srcZip, $benchZip, $shotZip, $quantZip, $oldZipOut) {
+    $names = @(ZipNames $z)
     if ($names.Count -eq 0) { Fail "empty zip: $z" }
     if ($names | Where-Object { $_ -match '(^|/)\.env(\.|$)' -and $_ -notmatch '\.(example|sample|template)$' }) { Fail ".env found in $z" }
   }
@@ -175,11 +271,25 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
   if (@(Get-ChildItem -LiteralPath $outDir -Directory).Count -ne 0) { Fail 'unexpected subdirectory in staging' }
   Compress-Archive -LiteralPath $items.FullName -DestinationPath $outZip
 
-  # verify outer zip: entry count, per-entry SHA256 vs SHA256SUMS, no .env
-  $outerNames = ZipNames $outZip
+  # verify outer zip: entry count, required files directly at root, per-entry SHA256 vs SHA256SUMS, no .env
+  $outerNames = @(ZipNames $outZip)
   if ($outerNames.Count -ne $items.Count) { Fail "outer zip has $($outerNames.Count) entries, expected $($items.Count)" }
   if ($outerNames | Where-Object { $_ -match '/' }) { Fail 'outer zip has nested paths; files must be at root' }
   if ($outerNames | Where-Object { $_ -match '^\.env' }) { Fail '.env in outer zip' }
+  $outerRequired = @(
+    $docLeafNames
+    $QuantZipName
+    $oldZipName
+    "benchmarks-$EngineRev-evidence.zip"
+    'judge025-screenshots.zip'
+    "CircuitGuard-$rev-source.zip"
+    'evidence-summary.json'
+    '说明.txt'
+    'SHA256SUMS.txt'
+  )
+  foreach ($reqName in $outerRequired) {
+    if ($outerNames -cnotcontains $reqName) { Fail "outer zip missing required entry: $reqName" }
+  }
   $expect = @{}
   foreach ($l in (Get-Content -LiteralPath $sumFile -Encoding utf8)) { $h, $n = $l -split '  ', 2; $expect[$n] = $h }
   if ($expect.Count -ne $items.Count - 1) { Fail "SHA256SUMS lists $($expect.Count) files, expected $($items.Count - 1)" }

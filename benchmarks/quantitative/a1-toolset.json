@@ -1,0 +1,274 @@
+{
+  "timestamp": "2026-12-20T13:51:10.060Z",
+  "node": "v24.15.0",
+  "mcpEntry": "bin/circuitguard-mcp.mjs",
+  "framing": "jsonl",
+  "requestedProtocolVersion": "2024-11-05",
+  "caseDir": "<REPO>\\examples\\01b_feedback_only",
+  "caseName": "01b_feedback_only",
+  "tempWorkspace": {
+    "baseLabel": "cli:--tmp-base",
+    "baseIsAscii": false,
+    "fallbackNotes": [],
+    "kept": false,
+    "path": null
+  },
+  "handshake": {
+    "ok": true,
+    "serverInfo": {
+      "name": "circuitguard-mcp",
+      "version": "0.2.5"
+    },
+    "protocolVersion": "2024-11-05"
+  },
+  "toolsList": {
+    "ok": true,
+    "count": 12,
+    "names": [
+      "check_eda_environment",
+      "inspect_project_hsg",
+      "query_lcsc_specs",
+      "extract_datasheet_constraints",
+      "run_electrical_audit",
+      "highlight_eda_markers",
+      "clear_eda_markers",
+      "export_visual_audit_report",
+      "plan_auto_fixes",
+      "apply_atomic_autofix",
+      "verify_five_gates",
+      "diff_project_netlists"
+    ]
+  },
+  "results": [
+    {
+      "name": "inspect_project_hsg",
+      "category": "offline",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 27,
+      "detail": "components=11, nets=6, hasPcb=true"
+    },
+    {
+      "name": "query_lcsc_specs",
+      "category": "offline",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 21,
+      "detail": "total=11, known=11, unknown=0"
+    },
+    {
+      "name": "extract_datasheet_constraints",
+      "category": "offline",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 6,
+      "detail": "kind=regulator_adj, vrefV=1.221, layoutGuidelines=ok"
+    },
+    {
+      "name": "run_electrical_audit",
+      "category": "offline",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 19,
+      "detail": "critical=1, warning=0, info=0, schMarkers=4, pcbMarkers=4"
+    },
+    {
+      "name": "plan_auto_fixes",
+      "category": "offline",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 35,
+      "detail": "statusPreview=WILL_APPLY_AND_VERIFY, wouldModify=true, plannedActions=1"
+    },
+    {
+      "name": "check_eda_environment",
+      "category": "live-eda",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 4143,
+      "detail": "connected=true, mode=HALF_OFFLINE, activeSessions=1, executable=lceda-pro"
+    },
+    {
+      "name": "highlight_eda_markers",
+      "category": "live-eda",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 33289,
+      "detail": "sch=4 (ok=true), pcb=4 (ok=true), reused=false",
+      "note": "visualCopy: case01b-feedback.eprj3: native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical",
+      "visualCopyDiff": {
+        "beforeDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+        "afterDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+        "byteIdentical": false,
+        "classification": "NATIVE_EDA_SERIALIZATION_METADATA",
+        "allowed": true,
+        "addedFiles": [],
+        "removedFiles": [],
+        "modifiedFiles": [
+          {
+            "relPath": "case01b-feedback.eprj3",
+            "beforeSha256": "64b02cd4c01ad87f8ae5d7b39ea8725cae915cac8e84802d09e652f66b467de3",
+            "afterSha256": "139503d2764428b88e5d4c798a0932a9e194e6c4bccdd0750ad62911f1898398",
+            "allowed": true,
+            "classification": "NATIVE_EDA_SERIALIZATION_METADATA",
+            "beforeTrailingEol": "LF",
+            "afterTrailingEol": "NONE",
+            "reason": "native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical"
+          }
+        ],
+        "summary": "case01b-feedback.eprj3: native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical"
+      }
+    },
+    {
+      "name": "clear_eda_markers",
+      "category": "live-eda",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 1735,
+      "detail": "clearedSessions=0, schCleared=true, pcbCleared=true",
+      "note": "No active matching session remained open after highlight_eda_markers closed its temporary headless session; verified clean no-op without touching user GUI windows.",
+      "visualCopyDiff": {
+        "beforeDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+        "afterDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+        "byteIdentical": true,
+        "classification": "UNCHANGED",
+        "allowed": true,
+        "addedFiles": [],
+        "removedFiles": [],
+        "modifiedFiles": [],
+        "summary": "UNCHANGED (byte-identical)"
+      }
+    },
+    {
+      "name": "export_visual_audit_report",
+      "category": "live-eda",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 47385,
+      "detail": "md/html/json OK, schPng=OK, pcbPng=OK, schMarkers=4, pcbMarkers=4",
+      "visualCopyDiff": {
+        "beforeDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+        "afterDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+        "byteIdentical": true,
+        "classification": "UNCHANGED",
+        "allowed": true,
+        "addedFiles": [],
+        "removedFiles": [],
+        "modifiedFiles": [],
+        "summary": "UNCHANGED (byte-identical)"
+      }
+    },
+    {
+      "name": "apply_atomic_autofix",
+      "category": "live-eda",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 39883,
+      "detail": "status=FIXED_VERIFIED, gates.allPassed=true, critical=1->0, pinNetDiff=0"
+    },
+    {
+      "name": "verify_five_gates",
+      "category": "live-eda",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 26183,
+      "detail": "target=fix-copy, isolatedCopy=true, allPassed=true, postCritical=0"
+    },
+    {
+      "name": "diff_project_netlists",
+      "category": "offline",
+      "status": "PASS",
+      "ok": true,
+      "durationMs": 30,
+      "detail": "targetB=fix-copy, byteIdentical=false, pinNetDiffCount=0"
+    }
+  ],
+  "integrity": {
+    "originalDigestBefore": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+    "originalDigestAfter": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+    "originalUnchanged": true,
+    "sourceCopyDigestBefore": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+    "sourceCopyDigestAfter": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+    "sourceCopyUnchanged": true,
+    "visualCopy": {
+      "initialDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+      "finalDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+      "overallClassification": "NATIVE_EDA_SERIALIZATION_METADATA",
+      "overallAllowed": true,
+      "overallSummary": "case01b-feedback.eprj3: native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical",
+      "addedFiles": [],
+      "removedFiles": [],
+      "modifiedFiles": [
+        {
+          "relPath": "case01b-feedback.eprj3",
+          "beforeSha256": "64b02cd4c01ad87f8ae5d7b39ea8725cae915cac8e84802d09e652f66b467de3",
+          "afterSha256": "139503d2764428b88e5d4c798a0932a9e194e6c4bccdd0750ad62911f1898398",
+          "allowed": true,
+          "classification": "NATIVE_EDA_SERIALIZATION_METADATA",
+          "beforeTrailingEol": "LF",
+          "afterTrailingEol": "NONE",
+          "reason": "native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical"
+        }
+      ],
+      "steps": [
+        {
+          "tool": "highlight_eda_markers",
+          "beforeDigest": "105e55cb6a46db77256a80a76c646725def9b0ffe9066824acc667bf9b5bbb08",
+          "afterDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+          "byteIdentical": false,
+          "classification": "NATIVE_EDA_SERIALIZATION_METADATA",
+          "allowed": true,
+          "addedFiles": [],
+          "removedFiles": [],
+          "modifiedFiles": [
+            {
+              "relPath": "case01b-feedback.eprj3",
+              "beforeSha256": "64b02cd4c01ad87f8ae5d7b39ea8725cae915cac8e84802d09e652f66b467de3",
+              "afterSha256": "139503d2764428b88e5d4c798a0932a9e194e6c4bccdd0750ad62911f1898398",
+              "allowed": true,
+              "classification": "NATIVE_EDA_SERIALIZATION_METADATA",
+              "beforeTrailingEol": "LF",
+              "afterTrailingEol": "NONE",
+              "reason": "native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical"
+            }
+          ],
+          "summary": "case01b-feedback.eprj3: native EDA serialization metadata: only trailing newline changed (LF -> NONE); body bytes and parsed JSON are identical"
+        },
+        {
+          "tool": "clear_eda_markers",
+          "beforeDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+          "afterDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+          "byteIdentical": true,
+          "classification": "UNCHANGED",
+          "allowed": true,
+          "addedFiles": [],
+          "removedFiles": [],
+          "modifiedFiles": [],
+          "summary": "UNCHANGED (byte-identical)"
+        },
+        {
+          "tool": "export_visual_audit_report",
+          "beforeDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+          "afterDigest": "679f2f7bf6aacac8a7413db48274eb768752ee67d82ca5abf89cf24bce2f4912",
+          "byteIdentical": true,
+          "classification": "UNCHANGED",
+          "allowed": true,
+          "addedFiles": [],
+          "removedFiles": [],
+          "modifiedFiles": [],
+          "summary": "UNCHANGED (byte-identical)"
+        }
+      ]
+    }
+  },
+  "stderr": "",
+  "exitInfo": {
+    "code": 0,
+    "signal": null
+  },
+  "cleanupError": null,
+  "passedCount": 12,
+  "failedCount": 0,
+  "blockedCount": 0,
+  "all12Passed": true
+}

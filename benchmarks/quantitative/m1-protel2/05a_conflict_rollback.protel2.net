@@ -1,0 +1,430 @@
+PROTEL NETLIST 2.0
+[
+DESIGNATOR
+J1
+FOOTPRINT
+CONN-TH_B2B-PH-K-S
+PARTTYPE
+B2B-PH-K-S
+DESCRIPTION
+插针结构:1x2P;间距:2mm;安装方式:直插;参考系列:PH;总PIN数:2P;排数:1;每排PIN数:2;行距:-;额定电流:2A;触头材质:黄铜;触头镀层:锡;工作温度范围:-25℃~+85℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+B2B-PH-K-S
+PCB Layer
+Default
+Symbol
+B2B-PH-K-S
+Designator
+J1
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+插针结构:1x2P;间距:2mm;安装方式:直插;参考系列:PH;总PIN数:2P;排数:1;每排PIN数:2;行距:-;额定电流:2A;触头材质:黄铜;触头镀层:锡;工作温度范围:-25℃~+85℃;
+Name
+B2B-PH-K-S
+Y-Width of Bottom Edge on Board
+4.5mm
+X-Length of Bottom Edge on Board (Spacing Line)
+5.9mm
+Z-Height of the Board
+6mm
+Colour
+白色
+Supplementary Features
+打K脚
+Flame Retardant Rating
+UL94V-0
+Plastic Material
+PA66
+Rated Voltage (Max)
+100V
+Operating Temperature Range
+-25℃~+85℃
+Contact Plating
+锡
+Contact Material
+黄铜
+Current Rating (Max)
+2A
+Row Spacing
+-
+Number of PINs Per Row
+2
+Number of Rows
+1
+Number of Pins
+2P
+Reference Series
+PH
+Mounting Style
+直插
+Pitch
+2mm
+Pins Structure
+1x2P
+3D Model Title
+CONN-TH_PH2.00-LI-2P
+Supplier
+LCSC
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20181010/C265101_22107ACC4D8714694FDA2DD97145FA81.pdf
+JLCPCB Part Class
+Extended Part
+Supplier Footprint
+插件,P=2mm
+Manufacturer Part
+B2B-PH-K-S
+Manufacturer
+JST
+Supplier Part
+C20504437
+LCSC Part Name
+1x2P 间距:2mm 直插 系列:PH
+Unique ID
+gge1
+
+*
+]
+[
+DESIGNATOR
+C1
+FOOTPRINT
+C0805
+PARTTYPE
+CL21A106KAYNNNE_C15850
+DESCRIPTION
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+CL21A106KAYNNNE_C15850
+PCB Layer
+Default
+Symbol
+CL21A106KAYNNNE
+Designator
+C1
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+容值:10uF;精度:±10%;额定电压:25V;温度系数:X5R;
+Name
+10uF
+Temperature Coefficient
+X5R
+Voltage Rating
+25V
+Tolerance
+±10%
+Value
+10uF
+3D Model Title
+C0805_L2.0-W1.3-H1.3
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/CL21A106KAYNNNE/16532.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0805
+Manufacturer Part
+CL21A106KAYNNNE
+Manufacturer
+SAMSUNG(三星)
+Supplier Part
+C15850
+LCSC Part Name
+10uF ±10% 25V
+Unique ID
+gge2
+
+*
+]
+[
+DESIGNATOR
+R1
+FOOTPRINT
+R0603
+PARTTYPE
+0603WAF1001T5E
+DESCRIPTION
+电阻类型:厚膜电阻;阻值:1kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+0603WAF1001T5E
+PCB Layer
+Default
+Symbol
+0603WAF1001T5E
+Designator
+R1
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+电阻类型:厚膜电阻;阻值:1kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;
+Name
+1kΩ
+Operating Temperature
+-55℃~+155℃
+Temperature Coefficient
+±100ppm/℃
+Voltage-Supply(Max)
+75V
+Power(Watts)
+100mW
+Tolerance
+±1%
+Value
+1kΩ
+Type
+厚膜电阻
+3D Model Title
+R0603
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/0603WAF1001T5E/21904.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0603
+Manufacturer Part
+0603WAF1001T5E
+Manufacturer
+UNI-ROYAL(厚声)
+Supplier Part
+C21190
+LCSC Part Name
+1kΩ ±1% 100mW 厚膜电阻
+Unique ID
+gge3
+
+*
+]
+[
+DESIGNATOR
+LED1
+FOOTPRINT
+LED-SMD_L1.6-W0.8-R-RD
+PARTTYPE
+KT-0603R
+DESCRIPTION
+灯头类型:1.6mmx0.8mm方形灯头;发光颜色:红色;正向压降(Vf):1.8V~2.4V;功率:40mW;正向电流:20mA;波长:615nm~630nm;二极管配置:独立二极管;透镜颜色:无色透明透镜;色温:-;发光强度:300mcd;发光角度:120°;载带方式:-;工作温度:-40℃~+85℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+KT-0603R
+PCB Layer
+Default
+Symbol
+KT-0603R
+Designator
+LED1
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+灯头类型:1.6mmx0.8mm方形灯头;发光颜色:红色;正向压降(Vf):1.8V~2.4V;功率:40mW;正向电流:20mA;波长:615nm~630nm;二极管配置:独立二极管;透镜颜色:无色透明透镜;色温:-;发光强度:300mcd;发光角度:120°;载带方式:-;工作温度:-40℃~+85℃;
+Name
+KT-0603R
+Operating Temperature
+-40℃~+85℃
+Mounting Style
+-
+Viewing Angle
+120°
+Luminous Intensity
+300mcd
+Color Temperature
+-
+Lens Color
+无色透明透镜
+Diode Configuration
+独立二极管
+Peak Wavelength
+645nm
+Wavelength - Dominant
+615nm~630nm
+Forward Current
+20mA
+Power(Watts)
+40mW
+Voltage - Forward(Vf)
+1.8V~2.4V
+Illumination Color
+红色
+Lamp Holder Type
+1.6mmx0.8mm方形灯头
+3D Model Title
+LED0603_L1.6-W0.8-H0.6
+Supplier
+LCSC
+Datasheet
+https://item.szlcsc.com/datasheet/KT-0603R/2659.html
+JLCPCB Part Class
+Basic Part
+Supplier Footprint
+0603
+Manufacturer Part
+KT-0603R
+Manufacturer
+KENTO
+Supplier Part
+C2286
+LCSC Part Name
+0603 红灯 高亮
+Unique ID
+gge4
+
+*
+]
+[
+DESIGNATOR
+J2
+FOOTPRINT
+CONN-TH_B2B-PH-K-S
+PARTTYPE
+B2B-PH-K-S
+DESCRIPTION
+插针结构:1x2P;间距:2mm;安装方式:直插;参考系列:PH;总PIN数:2P;排数:1;每排PIN数:2;行距:-;额定电流:2A;触头材质:黄铜;触头镀层:锡;工作温度范围:-25℃~+85℃;
+Component Kind
+Standard
+Add into BOM
+yes
+Convert to PCB
+yes
+Device
+B2B-PH-K-S
+PCB Layer
+Default
+Symbol
+B2B-PH-K-S
+Designator
+J2
+Channel ID
+
+Group ID
+
+Reuse Block
+
+Description
+插针结构:1x2P;间距:2mm;安装方式:直插;参考系列:PH;总PIN数:2P;排数:1;每排PIN数:2;行距:-;额定电流:2A;触头材质:黄铜;触头镀层:锡;工作温度范围:-25℃~+85℃;
+Name
+B2B-PH-K-S
+Y-Width of Bottom Edge on Board
+4.5mm
+X-Length of Bottom Edge on Board (Spacing Line)
+5.9mm
+Z-Height of the Board
+6mm
+Colour
+白色
+Supplementary Features
+打K脚
+Flame Retardant Rating
+UL94V-0
+Plastic Material
+PA66
+Rated Voltage (Max)
+100V
+Operating Temperature Range
+-25℃~+85℃
+Contact Plating
+锡
+Contact Material
+黄铜
+Current Rating (Max)
+2A
+Row Spacing
+-
+Number of PINs Per Row
+2
+Number of Rows
+1
+Number of Pins
+2P
+Reference Series
+PH
+Mounting Style
+直插
+Pitch
+2mm
+Pins Structure
+1x2P
+3D Model Title
+CONN-TH_PH2.00-LI-2P
+Supplier
+LCSC
+Datasheet
+https://atta.szlcsc.com/upload/public/pdf/source/20181010/C265101_22107ACC4D8714694FDA2DD97145FA81.pdf
+JLCPCB Part Class
+Extended Part
+Supplier Footprint
+插件,P=2mm
+Manufacturer Part
+B2B-PH-K-S
+Manufacturer
+JST
+Supplier Part
+C20504437
+LCSC Part Name
+1x2P 间距:2mm 直插 系列:PH
+Unique ID
+gge5
+
+*
+]
+(
+VBUS 
+J1-1 B2B-PH-K-S-1 Passive 
+C1-1 CL21A106KAYNNNE_C15850-1 Passive 
+R1-1 0603WAF1001T5E-1 Input   
+J2-1 B2B-PH-K-S-1 Passive 
+)
+(
+GND 
+J1-2 B2B-PH-K-S-2 Passive 
+C1-2 CL21A106KAYNNNE_C15850-2 Passive 
+LED1-2 KT-0603R-K Passive 
+J2-2 B2B-PH-K-S-2 Passive 
+)
+(
+LED_A 
+R1-2 0603WAF1001T5E-2 Input   
+LED1-1 KT-0603R-A Passive 
+)

@@ -1,0 +1,4095 @@
+{
+  "schemaVersion": 1,
+  "mode": "live",
+  "timestamp": "2026-12-20T13:57:11.392Z",
+  "node": "v24.15.0",
+  "thresholdMm": 0.1,
+  "microSegmentMaxLengthMm": 0.001,
+  "maxNonTargetMicroSegments": 1,
+  "strictBoardParity": false,
+  "hasUnconfirmedDiscrepancies": true,
+  "ok": true,
+  "sessionCleanup": {
+    "createdSessionIds": [
+      "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
+      "a42fb132-69e4-4013-b0db-3c62f21d4224"
+    ],
+    "sessionListOk": true,
+    "remainingCreatedSessionIds": [],
+    "activeRemainingSessions": [],
+    "closedHistoricalSessionIds": [
+      "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
+      "a42fb132-69e4-4013-b0db-3c62f21d4224"
+    ],
+    "closedHistoricalSessions": [
+      {
+        "sessionId": "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
+        "status": "closed",
+        "origin": "cli"
+      },
+      {
+        "sessionId": "a42fb132-69e4-4013-b0db-3c62f21d4224",
+        "status": "closed",
+        "origin": "cli"
+      }
+    ],
+    "userSessionsUntouched": 0,
+    "ok": true,
+    "closeResults": [
+      {
+        "caseId": "Case-02",
+        "sessionId": "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
+        "closedOk": true,
+        "closeError": null
+      },
+      {
+        "caseId": "Case-03",
+        "sessionId": "a42fb132-69e4-4013-b0db-3c62f21d4224",
+        "closedOk": true,
+        "closeError": null
+      }
+    ],
+    "allClosedOk": true
+  },
+  "sourceIntegrity": {
+    "Case-02": {
+      "sourceUnchanged": true,
+      "workingCopyDigestChanged": false
+    },
+    "Case-03": {
+      "sourceUnchanged": true,
+      "workingCopyDigestChanged": false
+    }
+  },
+  "cases": [
+    {
+      "caseId": "Case-02",
+      "caseKey": "02",
+      "folder": "02_typec_i2c_power_track",
+      "dumpMeta": {
+        "source": "eda_live_pcb_api",
+        "capturedAt": "2026-12-20T13:56:51.600Z",
+        "editorVersion": "4.1.123",
+        "isClient": true,
+        "frontendUnit": "mil",
+        "unit": "mil",
+        "apisUsed": [
+          "eda.pcb_PrimitiveLine.getAll",
+          "eda.pcb_PrimitiveLine.getAllPrimitiveId",
+          "eda.pcb_PrimitiveLine.get",
+          "eda.pcb_PrimitiveArc.getAll",
+          "eda.pcb_PrimitiveVia.getAll",
+          "eda.pcb_PrimitiveComponent.getAll",
+          "eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId",
+          "eda.sys_Unit.getFrontendDataUnit",
+          "eda.sys_Environment.getEditorCurrentVersion"
+        ],
+        "counts": {
+          "lines": 87,
+          "arcs": 0,
+          "vias": 0,
+          "components": 9,
+          "pads": 70
+        }
+      },
+      "thresholdMm": 0.1,
+      "maxErrorMm": 0.0014,
+      "rawMaxErrorMm": 0.0014433369807505987,
+      "strictBoardParity": false,
+      "hasUnconfirmedDiscrepancies": true,
+      "targetChecksOk": true,
+      "ok": true,
+      "unitSanity": {
+        "pair": "U3.4 <-> U3.5",
+        "declaredUnit": "mil",
+        "frontendUnit": "mil",
+        "measuredMil": 31.5,
+        "measuredMm": 0.8001,
+        "expectedRangeMm": [
+          0.3,
+          1.5
+        ],
+        "ok": true
+      },
+      "boardSummaryCheck": {
+        "liveTotalLinesAllLayers": 87,
+        "liveCopperLines": 87,
+        "hsgTrackCount": 88,
+        "liveCopperArcs": 0,
+        "trackIds": {
+          "liveCount": 87,
+          "otherCount": 88,
+          "missingInOther": [],
+          "extraInOther": [
+            "9fc03f4a8f7c0b06"
+          ],
+          "exactMatch": false
+        },
+        "strictBoardParity": false,
+        "microSegmentThresholdMm": 0.001,
+        "maxAllowedNonTargetMicroSegments": 1,
+        "onlyNonTargetMicroSegmentDiff": true,
+        "discrepancyDiagnostics": [
+          {
+            "primitiveId": "9fc03f4a8f7c0b06",
+            "direction": "hsg_only_missing_from_live_getAll",
+            "net": "I2C_SDA",
+            "layerId": 1,
+            "startXMil": 1354.9966,
+            "startYMil": -257.6493,
+            "endXMil": 1354.9966,
+            "endYMil": -257.6393,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 0.01,
+            "lengthMm": 0.000254,
+            "microSegmentThresholdMm": 0.001,
+            "isTargetNet": false,
+            "isMicroSegment": true,
+            "inGetAllPrimitiveId": false,
+            "nativeProbe": {
+              "getReturned": false,
+              "error": null,
+              "primitive": null,
+              "nativePrimitiveLengthMm": null
+            },
+            "originStatus": "unconfirmed_absent_from_getAll_getAllPrimitiveId_and_get",
+            "note": "Diagnostic only: strictBoardParity remains false whenever live getAll() and HSG differ.",
+            "eligibleAsNonBlockingMicroSegment": true,
+            "nonBlockingForTargetM4": true
+          }
+        ],
+        "linePrimitiveIdsCheck": {
+          "available": true,
+          "ok": true,
+          "getAllCount": 87,
+          "getAllPrimitiveIdCount": 87,
+          "extraIdsInGetAllPrimitiveId": [],
+          "missingIdsInGetAllPrimitiveId": [],
+          "extraIdProbes": []
+        },
+        "nonBlockingForTargetM4": true,
+        "ok": false
+      },
+      "diagnosticLineProbes": {
+        "schemaVersion": 1,
+        "diagnosticOnly": true,
+        "capturedAt": "2026-12-20T13:56:52.395Z",
+        "pcbUuid": "e594ae4f778a862f",
+        "getAllPrimitiveIdCount": 87,
+        "apisUsed": [
+          "eda.pcb_PrimitiveLine.getAllPrimitiveId",
+          "eda.pcb_PrimitiveLine.get"
+        ],
+        "probes": [
+          {
+            "primitiveId": "9fc03f4a8f7c0b06",
+            "inGetAllPrimitiveId": false,
+            "getReturned": false,
+            "error": null,
+            "primitive": null
+          }
+        ]
+      },
+      "perNetStats": [
+        {
+          "net": "GND",
+          "liveSegmentCount": 53,
+          "hsgSegmentCount": 53,
+          "idDiff": {
+            "liveCount": 53,
+            "otherCount": 53,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 5050.917481,
+          "hsgTotalLengthMil": 5050.9175,
+          "liveTotalLengthMm": 128.293304,
+          "hsgTotalLengthMm": 128.2933,
+          "liveLayers": [
+            1,
+            2
+          ],
+          "hsgLayers": [
+            1,
+            2
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "I2C_SCL",
+          "liveSegmentCount": 3,
+          "hsgSegmentCount": 3,
+          "idDiff": {
+            "liveCount": 3,
+            "otherCount": 3,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 425.107561,
+          "hsgTotalLengthMil": 425.1076,
+          "liveTotalLengthMm": 10.797732,
+          "hsgTotalLengthMm": 10.7977,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000001
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "I2C_SDA",
+          "liveSegmentCount": 5,
+          "hsgSegmentCount": 6,
+          "idDiff": {
+            "liveCount": 5,
+            "otherCount": 6,
+            "missingInOther": [],
+            "extraInOther": [
+              "9fc03f4a8f7c0b06"
+            ],
+            "exactMatch": false
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 533.36106,
+          "hsgTotalLengthMil": 533.3711,
+          "liveTotalLengthMm": 13.547371,
+          "hsgTotalLengthMm": 13.5476,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000255
+          },
+          "strictParityOk": false,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "rawDiscrepancy": [
+            {
+              "primitiveId": "9fc03f4a8f7c0b06",
+              "direction": "hsg_only_missing_from_live_getAll",
+              "net": "I2C_SDA",
+              "layerId": 1,
+              "startXMil": 1354.9966,
+              "startYMil": -257.6493,
+              "endXMil": 1354.9966,
+              "endYMil": -257.6393,
+              "widthMil": 10,
+              "widthMm": 0.254,
+              "lengthMil": 0.01,
+              "lengthMm": 0.000254,
+              "microSegmentThresholdMm": 0.001,
+              "isTargetNet": false,
+              "isMicroSegment": true,
+              "inGetAllPrimitiveId": false,
+              "nativeProbe": {
+                "getReturned": false,
+                "error": null,
+                "primitive": null,
+                "nativePrimitiveLengthMm": null
+              },
+              "originStatus": "unconfirmed_absent_from_getAll_getAllPrimitiveId_and_get",
+              "note": "Diagnostic only: strictBoardParity remains false whenever live getAll() and HSG differ.",
+              "eligibleAsNonBlockingMicroSegment": true,
+              "nonBlockingForTargetM4": true
+            }
+          ],
+          "ok": false
+        },
+        {
+          "net": "VBUS",
+          "liveSegmentCount": 14,
+          "hsgSegmentCount": 14,
+          "idDiff": {
+            "liveCount": 14,
+            "otherCount": 14,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 6,
+          "hsgMinWidthMil": 6,
+          "liveMinWidthMm": 0.1524,
+          "hsgMinWidthMm": 0.1524,
+          "liveMaxWidthMil": 6,
+          "hsgMaxWidthMil": 6,
+          "liveTotalLengthMil": 2429.130418,
+          "hsgTotalLengthMil": 2429.1303,
+          "liveTotalLengthMm": 61.699913,
+          "hsgTotalLengthMm": 61.6999,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000003
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "VCC_3V3",
+          "liveSegmentCount": 12,
+          "hsgSegmentCount": 12,
+          "idDiff": {
+            "liveCount": 12,
+            "otherCount": 12,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 1611.965806,
+          "hsgTotalLengthMil": 1611.9659,
+          "liveTotalLengthMm": 40.943931,
+          "hsgTotalLengthMm": 40.9439,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000002
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        }
+      ],
+      "primaryCheck": {
+        "type": "power_trace_width",
+        "findingId": "CG-003",
+        "findingCode": "PCB_TRACE_CURRENT_UNDERSIZE",
+        "net": "VBUS",
+        "liveArcCountOnNet": 0,
+        "idDiff": {
+          "liveCount": 14,
+          "otherCount": 14,
+          "missingInOther": [],
+          "extraInOther": [],
+          "exactMatch": true
+        },
+        "liveMinWidthMil": 6,
+        "liveMinWidthMm": 0.1524,
+        "hsgMinWidthMil": 6,
+        "findingCurrentMinWidthMil": 6,
+        "findingMathActualMil": 6,
+        "independentIpc2221": {
+          "currentA": 1.5,
+          "tempRiseC": 10,
+          "copperOz": 1,
+          "requiredWidthMil": 20.6879,
+          "requiredWidthMm": 0.5255,
+          "ceilRequiredWidthMil": 21,
+          "findingMathWMinMil": 20.69,
+          "findingSuggestedRequiredMil": 21
+        },
+        "minWidthErrorMm": {
+          "vsHsg": 0,
+          "vsFindingAction": 0,
+          "vsFindingMath": 0,
+          "ipcRequiredVsFindingMath": 0.0001
+        },
+        "offendingIdDiff": {
+          "liveCount": 14,
+          "otherCount": 14,
+          "missingInOther": [],
+          "extraInOther": [],
+          "exactMatch": true
+        },
+        "markerDisplayCapNote": "auditor.ts emits badTracks.slice(0, 10) in pcbMarkers while offendingTrackIds holds all offending segments.",
+        "markerCount": 10,
+        "markerComparisons": [
+          {
+            "primitiveId": "9f4012ebe3982018",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 847.7479,
+              "y": -359.4491
+            },
+            "findingMarkerMil": {
+              "x": 847.75,
+              "y": -359.45
+            },
+            "errorMm": {
+              "dx": 0.0001,
+              "dy": 0,
+              "midpointEuclidean": 0.0001
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "6f205c2368716ec3",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 639.1934,
+              "y": -359.4491
+            },
+            "findingMarkerMil": {
+              "x": 639.19,
+              "y": -359.45
+            },
+            "errorMm": {
+              "dx": 0.0001,
+              "dy": 0,
+              "midpointEuclidean": 0.0001
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "3af8776e5b1259eb",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 436.7889,
+              "y": -382.4791
+            },
+            "findingMarkerMil": {
+              "x": 436.79,
+              "y": -382.48
+            },
+            "errorMm": {
+              "dx": 0,
+              "dy": 0,
+              "midpointEuclidean": 0
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "3a66a21719b1ef94",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 348.0841,
+              "y": -405.509
+            },
+            "findingMarkerMil": {
+              "x": 348.08,
+              "y": -405.51
+            },
+            "errorMm": {
+              "dx": 0.0001,
+              "dy": 0,
+              "midpointEuclidean": 0.0001
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "9c9d246773af7e42",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 270.9643,
+              "y": -594.4985
+            },
+            "findingMarkerMil": {
+              "x": 270.96,
+              "y": -594.5
+            },
+            "errorMm": {
+              "dx": 0.0001,
+              "dy": 0,
+              "midpointEuclidean": 0.0001
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "79145bdf58f0f2ef",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 252.8994,
+              "y": -587.8785
+            },
+            "findingMarkerMil": {
+              "x": 252.9,
+              "y": -587.88
+            },
+            "errorMm": {
+              "dx": 0,
+              "dy": 0,
+              "midpointEuclidean": 0
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "a3381e50ced1fe4e",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 246.2794,
+              "y": -500.4287
+            },
+            "findingMarkerMil": {
+              "x": 246.28,
+              "y": -500.43
+            },
+            "errorMm": {
+              "dx": 0,
+              "dy": 0,
+              "midpointEuclidean": 0
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "fa79e2160d7b184f",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 253.3244,
+              "y": -412.5539
+            },
+            "findingMarkerMil": {
+              "x": 253.32,
+              "y": -412.55
+            },
+            "errorMm": {
+              "dx": 0.0001,
+              "dy": 0.0001,
+              "midpointEuclidean": 0.0001
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "18be29bf0dc08f91",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 271.3893,
+              "y": -405.509
+            },
+            "findingMarkerMil": {
+              "x": 271.39,
+              "y": -405.51
+            },
+            "errorMm": {
+              "dx": 0,
+              "dy": 0,
+              "midpointEuclidean": 0
+            },
+            "ok": true
+          },
+          {
+            "primitiveId": "cde6c14e56130a89",
+            "foundInLiveNet": true,
+            "layerMatch": true,
+            "liveMidMil": {
+              "x": 818.5679,
+              "y": -338.6942
+            },
+            "findingMarkerMil": {
+              "x": 818.57,
+              "y": -338.69
+            },
+            "errorMm": {
+              "dx": 0.0001,
+              "dy": 0.0001,
+              "midpointEuclidean": 0.0001
+            },
+            "ok": true
+          }
+        ],
+        "segments": [
+          {
+            "primitiveId": "18be29bf0dc08f91",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 260.3693,
+              "startYMil": -405.509,
+              "endXMil": 282.4093,
+              "endYMil": -405.509,
+              "midXMil": 271.3893,
+              "midYMil": -405.509,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 22.04,
+              "lengthMm": 0.5598
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 260.3693,
+              "startYMil": -405.509,
+              "endXMil": 282.4093,
+              "endYMil": -405.509,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 22.04,
+              "lengthMm": 0.5598
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 8.881784197001252e-16,
+            "ok": true
+          },
+          {
+            "primitiveId": "212b6c8b299e71e7",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 818.5679,
+              "startYMil": -317.9392,
+              "endXMil": 740.6281,
+              "endYMil": -239.9994,
+              "midXMil": 779.598,
+              "midYMil": -278.9693,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 110.2235,
+              "lengthMm": 2.7997
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 818.5679,
+              "startYMil": -317.9392,
+              "endXMil": 740.6281,
+              "endYMil": -239.9994,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 110.2235,
+              "lengthMm": 2.7997
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 5.640996221245587e-7,
+            "ok": true
+          },
+          {
+            "primitiveId": "3a66a21719b1ef94",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 413.7589,
+              "startYMil": -405.509,
+              "endXMil": 282.4093,
+              "endYMil": -405.509,
+              "midXMil": 348.0841,
+              "midYMil": -405.509,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 131.3496,
+              "lengthMm": 3.3363
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 413.7589,
+              "startYMil": -405.509,
+              "endXMil": 282.4093,
+              "endYMil": -405.509,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 131.3496,
+              "lengthMm": 3.3363
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 0,
+            "ok": true
+          },
+          {
+            "primitiveId": "3af8776e5b1259eb",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 459.8188,
+              "startYMil": -359.4491,
+              "endXMil": 413.7589,
+              "endYMil": -405.509,
+              "midXMil": 436.7889,
+              "midYMil": -382.4791,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 65.1385,
+              "lengthMm": 1.6545
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 459.8188,
+              "startYMil": -359.4491,
+              "endXMil": 413.7589,
+              "endYMil": -405.509,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 65.1385,
+              "lengthMm": 1.6545
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 8.956433337203862e-7,
+            "ok": true
+          },
+          {
+            "primitiveId": "6f205c2368716ec3",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 818.5679,
+              "startYMil": -359.4491,
+              "endXMil": 459.8188,
+              "endYMil": -359.4491,
+              "midXMil": 639.1934,
+              "midYMil": -359.4491,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 358.7491,
+              "lengthMm": 9.1122
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 818.5679,
+              "startYMil": -359.4491,
+              "endXMil": 459.8188,
+              "endYMil": -359.4491,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 358.7491,
+              "lengthMm": 9.1122
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 0,
+            "ok": true
+          },
+          {
+            "primitiveId": "79145bdf58f0f2ef",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 259.5193,
+              "startYMil": -594.4985,
+              "endXMil": 246.2794,
+              "endYMil": -581.2585,
+              "midXMil": 252.8994,
+              "midYMil": -587.8785,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 18.7241,
+              "lengthMm": 0.4756
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 259.5193,
+              "startYMil": -594.4985,
+              "endXMil": 246.2794,
+              "endYMil": -581.2585,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 18.7241,
+              "lengthMm": 0.4756
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 4.281239892045541e-7,
+            "ok": true
+          },
+          {
+            "primitiveId": "7e48c047b3dde6db",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 1808.9954,
+              "startYMil": -209.6195,
+              "endXMil": 2080.0047,
+              "endYMil": -480.6288,
+              "midXMil": 1944.5001,
+              "midYMil": -345.1241,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 383.265,
+              "lengthMm": 9.7349
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 1808.9954,
+              "startYMil": -209.6195,
+              "endXMil": 2080.0047,
+              "endYMil": -480.6288,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 383.265,
+              "lengthMm": 9.7349
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 7.00766666028585e-7,
+            "ok": true
+          },
+          {
+            "primitiveId": "9c9d246773af7e42",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 282.4093,
+              "startYMil": -594.4985,
+              "endXMil": 259.5193,
+              "endYMil": -594.4985,
+              "midXMil": 270.9643,
+              "midYMil": -594.4985,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 22.89,
+              "lengthMm": 0.5814
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 282.4093,
+              "startYMil": -594.4985,
+              "endXMil": 259.5193,
+              "endYMil": -594.4985,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 22.89,
+              "lengthMm": 0.5814
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 3.3306690738754696e-16,
+            "ok": true
+          },
+          {
+            "primitiveId": "9f4012ebe3982018",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 876.9278,
+              "startYMil": -359.4491,
+              "endXMil": 818.5679,
+              "endYMil": -359.4491,
+              "midXMil": 847.7479,
+              "midYMil": -359.4491,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 58.3599,
+              "lengthMm": 1.4823
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 876.9278,
+              "startYMil": -359.4491,
+              "endXMil": 818.5679,
+              "endYMil": -359.4491,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 58.3599,
+              "lengthMm": 1.4823
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 2.887645678129047e-15,
+            "ok": true
+          },
+          {
+            "primitiveId": "a3381e50ced1fe4e",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 246.2794,
+              "startYMil": -581.2585,
+              "endXMil": 246.2794,
+              "endYMil": -419.5989,
+              "midXMil": 246.2794,
+              "midYMil": -500.4287,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 161.6596,
+              "lengthMm": 4.1062
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 246.2794,
+              "startYMil": -581.2585,
+              "endXMil": 246.2794,
+              "endYMil": -419.5989,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 161.6596,
+              "lengthMm": 4.1062
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 0,
+            "ok": true
+          },
+          {
+            "primitiveId": "cde6c14e56130a89",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 818.5679,
+              "startYMil": -359.4491,
+              "endXMil": 818.5679,
+              "endYMil": -317.9392,
+              "midXMil": 818.5679,
+              "midYMil": -338.6942,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 41.5099,
+              "lengthMm": 1.0544
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 818.5679,
+              "startYMil": -359.4491,
+              "endXMil": 818.5679,
+              "endYMil": -317.9392,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 41.5099,
+              "lengthMm": 1.0544
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 8.881784197001252e-16,
+            "ok": true
+          },
+          {
+            "primitiveId": "ea4e8c97c58b3fcc",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 926.8876,
+              "startYMil": -209.6195,
+              "endXMil": 1808.9954,
+              "endYMil": -209.6195,
+              "midXMil": 1367.9415,
+              "midYMil": -209.6195,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 882.1078,
+              "lengthMm": 22.4055
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 926.8876,
+              "startYMil": -209.6195,
+              "endXMil": 1808.9954,
+              "endYMil": -209.6195,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 882.1078,
+              "lengthMm": 22.4055
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 0,
+            "ok": true
+          },
+          {
+            "primitiveId": "f4493aa6c55bc1d0",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 818.5679,
+              "startYMil": -317.9392,
+              "endXMil": 926.8876,
+              "endYMil": -209.6195,
+              "midXMil": 872.7278,
+              "midYMil": -263.7793,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 153.1872,
+              "lengthMm": 3.891
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 818.5679,
+              "startYMil": -317.9392,
+              "endXMil": 926.8876,
+              "endYMil": -209.6195,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 153.1872,
+              "lengthMm": 3.891
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 2.84170501352321e-7,
+            "ok": true
+          },
+          {
+            "primitiveId": "fa79e2160d7b184f",
+            "net": "VBUS",
+            "layerId": 1,
+            "foundInHsg": true,
+            "unit": "mil/mm",
+            "netMatch": true,
+            "layerMatch": true,
+            "endpointsReversed": false,
+            "live": {
+              "startXMil": 246.2794,
+              "startYMil": -419.5989,
+              "endXMil": 260.3693,
+              "endYMil": -405.509,
+              "midXMil": 253.3244,
+              "midYMil": -412.5539,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 19.9261,
+              "lengthMm": 0.5061
+            },
+            "hsg": {
+              "net": "VBUS",
+              "layerId": 1,
+              "startXMil": 246.2794,
+              "startYMil": -419.5989,
+              "endXMil": 260.3693,
+              "endYMil": -405.509,
+              "widthMil": 6,
+              "widthMm": 0.1524,
+              "lengthMil": 19.9261,
+              "lengthMm": 0.5061
+            },
+            "errorMm": {
+              "endpointMax": 0,
+              "width": 0,
+              "length": 0,
+              "midpointMax": 0
+            },
+            "maxErrorMm": 0,
+            "rawMaxErrorMm": 7.028810090625726e-7,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "sampleTrackShortfalls": [],
+      "sampleTracks": [
+        {
+          "primitiveId": "12c188ce9073c447",
+          "net": "VCC_3V3",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 980.6275,
+            "startYMil": -449.9989,
+            "endXMil": 1172.987,
+            "endYMil": -257.6393,
+            "midXMil": 1076.8073,
+            "midYMil": -353.8191,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 272.0375,
+            "lengthMm": 6.9098
+          },
+          "hsg": {
+            "net": "VCC_3V3",
+            "layerId": 1,
+            "startXMil": 980.6275,
+            "startYMil": -449.9989,
+            "endXMil": 1172.987,
+            "endYMil": -257.6393,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 272.0375,
+            "lengthMm": 6.9098
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 3.9466533507948043e-7,
+          "ok": true
+        },
+        {
+          "primitiveId": "15d7c62e6a94d80e",
+          "net": "VCC_3V3",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 980.6275,
+            "startYMil": -449.9989,
+            "endXMil": 1090.6272,
+            "endYMil": -559.9986,
+            "midXMil": 1035.6274,
+            "midYMil": -504.9987,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 155.5631,
+            "lengthMm": 3.9513
+          },
+          "hsg": {
+            "net": "VCC_3V3",
+            "layerId": 1,
+            "startXMil": 980.6275,
+            "startYMil": -449.9989,
+            "endXMil": 1090.6272,
+            "endYMil": -559.9986,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 155.5631,
+            "lengthMm": 3.9513
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 8.230369199502263e-7,
+          "ok": true
+        },
+        {
+          "primitiveId": "16012863c553d810",
+          "net": "VCC_3V3",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1704.2457,
+            "startYMil": -727.7882,
+            "endXMil": 1696.5957,
+            "endYMil": -735.4381,
+            "midXMil": 1700.4207,
+            "midYMil": -731.6131,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 10.8187,
+            "lengthMm": 0.2748
+          },
+          "hsg": {
+            "net": "VCC_3V3",
+            "layerId": 1,
+            "startXMil": 1704.2457,
+            "startYMil": -727.7882,
+            "endXMil": 1696.5957,
+            "endYMil": -735.4381,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 10.8187,
+            "lengthMm": 0.2748
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 9.387406409988586e-7,
+          "ok": true
+        },
+        {
+          "primitiveId": "36db961d6ae5eb01",
+          "net": "VCC_3V3",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1692.4357,
+            "startYMil": -735.4381,
+            "endXMil": 1427.8764,
+            "endYMil": -735.4381,
+            "midXMil": 1560.1561,
+            "midYMil": -735.4381,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 264.5593,
+            "lengthMm": 6.7198
+          },
+          "hsg": {
+            "net": "VCC_3V3",
+            "layerId": 1,
+            "startXMil": 1692.4357,
+            "startYMil": -735.4381,
+            "endXMil": 1427.8764,
+            "endYMil": -735.4381,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 264.5593,
+            "lengthMm": 6.7198
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 2.6645352591003757e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "05d2e78901f72604",
+          "net": "GND",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1254.9968,
+            "startYMil": -380.429,
+            "endXMil": 1254.9968,
+            "endYMil": -462.3588,
+            "midXMil": 1254.9968,
+            "midYMil": -421.3939,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 81.9298,
+            "lengthMm": 2.081
+          },
+          "hsg": {
+            "net": "GND",
+            "layerId": 1,
+            "startXMil": 1254.9968,
+            "startYMil": -380.429,
+            "endXMil": 1254.9968,
+            "endYMil": -462.3588,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 81.9298,
+            "lengthMm": 2.081
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 0,
+          "ok": true
+        },
+        {
+          "primitiveId": "0e4218a784c098fa",
+          "net": "GND",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1584.236,
+            "startYMil": -655.7683,
+            "endXMil": 1403.3264,
+            "endYMil": -655.7683,
+            "midXMil": 1493.7812,
+            "midYMil": -655.7683,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 180.9096,
+            "lengthMm": 4.5951
+          },
+          "hsg": {
+            "net": "GND",
+            "layerId": 1,
+            "startXMil": 1584.236,
+            "startYMil": -655.7683,
+            "endXMil": 1403.3264,
+            "endYMil": -655.7683,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 180.9096,
+            "lengthMm": 4.5951
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 9.769962616701378e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "2b40bc137bd5f478",
+          "net": "GND",
+          "layerId": 2,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 44.2799,
+            "startYMil": -329.7192,
+            "endXMil": 87.5898,
+            "endYMil": -329.7192,
+            "midXMil": 65.9349,
+            "midYMil": -329.7192,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 43.3099,
+            "lengthMm": 1.1001
+          },
+          "hsg": {
+            "net": "GND",
+            "layerId": 2,
+            "startXMil": 44.2799,
+            "startYMil": -329.7192,
+            "endXMil": 87.5898,
+            "endYMil": -329.7192,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 43.3099,
+            "lengthMm": 1.1001
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 0,
+          "ok": true
+        },
+        {
+          "primitiveId": "9a054f933ccdbd57",
+          "net": "GND",
+          "layerId": 2,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 44.2799,
+            "startYMil": -670.2783,
+            "endXMil": 40.7599,
+            "endYMil": -666.7583,
+            "midXMil": 42.5199,
+            "midYMil": -668.5183,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 4.978,
+            "lengthMm": 0.1264
+          },
+          "hsg": {
+            "net": "GND",
+            "layerId": 2,
+            "startXMil": 44.2799,
+            "startYMil": -670.2783,
+            "endXMil": 40.7599,
+            "endYMil": -666.7583,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 4.978,
+            "lengthMm": 0.1264
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 8.061846532847472e-7,
+          "ok": true
+        },
+        {
+          "primitiveId": "0b0e112f9553a8af",
+          "net": "I2C_SCL",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1552.9861,
+            "startYMil": -567.2386,
+            "endXMil": 1531.1561,
+            "endYMil": -567.2386,
+            "midXMil": 1542.0711,
+            "midYMil": -567.2386,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 21.83,
+            "lengthMm": 0.5545
+          },
+          "hsg": {
+            "net": "I2C_SCL",
+            "layerId": 1,
+            "startXMil": 1552.9861,
+            "startYMil": -567.2386,
+            "endXMil": 1531.1561,
+            "endYMil": -567.2386,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 21.83,
+            "lengthMm": 0.5545
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 5.775291356258094e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "9006f23721ce818f",
+          "net": "I2C_SCL",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1304.9967,
+            "startYMil": -341.0791,
+            "endXMil": 1304.9967,
+            "endYMil": -257.6393,
+            "midXMil": 1304.9967,
+            "midYMil": -299.3592,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 83.4398,
+            "lengthMm": 2.1194
+          },
+          "hsg": {
+            "net": "I2C_SCL",
+            "layerId": 1,
+            "startXMil": 1304.9967,
+            "startYMil": -341.0791,
+            "endXMil": 1304.9967,
+            "endYMil": -257.6393,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 83.4398,
+            "lengthMm": 2.1194
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 7.105427357601002e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "1aadbc9cf2f3cc15",
+          "net": "I2C_SDA",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1552.9861,
+            "startYMil": -598.7385,
+            "endXMil": 1575.916,
+            "endYMil": -598.7385,
+            "midXMil": 1564.4511,
+            "midYMil": -598.7385,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 22.9299,
+            "lengthMm": 0.5824
+          },
+          "hsg": {
+            "net": "I2C_SDA",
+            "layerId": 1,
+            "startXMil": 1552.9861,
+            "startYMil": -598.7385,
+            "endXMil": 1575.916,
+            "endYMil": -598.7385,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 22.9299,
+            "lengthMm": 0.5824
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 3.552713678800501e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "64f356ca11505e1b",
+          "net": "I2C_SDA",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1597.2859,
+            "startYMil": -577.3685,
+            "endXMil": 1597.2859,
+            "endYMil": -397.289,
+            "midXMil": 1597.2859,
+            "midYMil": -487.3287,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 180.0795,
+            "lengthMm": 4.574
+          },
+          "hsg": {
+            "net": "I2C_SDA",
+            "layerId": 1,
+            "startXMil": 1597.2859,
+            "startYMil": -577.3685,
+            "endXMil": 1597.2859,
+            "endYMil": -397.289,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 180.0795,
+            "lengthMm": 4.574
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 7.105427357601002e-15,
+          "ok": true
+        }
+      ],
+      "samplePads": [
+        {
+          "target": "J1.A4B9",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "6d80cf7057adfa16",
+            "hsg": "6d80cf7057adfa16",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "6d80cf7057adfa16e38",
+            "hsgFootprintPadId": "e38",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": -90.00000000000001,
+            "hsg": 270
+          },
+          "net": {
+            "live": "VBUS",
+            "hsg": "VBUS",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 282.4,
+            "yMil": -405.5,
+            "xMm": 7.173,
+            "yMm": -10.2997
+          },
+          "hsg": {
+            "xMil": 282.405,
+            "yMil": -405.51,
+            "xMm": 7.1731,
+            "yMm": -10.3
+          },
+          "errorMm": {
+            "dx": 0.0001,
+            "dy": 0.0003,
+            "euclidean": 0.0003
+          },
+          "maxErrorMm": 0.0003,
+          "rawMaxErrorMm": 0.00028398063314221506,
+          "ok": true
+        },
+        {
+          "target": "J1.B4A9",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "6d80cf7057adfa16",
+            "hsg": "6d80cf7057adfa16",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "6d80cf7057adfa16e37",
+            "hsgFootprintPadId": "e37",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": -90.00000000000001,
+            "hsg": 270
+          },
+          "net": {
+            "live": "VBUS",
+            "hsg": "VBUS",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 282.4,
+            "yMil": -594.5,
+            "xMm": 7.173,
+            "yMm": -15.1003
+          },
+          "hsg": {
+            "xMil": 282.405,
+            "yMil": -594.5,
+            "xMm": 7.1731,
+            "yMm": -15.1003
+          },
+          "errorMm": {
+            "dx": 0.0001,
+            "dy": 0,
+            "euclidean": 0.0001
+          },
+          "maxErrorMm": 0.0001,
+          "rawMaxErrorMm": 0.0001269999999998845,
+          "ok": true
+        },
+        {
+          "target": "J1.A5",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "6d80cf7057adfa16",
+            "hsg": "6d80cf7057adfa16",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "6d80cf7057adfa16e28",
+            "hsgFootprintPadId": "e28",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": -90.00000000000001,
+            "hsg": 270
+          },
+          "net": {
+            "live": "",
+            "hsg": "",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 282.4,
+            "yMil": -450.8,
+            "xMm": 7.173,
+            "yMm": -11.4503
+          },
+          "hsg": {
+            "xMil": 282.405,
+            "yMil": -450.79,
+            "xMm": 7.1731,
+            "yMm": -11.4501
+          },
+          "errorMm": {
+            "dx": 0.0001,
+            "dy": 0.0003,
+            "euclidean": 0.0003
+          },
+          "maxErrorMm": 0.0003,
+          "rawMaxErrorMm": 0.00028398063314221506,
+          "ok": true
+        },
+        {
+          "target": "J1.B5",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "6d80cf7057adfa16",
+            "hsg": "6d80cf7057adfa16",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "6d80cf7057adfa16e34",
+            "hsgFootprintPadId": "e34",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": -90.00000000000001,
+            "hsg": 270
+          },
+          "net": {
+            "live": "",
+            "hsg": "",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 282.4,
+            "yMil": -568.9,
+            "xMm": 7.173,
+            "yMm": -14.4501
+          },
+          "hsg": {
+            "xMil": 282.405,
+            "yMil": -568.9,
+            "xMm": 7.1731,
+            "yMm": -14.4501
+          },
+          "errorMm": {
+            "dx": 0.0001,
+            "dy": 0,
+            "euclidean": 0.0001
+          },
+          "maxErrorMm": 0.0001,
+          "rawMaxErrorMm": 0.0001269999999998845,
+          "ok": true
+        },
+        {
+          "target": "J2.1",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "84629a3e05a11b2a",
+            "hsg": "84629a3e05a11b2a",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "84629a3e05a11b2ae23",
+            "hsgFootprintPadId": "e23",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 90,
+            "hsg": 90
+          },
+          "net": {
+            "live": "VBUS",
+            "hsg": "VBUS",
+            "match": true
+          },
+          "layerId": {
+            "live": 12,
+            "hsg": 12,
+            "match": true
+          },
+          "live": {
+            "xMil": 2080,
+            "yMil": -480.6,
+            "xMm": 52.832,
+            "yMm": -12.2072
+          },
+          "hsg": {
+            "xMil": 2080,
+            "yMil": -480.63,
+            "xMm": 52.832,
+            "yMm": -12.208
+          },
+          "errorMm": {
+            "dx": 0,
+            "dy": 0.0008,
+            "euclidean": 0.0008
+          },
+          "maxErrorMm": 0.0008,
+          "rawMaxErrorMm": 0.000761999999999307,
+          "ok": true
+        },
+        {
+          "target": "J2.2",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "84629a3e05a11b2a",
+            "hsg": "84629a3e05a11b2a",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "84629a3e05a11b2ae22",
+            "hsgFootprintPadId": "e22",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 90,
+            "hsg": 90
+          },
+          "net": {
+            "live": "GND",
+            "hsg": "GND",
+            "match": true
+          },
+          "layerId": {
+            "live": 12,
+            "hsg": 12,
+            "match": true
+          },
+          "live": {
+            "xMil": 2080,
+            "yMil": -559.4,
+            "xMm": 52.832,
+            "yMm": -14.2088
+          },
+          "hsg": {
+            "xMil": 2080,
+            "yMil": -559.37,
+            "xMm": 52.832,
+            "yMm": -14.208
+          },
+          "errorMm": {
+            "dx": 0,
+            "dy": 0.0008,
+            "euclidean": 0.0008
+          },
+          "maxErrorMm": 0.0008,
+          "rawMaxErrorMm": 0.000761999999999307,
+          "ok": true
+        },
+        {
+          "target": "U1.3",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "f0e3869d2d5e5684",
+            "hsg": "f0e3869d2d5e5684",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "f0e3869d2d5e5684e10",
+            "hsgFootprintPadId": "e10",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VBUS",
+            "hsg": "VBUS",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 876.9,
+            "yMil": -359.4,
+            "xMm": 22.2733,
+            "yMm": -9.1288
+          },
+          "hsg": {
+            "xMil": 876.927,
+            "yMil": -359.45,
+            "xMm": 22.2739,
+            "yMm": -9.13
+          },
+          "errorMm": {
+            "dx": 0.0007,
+            "dy": 0.0013,
+            "euclidean": 0.0014
+          },
+          "maxErrorMm": 0.0014,
+          "rawMaxErrorMm": 0.0014433369807505987,
+          "ok": true
+        },
+        {
+          "target": "U3.4",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "adb4493d7d08386b",
+            "hsg": "adb4493d7d08386b",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "adb4493d7d08386be16",
+            "hsgFootprintPadId": "e16",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VCC_3V3",
+            "hsg": "VCC_3V3",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1704.3,
+            "yMil": -687,
+            "xMm": 43.2892,
+            "yMm": -17.4498
+          },
+          "hsg": {
+            "xMil": 1704.25,
+            "yMil": -687.01,
+            "xMm": 43.2879,
+            "yMm": -17.4501
+          },
+          "errorMm": {
+            "dx": 0.0013,
+            "dy": 0.0003,
+            "euclidean": 0.0013
+          },
+          "maxErrorMm": 0.0013,
+          "rawMaxErrorMm": 0.0012951509564513896,
+          "ok": true
+        },
+        {
+          "target": "U3.5",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "adb4493d7d08386b",
+            "hsg": "adb4493d7d08386b",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "adb4493d7d08386be17",
+            "hsgFootprintPadId": "e17",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "GND",
+            "hsg": "GND",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1735.8,
+            "yMil": -687,
+            "xMm": 44.0893,
+            "yMm": -17.4498
+          },
+          "hsg": {
+            "xMil": 1735.75,
+            "yMil": -687.01,
+            "xMm": 44.088,
+            "yMm": -17.4501
+          },
+          "errorMm": {
+            "dx": 0.0013,
+            "dy": 0.0003,
+            "euclidean": 0.0013
+          },
+          "maxErrorMm": 0.0013,
+          "rawMaxErrorMm": 0.0012951509564513896,
+          "ok": true
+        },
+        {
+          "target": "C4.1",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "d8f91173fed4e489",
+            "hsg": "d8f91173fed4e489",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "d8f91173fed4e489e15",
+            "hsgFootprintPadId": "e15",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VCC_3V3",
+            "hsg": "VCC_3V3",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1692.4,
+            "yMil": -820,
+            "xMm": 42.987,
+            "yMm": -20.828
+          },
+          "hsg": {
+            "xMil": 1692.44,
+            "yMil": -820,
+            "xMm": 42.988,
+            "yMm": -20.828
+          },
+          "errorMm": {
+            "dx": 0.001,
+            "dy": 0,
+            "euclidean": 0.001
+          },
+          "maxErrorMm": 0.001,
+          "rawMaxErrorMm": 0.001015999999999076,
+          "ok": true
+        }
+      ],
+      "distancePairs": [
+        {
+          "label": "U3.4 <-> C4.1",
+          "role": "extra_check",
+          "expectedNet": "VCC_3V3",
+          "liveNets": {
+            "from": "VCC_3V3",
+            "to": "VCC_3V3"
+          },
+          "netOk": true,
+          "unit": "mil/mm",
+          "live": {
+            "fromXMil": 1704.3,
+            "fromYMil": -687,
+            "toXMil": 1692.4,
+            "toYMil": -820,
+            "distanceMil": 133.5313,
+            "distanceMm": 3.3917
+          },
+          "hsg": {
+            "fromXMil": 1704.25,
+            "fromYMil": -687.01,
+            "toXMil": 1692.44,
+            "toYMil": -820,
+            "distanceMil": 133.5134,
+            "distanceMm": 3.3912
+          },
+          "errorMm": {
+            "distanceMmField": 0.0005,
+            "distanceMilConverted": 0.0005
+          },
+          "maxErrorMm": 0.0005,
+          "rawMaxErrorMm": 0.0004952026383491237,
+          "ok": true
+        },
+        {
+          "label": "J1.A4B9 <-> U1.3",
+          "role": "extra_check",
+          "expectedNet": "VBUS",
+          "liveNets": {
+            "from": "VBUS",
+            "to": "VBUS"
+          },
+          "netOk": true,
+          "unit": "mil/mm",
+          "live": {
+            "fromXMil": 282.4,
+            "fromYMil": -405.5,
+            "toXMil": 876.9,
+            "toYMil": -359.4,
+            "distanceMil": 596.2847,
+            "distanceMm": 15.1456
+          },
+          "hsg": {
+            "fromXMil": 282.405,
+            "fromYMil": -405.51,
+            "toXMil": 876.927,
+            "toYMil": -359.45,
+            "distanceMil": 596.3036,
+            "distanceMm": 15.1461
+          },
+          "errorMm": {
+            "distanceMmField": 0.0005,
+            "distanceMilConverted": 0.0005
+          },
+          "maxErrorMm": 0.0005,
+          "rawMaxErrorMm": 0.0004797075960970005,
+          "ok": true
+        }
+      ],
+      "viaCheck": null,
+      "dumpSavedTo": "<REPO>\\tmp\\quant\\m4-final-dumps\\case02.dump.json"
+    },
+    {
+      "caseId": "Case-03",
+      "caseKey": "03",
+      "folder": "03_level_mismatch_decoupling",
+      "dumpMeta": {
+        "source": "eda_live_pcb_api",
+        "capturedAt": "2026-12-20T13:57:09.816Z",
+        "editorVersion": "4.1.123",
+        "isClient": true,
+        "frontendUnit": "mil",
+        "unit": "mil",
+        "apisUsed": [
+          "eda.pcb_PrimitiveLine.getAll",
+          "eda.pcb_PrimitiveLine.getAllPrimitiveId",
+          "eda.pcb_PrimitiveLine.get",
+          "eda.pcb_PrimitiveArc.getAll",
+          "eda.pcb_PrimitiveVia.getAll",
+          "eda.pcb_PrimitiveComponent.getAll",
+          "eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId",
+          "eda.sys_Unit.getFrontendDataUnit",
+          "eda.sys_Environment.getEditorCurrentVersion"
+        ],
+        "counts": {
+          "lines": 98,
+          "arcs": 0,
+          "vias": 4,
+          "components": 11,
+          "pads": 69
+        }
+      },
+      "thresholdMm": 0.1,
+      "maxErrorMm": 0.0042,
+      "rawMaxErrorMm": 0.004190233525900311,
+      "strictBoardParity": true,
+      "hasUnconfirmedDiscrepancies": false,
+      "targetChecksOk": true,
+      "ok": true,
+      "unitSanity": {
+        "pair": "U3.4 <-> U3.5",
+        "declaredUnit": "mil",
+        "frontendUnit": "mil",
+        "measuredMil": 31.5,
+        "measuredMm": 0.8001,
+        "expectedRangeMm": [
+          0.3,
+          1.5
+        ],
+        "ok": true
+      },
+      "boardSummaryCheck": {
+        "liveTotalLinesAllLayers": 98,
+        "liveCopperLines": 98,
+        "hsgTrackCount": 98,
+        "liveCopperArcs": 0,
+        "trackIds": {
+          "liveCount": 98,
+          "otherCount": 98,
+          "missingInOther": [],
+          "extraInOther": [],
+          "exactMatch": true
+        },
+        "strictBoardParity": true,
+        "microSegmentThresholdMm": 0.001,
+        "maxAllowedNonTargetMicroSegments": 1,
+        "onlyNonTargetMicroSegmentDiff": false,
+        "discrepancyDiagnostics": [],
+        "linePrimitiveIdsCheck": {
+          "available": true,
+          "ok": true,
+          "getAllCount": 98,
+          "getAllPrimitiveIdCount": 98,
+          "extraIdsInGetAllPrimitiveId": [],
+          "missingIdsInGetAllPrimitiveId": [],
+          "extraIdProbes": []
+        },
+        "nonBlockingForTargetM4": true,
+        "ok": true
+      },
+      "perNetStats": [
+        {
+          "net": "GND",
+          "liveSegmentCount": 38,
+          "hsgSegmentCount": 38,
+          "idDiff": {
+            "liveCount": 38,
+            "otherCount": 38,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 3871.625799,
+          "hsgTotalLengthMil": 3871.6257,
+          "liveTotalLengthMm": 98.339295,
+          "hsgTotalLengthMm": 98.3393,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000003
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "I2C_SCL",
+          "liveSegmentCount": 8,
+          "hsgSegmentCount": 8,
+          "idDiff": {
+            "liveCount": 8,
+            "otherCount": 8,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 1180.900413,
+          "hsgTotalLengthMil": 1180.9004,
+          "liveTotalLengthMm": 29.99487,
+          "hsgTotalLengthMm": 29.9949,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "I2C_SDA",
+          "liveSegmentCount": 10,
+          "hsgSegmentCount": 10,
+          "idDiff": {
+            "liveCount": 10,
+            "otherCount": 10,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 1423.668256,
+          "hsgTotalLengthMil": 1423.6683,
+          "liveTotalLengthMm": 36.161174,
+          "hsgTotalLengthMm": 36.1612,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000001
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "SENSOR_5V_OUT",
+          "liveSegmentCount": 10,
+          "hsgSegmentCount": 10,
+          "idDiff": {
+            "liveCount": 10,
+            "otherCount": 10,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 1218.015943,
+          "hsgTotalLengthMil": 1218.0159,
+          "liveTotalLengthMm": 30.937605,
+          "hsgTotalLengthMm": 30.9376,
+          "liveLayers": [
+            1,
+            2
+          ],
+          "hsgLayers": [
+            1,
+            2
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000001
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "VCC_5V",
+          "liveSegmentCount": 8,
+          "hsgSegmentCount": 8,
+          "idDiff": {
+            "liveCount": 8,
+            "otherCount": 8,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 1265.245909,
+          "hsgTotalLengthMil": 1265.2459,
+          "liveTotalLengthMm": 32.137246,
+          "hsgTotalLengthMm": 32.1372,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "VDD_3V3",
+          "liveSegmentCount": 22,
+          "hsgSegmentCount": 22,
+          "idDiff": {
+            "liveCount": 22,
+            "otherCount": 22,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 2387.097683,
+          "hsgTotalLengthMil": 2387.0976,
+          "liveTotalLengthMm": 60.632281,
+          "hsgTotalLengthMm": 60.6323,
+          "liveLayers": [
+            1,
+            2
+          ],
+          "hsgLayers": [
+            1,
+            2
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000002
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        },
+        {
+          "net": "VIN_RAW_5V",
+          "liveSegmentCount": 2,
+          "hsgSegmentCount": 2,
+          "idDiff": {
+            "liveCount": 2,
+            "otherCount": 2,
+            "missingInOther": [],
+            "extraInOther": [],
+            "exactMatch": true
+          },
+          "liveMinWidthMil": 10,
+          "hsgMinWidthMil": 10,
+          "liveMinWidthMm": 0.254,
+          "hsgMinWidthMm": 0.254,
+          "liveMaxWidthMil": 10,
+          "hsgMaxWidthMil": 10,
+          "liveTotalLengthMil": 221.401046,
+          "hsgTotalLengthMil": 221.401,
+          "liveTotalLengthMm": 5.623587,
+          "hsgTotalLengthMm": 5.6236,
+          "liveLayers": [
+            1
+          ],
+          "hsgLayers": [
+            1
+          ],
+          "layersMatch": true,
+          "errorMm": {
+            "minWidth": 0,
+            "maxWidth": 0,
+            "totalLength": 0.000001
+          },
+          "strictParityOk": true,
+          "metricsWithinThreshold": true,
+          "nonBlockingForTargetM4": true,
+          "ok": true
+        }
+      ],
+      "primaryCheck": {
+        "type": "decoupling_distance",
+        "findingId": "CG-003",
+        "findingCode": "PCB_DECOUPLING_TOO_FAR",
+        "net": "VDD_3V3",
+        "maxDecouplingMm": 10,
+        "liveExceedsLimit": true,
+        "netsMatch": true,
+        "mathLabelsMatch": true,
+        "primitiveIdNote": "finding.pcbMarkers[].primitiveId stores parent pcbComponentId; livePadPrimitiveId is recorded separately.",
+        "live": {
+          "from": {
+            "label": "U3.4",
+            "xMil": 1924.3,
+            "yMil": -747,
+            "xMm": 48.8772,
+            "yMm": -18.9738
+          },
+          "to": {
+            "label": "C3.1",
+            "xMil": 812.4,
+            "yMil": -760,
+            "xMm": 20.635,
+            "yMm": -19.304
+          },
+          "dxMm": -28.2423,
+          "dyMm": -0.3302,
+          "distanceMil": 1111.976,
+          "distanceMm": 28.2442
+        },
+        "hsg": {
+          "distanceMil": 1111.8859,
+          "distanceMm": 28.2419
+        },
+        "findingParsed": {
+          "mathEvidenceMm": 28.24,
+          "mathEvidenceLimitMm": 10,
+          "messageMm": 28.24,
+          "messageMil": 1111.89
+        },
+        "errorMm": {
+          "vsHsg": 0.0023,
+          "vsFindingMath": 0.0042,
+          "vsFindingMessageMm": 0.0042,
+          "vsFindingMessageMilConverted": 0.0022
+        },
+        "markers": [
+          {
+            "label": "U3.4",
+            "found": true,
+            "componentPrimitiveId": {
+              "marker": "713ada371e3a921e",
+              "liveParentComponent": "713ada371e3a921e",
+              "match": true
+            },
+            "livePadPrimitiveId": "713ada371e3a921ee16",
+            "layerId": {
+              "marker": 1,
+              "live": 1,
+              "match": true
+            },
+            "liveMil": {
+              "x": 1924.3,
+              "y": -747
+            },
+            "markerMil": {
+              "x": 1924.25,
+              "y": -747.01
+            },
+            "errorMm": {
+              "dx": 0.0013,
+              "dy": 0.0003,
+              "euclidean": 0.0013
+            },
+            "ok": true
+          },
+          {
+            "label": "C3.1",
+            "found": true,
+            "componentPrimitiveId": {
+              "marker": "2593c774d05dd5d9",
+              "liveParentComponent": "2593c774d05dd5d9",
+              "match": true
+            },
+            "livePadPrimitiveId": "2593c774d05dd5d9e15",
+            "layerId": {
+              "marker": 1,
+              "live": 1,
+              "match": true
+            },
+            "liveMil": {
+              "x": 812.4,
+              "y": -760
+            },
+            "markerMil": {
+              "x": 812.44,
+              "y": -760
+            },
+            "errorMm": {
+              "dx": 0.001,
+              "dy": 0,
+              "euclidean": 0.001
+            },
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "sampleTrackShortfalls": [],
+      "sampleTracks": [
+        {
+          "primitiveId": "16e1c400aa2caa0b",
+          "net": "VDD_3V3",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1924.2451,
+            "startYMil": -706.2282,
+            "endXMil": 1924.2451,
+            "endYMil": -747.0081,
+            "midXMil": 1924.2451,
+            "midYMil": -726.6181,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 40.7799,
+            "lengthMm": 1.0358
+          },
+          "hsg": {
+            "net": "VDD_3V3",
+            "layerId": 1,
+            "startXMil": 1924.2451,
+            "startYMil": -706.2282,
+            "endXMil": 1924.2451,
+            "endYMil": -747.0081,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 40.7799,
+            "lengthMm": 1.0358
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 0,
+          "ok": true
+        },
+        {
+          "primitiveId": "29a7fa041339c6e0",
+          "net": "VDD_3V3",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 577.8085,
+            "startYMil": -600.8785,
+            "endXMil": 616.9284,
+            "endYMil": -639.9984,
+            "midXMil": 597.3684,
+            "midYMil": -620.4384,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 55.3239,
+            "lengthMm": 1.4052
+          },
+          "hsg": {
+            "net": "VDD_3V3",
+            "layerId": 1,
+            "startXMil": 577.8085,
+            "startYMil": -600.8785,
+            "endXMil": 616.9284,
+            "endYMil": -639.9984,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 55.3239,
+            "lengthMm": 1.4052
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 1.7427754839260956e-7,
+          "ok": true
+        },
+        {
+          "primitiveId": "ef594de99b85f566",
+          "net": "VDD_3V3",
+          "layerId": 2,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 935.6176,
+            "startYMil": -673.1183,
+            "endXMil": 935.6176,
+            "endYMil": -672.8183,
+            "midXMil": 935.6176,
+            "midYMil": -672.9683,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 0.3,
+            "lengthMm": 0.0076
+          },
+          "hsg": {
+            "net": "VDD_3V3",
+            "layerId": 2,
+            "startXMil": 935.6176,
+            "startYMil": -673.1183,
+            "endXMil": 935.6176,
+            "endYMil": -672.8183,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 0.3,
+            "lengthMm": 0.0076
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 1.1544584732625651e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "fa290b085e93be22",
+          "net": "VDD_3V3",
+          "layerId": 2,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 935.6176,
+            "startYMil": -672.8183,
+            "endXMil": 1075.8173,
+            "endYMil": -532.6186,
+            "midXMil": 1005.7175,
+            "midYMil": -602.7185,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 198.2723,
+            "lengthMm": 5.0361
+          },
+          "hsg": {
+            "net": "VDD_3V3",
+            "layerId": 2,
+            "startXMil": 935.6176,
+            "startYMil": -672.8183,
+            "endXMil": 1075.8173,
+            "endYMil": -532.6186,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 198.2723,
+            "lengthMm": 5.0361
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 4.3638823399305693e-7,
+          "ok": true
+        },
+        {
+          "primitiveId": "074d425e581a8cc7",
+          "net": "VCC_5V",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 616.9284,
+            "startYMil": -549.4486,
+            "endXMil": 616.9284,
+            "endYMil": -516.6487,
+            "midXMil": 616.9284,
+            "midYMil": -533.0486,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 32.7999,
+            "lengthMm": 0.8331
+          },
+          "hsg": {
+            "net": "VCC_5V",
+            "layerId": 1,
+            "startXMil": 616.9284,
+            "startYMil": -549.4486,
+            "endXMil": 616.9284,
+            "endYMil": -516.6487,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 32.7999,
+            "lengthMm": 0.8331
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 2.3314683517128287e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "07de0ab5f92f6963",
+          "net": "VCC_5V",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 520.6287,
+            "startYMil": -420.3489,
+            "endXMil": 520.6287,
+            "endYMil": -279.9993,
+            "midXMil": 520.6287,
+            "midYMil": -350.1741,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 140.3496,
+            "lengthMm": 3.5649
+          },
+          "hsg": {
+            "net": "VCC_5V",
+            "layerId": 1,
+            "startXMil": 520.6287,
+            "startYMil": -420.3489,
+            "endXMil": 520.6287,
+            "endYMil": -279.9993,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 140.3496,
+            "lengthMm": 3.5649
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 1.7763568394002505e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "0b5a16ce27bfa1b8",
+          "net": "VCC_5V",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 616.9284,
+            "startYMil": -549.4486,
+            "endXMil": 941.8876,
+            "endYMil": -549.4486,
+            "midXMil": 779.408,
+            "midYMil": -549.4486,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 324.9592,
+            "lengthMm": 8.254
+          },
+          "hsg": {
+            "net": "VCC_5V",
+            "layerId": 1,
+            "startXMil": 616.9284,
+            "startYMil": -549.4486,
+            "endXMil": 941.8876,
+            "endYMil": -549.4486,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 324.9592,
+            "lengthMm": 8.254
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 0,
+          "ok": true
+        },
+        {
+          "primitiveId": "499cb762df834bd5",
+          "net": "VCC_5V",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 707.6482,
+            "startYMil": -92.9798,
+            "endXMil": 824.9979,
+            "endYMil": -92.9798,
+            "midXMil": 766.3231,
+            "midYMil": -92.9798,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 117.3497,
+            "lengthMm": 2.9807
+          },
+          "hsg": {
+            "net": "VCC_5V",
+            "layerId": 1,
+            "startXMil": 707.6482,
+            "startYMil": -92.9798,
+            "endXMil": 824.9979,
+            "endYMil": -92.9798,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 117.3497,
+            "lengthMm": 2.9807
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 3.1086244689504383e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "0e2090c4d04ede86",
+          "net": "VIN_RAW_5V",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 405.279,
+            "startYMil": -242.5994,
+            "endXMil": 236.7694,
+            "endYMil": -242.5994,
+            "midXMil": 321.0242,
+            "midYMil": -242.5994,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 168.5096,
+            "lengthMm": 4.2801
+          },
+          "hsg": {
+            "net": "VIN_RAW_5V",
+            "layerId": 1,
+            "startXMil": 405.279,
+            "startYMil": -242.5994,
+            "endXMil": 236.7694,
+            "endYMil": -242.5994,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 168.5096,
+            "lengthMm": 4.2801
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 0,
+          "ok": true
+        },
+        {
+          "primitiveId": "dc70d7a40ea847e5",
+          "net": "VIN_RAW_5V",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 236.7694,
+            "startYMil": -242.5994,
+            "endXMil": 199.3695,
+            "endYMil": -279.9993,
+            "midXMil": 218.0695,
+            "midYMil": -261.2993,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 52.8914,
+            "lengthMm": 1.3434
+          },
+          "hsg": {
+            "net": "VIN_RAW_5V",
+            "layerId": 1,
+            "startXMil": 236.7694,
+            "startYMil": -242.5994,
+            "endXMil": 199.3695,
+            "endYMil": -279.9993,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 52.8914,
+            "lengthMm": 1.3434
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 0.000001163609497201179,
+          "ok": true
+        },
+        {
+          "primitiveId": "039dd536b8c16ec7",
+          "net": "GND",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 1171.477,
+            "startYMil": -408.269,
+            "endXMil": 924.9977,
+            "endYMil": -408.269,
+            "midXMil": 1048.2374,
+            "midYMil": -408.269,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 246.4793,
+            "lengthMm": 6.2606
+          },
+          "hsg": {
+            "net": "GND",
+            "layerId": 1,
+            "startXMil": 1171.477,
+            "startYMil": -408.269,
+            "endXMil": 924.9977,
+            "endYMil": -408.269,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 246.4793,
+            "lengthMm": 6.2606
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 1.7763568394002505e-15,
+          "ok": true
+        },
+        {
+          "primitiveId": "041ca2e9b57991ab",
+          "net": "GND",
+          "layerId": 1,
+          "foundInHsg": true,
+          "unit": "mil/mm",
+          "netMatch": true,
+          "layerMatch": true,
+          "endpointsReversed": false,
+          "live": {
+            "startXMil": 924.9977,
+            "startYMil": -467.0188,
+            "endXMil": 924.9977,
+            "endYMil": -408.269,
+            "midXMil": 924.9977,
+            "midYMil": -437.6439,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 58.7498,
+            "lengthMm": 1.4922
+          },
+          "hsg": {
+            "net": "GND",
+            "layerId": 1,
+            "startXMil": 924.9977,
+            "startYMil": -467.0188,
+            "endXMil": 924.9977,
+            "endYMil": -408.269,
+            "widthMil": 10,
+            "widthMm": 0.254,
+            "lengthMil": 58.7498,
+            "lengthMm": 1.4922
+          },
+          "errorMm": {
+            "endpointMax": 0,
+            "width": 0,
+            "length": 0,
+            "midpointMax": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 1.4438228390645235e-15,
+          "ok": true
+        }
+      ],
+      "samplePads": [
+        {
+          "target": "U3.4",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "713ada371e3a921e",
+            "hsg": "713ada371e3a921e",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "713ada371e3a921ee16",
+            "hsgFootprintPadId": "e16",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VDD_3V3",
+            "hsg": "VDD_3V3",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1924.3,
+            "yMil": -747,
+            "xMm": 48.8772,
+            "yMm": -18.9738
+          },
+          "hsg": {
+            "xMil": 1924.25,
+            "yMil": -747.01,
+            "xMm": 48.8759,
+            "yMm": -18.9741
+          },
+          "errorMm": {
+            "dx": 0.0013,
+            "dy": 0.0003,
+            "euclidean": 0.0013
+          },
+          "maxErrorMm": 0.0013,
+          "rawMaxErrorMm": 0.0012951509564513896,
+          "ok": true
+        },
+        {
+          "target": "C3.1",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "2593c774d05dd5d9",
+            "hsg": "2593c774d05dd5d9",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "2593c774d05dd5d9e15",
+            "hsgFootprintPadId": "e15",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VDD_3V3",
+            "hsg": "VDD_3V3",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 812.4,
+            "yMil": -760,
+            "xMm": 20.635,
+            "yMm": -19.304
+          },
+          "hsg": {
+            "xMil": 812.44,
+            "yMil": -760,
+            "xMm": 20.636,
+            "yMm": -19.304
+          },
+          "errorMm": {
+            "dx": 0.001,
+            "dy": 0,
+            "euclidean": 0.001
+          },
+          "maxErrorMm": 0.001,
+          "rawMaxErrorMm": 0.0010160000000019635,
+          "ok": true
+        },
+        {
+          "target": "C3.2",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "2593c774d05dd5d9",
+            "hsg": "2593c774d05dd5d9",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "2593c774d05dd5d9e14",
+            "hsgFootprintPadId": "e14",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "GND",
+            "hsg": "GND",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 867.6,
+            "yMil": -760,
+            "xMm": 22.037,
+            "yMm": -19.304
+          },
+          "hsg": {
+            "xMil": 867.56,
+            "yMil": -760,
+            "xMm": 22.036,
+            "yMm": -19.304
+          },
+          "errorMm": {
+            "dx": 0.001,
+            "dy": 0,
+            "euclidean": 0.001
+          },
+          "maxErrorMm": 0.001,
+          "rawMaxErrorMm": 0.0010160000000019635,
+          "ok": true
+        },
+        {
+          "target": "U3.5",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "713ada371e3a921e",
+            "hsg": "713ada371e3a921e",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "713ada371e3a921ee17",
+            "hsgFootprintPadId": "e17",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "GND",
+            "hsg": "GND",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1955.8,
+            "yMil": -747,
+            "xMm": 49.6773,
+            "yMm": -18.9738
+          },
+          "hsg": {
+            "xMil": 1955.75,
+            "yMil": -747.01,
+            "xMm": 49.676,
+            "yMm": -18.9741
+          },
+          "errorMm": {
+            "dx": 0.0013,
+            "dy": 0.0003,
+            "euclidean": 0.0013
+          },
+          "maxErrorMm": 0.0013,
+          "rawMaxErrorMm": 0.0012951509564513896,
+          "ok": true
+        },
+        {
+          "target": "U3.7",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "713ada371e3a921e",
+            "hsg": "713ada371e3a921e",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "713ada371e3a921ee19",
+            "hsgFootprintPadId": "e19",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "SENSOR_5V_OUT",
+            "hsg": "SENSOR_5V_OUT",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 2018.7,
+            "yMil": -747,
+            "xMm": 51.275,
+            "yMm": -18.9738
+          },
+          "hsg": {
+            "xMil": 2018.74,
+            "yMil": -747.01,
+            "xMm": 51.276,
+            "yMm": -18.9741
+          },
+          "errorMm": {
+            "dx": 0.001,
+            "dy": 0.0003,
+            "euclidean": 0.001
+          },
+          "maxErrorMm": 0.001,
+          "rawMaxErrorMm": 0.0010472688289059333,
+          "ok": true
+        },
+        {
+          "target": "U3.30",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "713ada371e3a921e",
+            "hsg": "713ada371e3a921e",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "713ada371e3a921ee42",
+            "hsgFootprintPadId": "e42",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "I2C_SCL",
+            "hsg": "I2C_SCL",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1773,
+            "yMil": -627.2,
+            "xMm": 45.0342,
+            "yMm": -15.9309
+          },
+          "hsg": {
+            "xMil": 1772.99,
+            "yMil": -627.24,
+            "xMm": 45.0339,
+            "yMm": -15.9319
+          },
+          "errorMm": {
+            "dx": 0.0003,
+            "dy": 0.001,
+            "euclidean": 0.001
+          },
+          "maxErrorMm": 0.001,
+          "rawMaxErrorMm": 0.0010472688289059333,
+          "ok": true
+        },
+        {
+          "target": "U3.31",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "713ada371e3a921e",
+            "hsg": "713ada371e3a921e",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "713ada371e3a921ee43",
+            "hsgFootprintPadId": "e43",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "I2C_SDA",
+            "hsg": "I2C_SDA",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 1773,
+            "yMil": -658.7,
+            "xMm": 45.0342,
+            "yMm": -16.731
+          },
+          "hsg": {
+            "xMil": 1772.99,
+            "yMil": -658.74,
+            "xMm": 45.0339,
+            "yMm": -16.732
+          },
+          "errorMm": {
+            "dx": 0.0003,
+            "dy": 0.001,
+            "euclidean": 0.001
+          },
+          "maxErrorMm": 0.001,
+          "rawMaxErrorMm": 0.0010472688289059333,
+          "ok": true
+        },
+        {
+          "target": "Q1.2",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "6a56a22046ed8e0c",
+            "hsg": "6a56a22046ed8e0c",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "6a56a22046ed8e0ce1",
+            "hsgFootprintPadId": "e1",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VIN_RAW_5V",
+            "hsg": "VIN_RAW_5V",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 405.3,
+            "yMil": -242.6,
+            "xMm": 10.2946,
+            "yMm": -6.162
+          },
+          "hsg": {
+            "xMil": 405.276,
+            "yMil": -242.598,
+            "xMm": 10.294,
+            "yMm": -6.162
+          },
+          "errorMm": {
+            "dx": 0.0006,
+            "dy": 0.0001,
+            "euclidean": 0.0006
+          },
+          "maxErrorMm": 0.0006,
+          "rawMaxErrorMm": 0.0006117130046026319,
+          "ok": true
+        },
+        {
+          "target": "Q1.3",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "6a56a22046ed8e0c",
+            "hsg": "6a56a22046ed8e0c",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "6a56a22046ed8e0ce2",
+            "hsgFootprintPadId": "e2",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VCC_5V",
+            "hsg": "VCC_5V",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 314.7,
+            "yMil": -280,
+            "xMm": 7.9934,
+            "yMm": -7.112
+          },
+          "hsg": {
+            "xMil": 314.724,
+            "yMil": -279.998,
+            "xMm": 7.994,
+            "yMm": -7.1119
+          },
+          "errorMm": {
+            "dx": 0.0006,
+            "dy": 0.0001,
+            "euclidean": 0.0006
+          },
+          "maxErrorMm": 0.0006,
+          "rawMaxErrorMm": 0.0006117130046026917,
+          "ok": true
+        },
+        {
+          "target": "U2.16",
+          "foundLive": true,
+          "foundHsg": true,
+          "unit": "mil/mm",
+          "componentPrimitiveId": {
+            "live": "4a5baface40d4a53",
+            "hsg": "4a5baface40d4a53",
+            "match": true
+          },
+          "padPrimitiveId": {
+            "live": "4a5baface40d4a53e44",
+            "hsgFootprintPadId": "e44",
+            "note": "HSG padId comes from footprint definition; finding.pcbMarkers[].primitiveId uses parent componentPrimitiveId."
+          },
+          "componentRotationDeg": {
+            "live": 0,
+            "hsg": 0
+          },
+          "net": {
+            "live": "VCC_5V",
+            "hsg": "VCC_5V",
+            "match": true
+          },
+          "layerId": {
+            "live": 1,
+            "hsg": 1,
+            "match": true
+          },
+          "live": {
+            "xMil": 825,
+            "yMil": -93,
+            "xMm": 20.955,
+            "yMm": -2.3622
+          },
+          "hsg": {
+            "xMil": 825,
+            "yMil": -92.98,
+            "xMm": 20.955,
+            "yMm": -2.3617
+          },
+          "errorMm": {
+            "dx": 0,
+            "dy": 0.0005,
+            "euclidean": 0.0005
+          },
+          "maxErrorMm": 0.0005,
+          "rawMaxErrorMm": 0.0005079999999998989,
+          "ok": true
+        }
+      ],
+      "distancePairs": [
+        {
+          "label": "U3.4 <-> C3.1",
+          "role": "primary_decoupling",
+          "expectedNet": "VDD_3V3",
+          "liveNets": {
+            "from": "VDD_3V3",
+            "to": "VDD_3V3"
+          },
+          "netOk": true,
+          "unit": "mil/mm",
+          "live": {
+            "fromXMil": 1924.3,
+            "fromYMil": -747,
+            "toXMil": 812.4,
+            "toYMil": -760,
+            "distanceMil": 1111.976,
+            "distanceMm": 28.2442
+          },
+          "hsg": {
+            "fromXMil": 1924.25,
+            "fromYMil": -747.01,
+            "toXMil": 812.44,
+            "toYMil": -760,
+            "distanceMil": 1111.8859,
+            "distanceMm": 28.2419
+          },
+          "errorMm": {
+            "distanceMmField": 0.0023,
+            "distanceMilConverted": 0.0023
+          },
+          "maxErrorMm": 0.0023,
+          "rawMaxErrorMm": 0.0022902335258976336,
+          "ok": true
+        },
+        {
+          "label": "U3.4 <-> U3.5",
+          "role": "pitch_sanity",
+          "expectedNet": null,
+          "liveNets": {
+            "from": "VDD_3V3",
+            "to": "GND"
+          },
+          "netOk": true,
+          "unit": "mil/mm",
+          "live": {
+            "fromXMil": 1924.3,
+            "fromYMil": -747,
+            "toXMil": 1955.8,
+            "toYMil": -747,
+            "distanceMil": 31.5,
+            "distanceMm": 0.8001
+          },
+          "hsg": {
+            "fromXMil": 1924.25,
+            "fromYMil": -747.01,
+            "toXMil": 1955.75,
+            "toYMil": -747.01,
+            "distanceMil": 31.5,
+            "distanceMm": 0.8001
+          },
+          "errorMm": {
+            "distanceMmField": 0,
+            "distanceMilConverted": 0
+          },
+          "maxErrorMm": 0,
+          "rawMaxErrorMm": 1.1102230246251565e-16,
+          "ok": true
+        },
+        {
+          "label": "C3.1 <-> C3.2",
+          "role": "cap_pad_spacing",
+          "expectedNet": null,
+          "liveNets": {
+            "from": "VDD_3V3",
+            "to": "GND"
+          },
+          "netOk": true,
+          "unit": "mil/mm",
+          "live": {
+            "fromXMil": 812.4,
+            "fromYMil": -760,
+            "toXMil": 867.6,
+            "toYMil": -760,
+            "distanceMil": 55.2,
+            "distanceMm": 1.4021
+          },
+          "hsg": {
+            "fromXMil": 812.44,
+            "fromYMil": -760,
+            "toXMil": 867.56,
+            "toYMil": -760,
+            "distanceMil": 55.12,
+            "distanceMm": 1.4
+          },
+          "errorMm": {
+            "distanceMmField": 0.0021,
+            "distanceMilConverted": 0.002
+          },
+          "maxErrorMm": 0.0021,
+          "rawMaxErrorMm": 0.002080000000001192,
+          "ok": true
+        },
+        {
+          "label": "U1.2 <-> C3.1",
+          "role": "extra_check",
+          "expectedNet": "VDD_3V3",
+          "liveNets": {
+            "from": "VDD_3V3",
+            "to": "VDD_3V3"
+          },
+          "netOk": true,
+          "unit": "mil/mm",
+          "live": {
+            "fromXMil": 616.9,
+            "fromYMil": -640,
+            "toXMil": 812.4,
+            "toYMil": -760,
+            "distanceMil": 229.391,
+            "distanceMm": 5.8265
+          },
+          "hsg": {
+            "fromXMil": 616.927,
+            "fromYMil": -640,
+            "toXMil": 812.44,
+            "toYMil": -760,
+            "distanceMil": 229.4021,
+            "distanceMm": 5.8268
+          },
+          "errorMm": {
+            "distanceMmField": 0.0003,
+            "distanceMilConverted": 0.0003
+          },
+          "maxErrorMm": 0.0003,
+          "rawMaxErrorMm": 0.0002808814960570999,
+          "ok": true
+        }
+      ],
+      "viaCheck": {
+        "idDiff": {
+          "liveCount": 4,
+          "otherCount": 4,
+          "missingInOther": [],
+          "extraInOther": [],
+          "exactMatch": true
+        },
+        "items": [
+          {
+            "primitiveId": "61472e5159277cb2",
+            "net": {
+              "live": "SENSOR_5V_OUT",
+              "hsg": "SENSOR_5V_OUT",
+              "match": true
+            },
+            "live": {
+              "xMil": 1821.6754,
+              "yMil": -676.6083,
+              "holeMil": 12,
+              "viaMil": 24
+            },
+            "hsg": {
+              "xMil": 1821.6754,
+              "yMil": -676.6083,
+              "holeMil": 12.01,
+              "viaMil": 24.0199
+            },
+            "errorMm": {
+              "position": 0,
+              "holeDiameter": 0.0003,
+              "viaDiameter": 0.0005
+            },
+            "maxErrorMm": 0.0005,
+            "ok": true
+          },
+          {
+            "primitiveId": "6ece64cdf10554e3",
+            "net": {
+              "live": "VDD_3V3",
+              "hsg": "VDD_3V3",
+              "match": true
+            },
+            "live": {
+              "xMil": 1075.8173,
+              "yMil": -532.6186,
+              "holeMil": 12,
+              "viaMil": 24
+            },
+            "hsg": {
+              "xMil": 1075.8173,
+              "yMil": -532.6186,
+              "holeMil": 12.01,
+              "viaMil": 24.0199
+            },
+            "errorMm": {
+              "position": 0,
+              "holeDiameter": 0.0003,
+              "viaDiameter": 0.0005
+            },
+            "maxErrorMm": 0.0005,
+            "ok": true
+          },
+          {
+            "primitiveId": "8af143b7b8961f02",
+            "net": {
+              "live": "VDD_3V3",
+              "hsg": "VDD_3V3",
+              "match": true
+            },
+            "live": {
+              "xMil": 935.6176,
+              "yMil": -673.1183,
+              "holeMil": 12,
+              "viaMil": 24
+            },
+            "hsg": {
+              "xMil": 935.6176,
+              "yMil": -673.1183,
+              "holeMil": 12.01,
+              "viaMil": 24.0199
+            },
+            "errorMm": {
+              "position": 0,
+              "holeDiameter": 0.0003,
+              "viaDiameter": 0.0005
+            },
+            "maxErrorMm": 0.0005,
+            "ok": true
+          },
+          {
+            "primitiveId": "f5a69ff62e8fb618",
+            "net": {
+              "live": "SENSOR_5V_OUT",
+              "hsg": "SENSOR_5V_OUT",
+              "match": true
+            },
+            "live": {
+              "xMil": 1518.0361,
+              "yMil": -635.4584,
+              "holeMil": 12,
+              "viaMil": 24
+            },
+            "hsg": {
+              "xMil": 1518.0361,
+              "yMil": -635.4584,
+              "holeMil": 12.01,
+              "viaMil": 24.0199
+            },
+            "errorMm": {
+              "position": 0,
+              "holeDiameter": 0.0003,
+              "viaDiameter": 0.0005
+            },
+            "maxErrorMm": 0.0005,
+            "ok": true
+          }
+        ],
+        "ok": true
+      },
+      "dumpSavedTo": "<REPO>\\tmp\\quant\\m4-final-dumps\\case03.dump.json"
+    }
+  ]
+}

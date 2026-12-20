@@ -8,14 +8,14 @@
 
 > 公开 GitHub `main` 仍是旧版；本地候选 `0.2.5`（CLI、Sidecar、MCP、扩展）尚未推送或发布。候选 ZIP 不含 `.git`、`.env`。
 
-1. **解压并离线自检**：先解压 RC 外层包，再解压其中的 `CircuitGuard-<提交号>-source.zip`，进入其中的 `circuitguard-eda` 源码目录。需 Node.js `22.18+`（22.x）或 `23.6+`，推荐 24 LTS。运行 `npm ci`、`npm run typecheck`、`npm run preflight`（预检已支持 ZIP 并在独立解压目录通过）、`npm run test:offline`。独立系统临时目录解压实测：`npm ci`、类型检查、3 例离线审计、离线 130 项、严格校验 24/24 通过；`preflight` 原版因依赖 `git ls-files` 失败，已修复。
+1. **解压并离线自检**：先解压 RC 外层包，再解压其中的 `CircuitGuard-<提交号>-source.zip`，进入其中的 `circuitguard-eda` 源码目录。需 Node.js `22.18+`（22.x）或 `23.6+`，推荐 24 LTS。运行 `npm ci`、`npm run typecheck`、`npm run preflight`（预检已支持 ZIP 并在独立解压目录通过）、`npm run test:offline`。本轮独立源码 ZIP 解包实测：`npm ci`、类型检查、无 Git 预检与 164/164 离线测试通过；工作区严格校验 24/24 通过。
 2. **无密钥可演示**：离线审计（Case-01、04、05B）、报告与 `fix --dry-run` 预演。确定性修复与五重门禁需本机嘉立创 EDA 专业版 `4.1.118+` 及其 `lceda-pro` CLI；先运行 `node bin/circuitguard.mjs doctor` 确认。
 3. **模型与报价需自备凭据**：`agent`、小窗 AI 对话、模型横向实测和嘉立创开放平台报价需在本地 `.env` 复制 `.env.example` 为 `.env`，按需填入自己的凭据，重新启动 Sidecar 后刷新小窗。模型调用可能产生费用，报价仅查询；密钥不随 ZIP 或 `.eext` 发布。
 4. **扩展**：`npm run build:ext` 生成 `circuitguard-eda-assistant-0.2.5.eext` 后导入，见[插件手册](extensions/circuitguard-jlc-ext/README.md)。
-5. **指标口径**：M1–M4 的准确率、召回率和误差等量化指标是项目自设目标，尚无独立统计结果，仅有基准样例的逐例核验；旧版（`v0.2.3`、`8b3455d`、A1 旧宿主）记录均为历史。
+5. **指标口径**：本轮完成 [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md) 与 [A1 多宿主复验](docs/HOST_INTEGRATION_025.md)。样本统计、适用边界与原始 JSON 均可复核；12 家模型成绩来自历史 `8a63201` 同版评测，本轮 M2 修复后未重新调用 12 家模型。
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **本轮测试源码**：`8a63201` ｜ **多模型实测**：[`8a63201` 12×7 汇总（10 家完成全部七例）](benchmarks/8a63201/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-8a63201.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **历史 A2 评测源码**：`8a63201` ｜ **多模型实测**：[`8a63201` 12×7 汇总（10 家完成全部七例）](benchmarks/8a63201/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-025-quant.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 本轮宿主报告](docs/HOST_INTEGRATION_025.md) · [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
 [![JLCEDA Extension Historical](https://img.shields.io/badge/Historical%20Release-v0.2.3%20.eext%20(%E6%9C%AA%E5%8F%91%E6%96%B0%E7%89%88)-64748b)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
@@ -24,20 +24,22 @@
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
 [严格校验与安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
-![IC Specs](https://img.shields.io/badge/IC%20Library-68%20Verified%20Families-informational)
+![IC Specs](https://img.shields.io/badge/IC%20Library-69%20Verified%20Families-informational)
 ![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
 ![License](https://img.shields.io/badge/License-Apache--2.0-lightgrey)
 
-**当前版本状态与修图边界（M5 修复 `b894c1d`）**
+**当前版本状态与修图边界**
 - **修图边界**：默认在小窗隔离副本中试修；只允许写入板、原理图、图页与 PCB 一一对应的单板工程；原始 `Case-01` 必须保留 `100 µF` 的 `C1` 并返回 `MANUAL_REVIEW_REQUIRED` 提示人工复核。
-- **严格校验与测试**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（证据：[`docs/reports/strict-8a63201.json`](docs/reports/strict-8a63201.json)）；全量测试 `141` 项。
-- **A2 同版实测达标**。0.2.5 引擎在同一测试源码 `8a63201` 上重跑 12 家 × 7 例。完整归档 70/84，10 家厂商各通过全部 7 例，xAI 进程异常后完整重跑七例。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。 [逐厂商日志、实测型号和复现步骤](benchmarks/8a63201/README.md)
+- **独立量化**：M1 241/241 已连接引脚－网络对；M2 46/46 参数检查、8/8 UNKNOWN；M3 10/10 去除完全重复项的高危实例（9 个严格根场景），Case-04 零误报；M4 14/14 VBUS 违规线段与去耦目标定位，最大数值误差 0.0042 mm（全板 ID 对比保留一条超短 I2C_SDA 线段差异）。[报告与原始数据](docs/QUANTITATIVE_VALIDATION.md)。
+- **A1 多宿主实测**：本机 Antigravity CLI（Gemini Helium Extra High）和 Codex CLI 均完成审查、预演、隔离试修及独立五门禁复检，原始工程哈希一致；真实 stdio 12/12 工具调用通过。[宿主报告](docs/HOST_INTEGRATION_025.md)。
+- **严格校验与测试**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（证据：[`docs/reports/strict-025-quant.json`](docs/reports/strict-025-quant.json)）；本轮全量测试 `175/175` 通过。
+- **A2 历史同版实测**。0.2.5 引擎此前在同一测试源码 `8a63201` 上重跑 12 家 × 7 例。完整归档 70/84，10 家厂商各通过全部 7 例，xAI 进程异常后完整重跑七例。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。 [逐厂商日志、实测型号和复现步骤](benchmarks/8a63201/README.md)
 - **历史材料区分**：`v0.2.3` `.eext` 发布包、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）与 `8b3455d` 的 `66/66` 日志均属历史版本记录，**不代表当前 0.2.5 版本，且尚未发布新版安装包或新视频**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
 
 **`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
 常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
 
-**CircuitGuard** 深度接入 **嘉立创 EDA 专业版 CLI（`lceda-pro`）**、**`.eprj3` 解压工程** 与 **`.epro2` / `.epru` 官方单文件压缩工程**，在 **15 条确定性电气/版图求解器** 与 **68 类芯片电气规则库**之上，完成：
+**CircuitGuard** 深度接入 **嘉立创 EDA 专业版 CLI（`lceda-pro`）**、**`.eprj3` 解压工程** 与 **`.epro2` / `.epru` 官方单文件压缩工程**，在 **15 条确定性电气/版图求解器** 与 **69 类芯片电气规则库**之上，完成：
 - **真定位**：在原理图（`0.01inch`）与 PCB（`mil`）双画布上调用 `generateIndicatorMarkers` 原位标出缺陷器件与走线，并导出高清图审与 **零外链单文件交互式 HTML 报告（`--html`）**；
 - **真语义**：支持 **`0Ω`/低阻跳线、磁珠（`FB`）、电子保险丝（`Fuse/eFuse`）与 `P-MOS` 跨节点电源轨透传**，以及 **SPI/I2C 复用引脚消歧** 与 **Type-C DRP（如 `FUSB303`）识别**；
 - **真修图**：以 **保 `Unique ID` 原位替料**、精准正交补电阻连线及 **`PCB_Drc` 线宽规则写回 + 自动重连** 闭环修复；
@@ -209,7 +211,7 @@ npm run verify-cases
 | 能力维度 | 嘉立创原生 ERC / DRC | 官方 `easyeda-cli-skill` | **CircuitGuard（本项目）** |
 | --- | --- | --- | --- |
 | **定位** | 单文件语法与几何规则引擎 | 通用编辑器 CLI/API 操作指令集 | **专业硬件防烧板审查 + 事务级自动修复 Agent** |
-| **跨芯片电气语义** | ❌ 不核算分压公式、IO 耐压与降额 | ❌ 不含领域规则，由宿主自由拼 JS | ✅ **5 大类 15 条确定性规则 + 68 类芯片规格库** |
+| **跨芯片电气语义** | ❌ 不核算分压公式、IO 耐压与降额 | ❌ 不含领域规则，由宿主自由拼 JS | ✅ **5 大类 15 条确定性规则 + 69 类芯片规格库** |
 | **跨原理图-PCB 协同** | ❌ DRC 不查去耦物理距离、不按负载电流算线宽 | 需模型自行拼接底层 API | ✅ **双端坐标联合核算 + IPC-2221 载流线宽计算** |
 | **自动修复安全性** | 仅报错提示，无自动替料/补电阻 | 无内置快照与多门禁事务回滚 | ✅ **保 `Unique ID` 替料 + 5 重门禁 + SHA-256 字节级回滚** |
 | **模型兼容与抗幻觉** | 不适用 | 复杂脚本极依赖顶级模型编码能力 | ✅ **12 个确定性原子 Tool，未知芯片强制标 `UNKNOWN` 拒编造** |
@@ -221,7 +223,7 @@ npm run verify-cases
 ```mermaid
 flowchart TD
     A["输入：本地 .eprj3 工程目录 + 自然语言指令"] --> B["环境探针 (lceda-pro doctor / mode / session)"]
-    B --> C["硬件语义图构建器 HSG Builder<br/>(.esch2/.epcb2 墓碑流重建 + 立创器件库 + 68 类芯片库)"]
+    B --> C["硬件语义图构建器 HSG Builder<br/>(.esch2/.epcb2 墓碑流重建 + 立创器件库 + 69 类芯片库)"]
     C --> D["五大类 15 项确定性求解器<br/>电源树 · 跨压域 · 总线外围 · 降额极性 · PCB去耦/IPC-2221"]
     D --> E["双画布原位高亮 & 图文审计报告<br/>(generateIndicatorMarkers + PNG 截图 + JSON/MD)"]
     D --> F["Multi-Vendor Agent / 12-Tool MCP / CLI<br/>(OpenAI · Anthropic · Gemini 三协议适配)"]
@@ -235,7 +237,7 @@ flowchart TD
 
 ## 八、8 套标准可运行测试工程与定量验收
 
-> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，报告见 [`docs/reports/strict-8a63201.json`](docs/reports/strict-8a63201.json)）；全量测试 `141` 项。
+> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，报告见 [`docs/reports/strict-025-quant.json`](docs/reports/strict-025-quant.json)）；本轮全量测试 `175/175` 通过。
 
 | 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
 | --- | --- | --- | --- | --- |
@@ -320,7 +322,7 @@ node bin/circuitguard.mjs quote examples/02_typec_i2c_power_track --qty 5 --html
 npm run serve
 npm run build:ext
 
-# 全量测试（141 项）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
+# 全量测试（175 项）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
 npm run typecheck
 npm run verify:strict
 npm run verify:eprj3
@@ -371,7 +373,7 @@ circuitguard-eda/
 ├── src/
 │   ├── bridge/                     # lceda-pro CLI 检测、会话隔离与 --code-file - 管道执行器
 │   ├── parser/                     # .eprj3/.epro2(ZIP+.epru) 墓碑流解析与 100% 离线 HSG 重建
-│   ├── specs/                      # 工程单位解析、68 类芯片规则库、零依赖 PDF 解析与布局抽取
+│   ├── specs/                      # 工程单位解析、69 类芯片规则库、零依赖 PDF 解析与布局抽取
 │   ├── auditor/                    # 电源树/跨压域/IPC-2221 + 8 项 PCB 几何工艺评分 + Gerber 一致性闸门
 │   ├── report/                     # 双画布高亮标注 + 零依赖单文件交互式 HTML/SVG 报告导出
 │   ├── fixer/                      # 保 Unique ID 替料补线 + Gate 3 覆铜重建 DRC + 五重门禁与字节级回滚
@@ -408,11 +410,11 @@ circuitguard-eda/
 ## 十一、研发路线图
 
 - [x] **Milestone 0–1**：完成立项契约、`BREATH-555` 基线闭环、6 大核心嘉立创 EDA API 实机验证与 `.eprj3` 纯离线 100% 网表等价 HSG 底座
-- [x] **Milestone 2–3**：68 类芯片规格库、五大类 15 项跨手册与版图审查求解器、`M5` 双画布高亮 PNG 导出、`M6` 保 `Unique ID` 自动修复与 `M7` 五重门禁/SHA-256 字节级回滚
+- [x] **Milestone 2–3**：69 类芯片规格库、五大类 15 项跨手册与版图审查求解器、`M5` 双画布高亮 PNG 导出、`M6` 保 `Unique ID` 自动修复与 `M7` 五重门禁/SHA-256 字节级回滚
 - [x] **Milestone 4A–4B**：`circuitguard` CLI + `circuitguard-mcp`（12 工具 stdio MCP）+ `SKILL.md` 三位一体封装，支持 16 家厂商及三大原生协议
 - [x] **历史多模型评测存档（`8b3455d` 旧版 6 例）**：保留旧版源码（`8b3455d`）下 11 家厂商 6 组旧用例 66/66 历史日志归档（不代表当前版本）
 - [x] **可视化展示与工程化**：真机 Before/After 标记对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
-- [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，旧版 Claude Code / Antigravity 宿主实测属历史记录，未在 0.2.5 重跑；其中旧版 Case-01 自动换料已被现版安全修订否决）及本版演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
+- [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，历史 Claude Code / Antigravity 记录保留；本轮使用 Codex CLI 与 Antigravity CLI 复验见 [A1 本轮报告](docs/HOST_INTEGRATION_025.md)，旧版 Case-01 自动换料已被现版安全修订调整为人工复核）及本版演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
 - [x] **历史参赛演示视频与 `v0.2.3 .eext` 发布包**：已完成 1080p 演示视频并发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)、发布 `v0.2.3 .eext` 悬浮小窗与 `open.jlc.com` 计价/库存核验（上述发布包与视频均属历史版本，**尚未发布新版**）
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
 - [x] **安全边界修订与严格首关升级（`b894c1d` 复核）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate`，8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-8a63201.json`](docs/reports/strict-8a63201.json)），全量测试 `141` 项

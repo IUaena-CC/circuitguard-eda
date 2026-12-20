@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "diagnosticOnly": true,
+  "capturedAt": "2026-12-20T13:56:52.395Z",
+  "pcbUuid": "e594ae4f778a862f",
+  "getAllPrimitiveIdCount": 87,
+  "apisUsed": [
+    "eda.pcb_PrimitiveLine.getAllPrimitiveId",
+    "eda.pcb_PrimitiveLine.get"
+  ],
+  "probes": [
+    {
+      "primitiveId": "9fc03f4a8f7c0b06",
+      "inGetAllPrimitiveId": false,
+      "getReturned": false,
+      "error": null,
+      "primitive": null
+    }
+  ]
+}

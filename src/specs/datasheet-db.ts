@@ -4,6 +4,9 @@ export interface RegulatorFixedSpec {
   voutV: number;
   vinMinV: number;
   vinMaxV: number;
+  vinOperatingMinV?: number;
+  vinOperatingMaxV?: number;
+  vinAbsMaxV?: number;
   ioutMaxA: number;
   vinPins: string[];
   voutPins: string[];
@@ -21,6 +24,9 @@ export interface RegulatorAdjSpec {
   vrefV: number;
   vinMinV: number;
   vinMaxV: number;
+  vinOperatingMinV?: number;
+  vinOperatingMaxV?: number;
+  vinAbsMaxV?: number;
   ioutMaxA: number;
   vinPins: string[];
   voutPins?: string[];
@@ -38,6 +44,9 @@ export interface ChargerSpec {
   partFamily: string;
   vinMinV: number;
   vinMaxV: number;
+  vinOperatingMinV?: number;
+  vinOperatingMaxV?: number;
+  vinAbsMaxV?: number;
   vbatV: number;
   progK: number;
   maxChargeCurrentA: number;
@@ -56,9 +65,12 @@ export interface IcSpec {
   partFamily: string;
   vddMinV: number;
   vddMaxV: number;
+  vddAbsMaxV?: number;
   nominalVddV?: number;
   defaultIoMaxV?: number;
   fiveVoltTolerantPins?: string[];
+  conditionalFiveVoltTolerantPins?: string[];
+  fiveVoltTolerantConditions?: string;
   vddPins: string[];
   gndPins: string[];
   i2cPins?: string[];
@@ -116,7 +128,7 @@ export interface CuratedDbEntry {
 }
 
 /**
- * Curated database of 68 verified, high-frequency LCSC / OSHWHub semiconductor families.
+ * Curated database of 69 verified, high-frequency LCSC / OSHWHub semiconductor families.
  * Ordered so fixed/specific variants always precede generic adjustable/suffix patterns.
  */
 export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
@@ -124,75 +136,83 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'AMS1117-5.0',
     lcscIds: ['C6187'],
-    mpnPatterns: [/AMS1117-5\.0/i, /LM1117.*5\.0/i],
+    mpnPatterns: [/\bAMS1117-5\.0(?!\d)/i, /\bLM1117[A-Z0-9-]*5\.0(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'AMS1117-5.0',
       voutV: 5.0,
       vinMinV: 6.5,
       vinMaxV: 15.0,
+      vinAbsMaxV: 15.0,
       ioutMaxA: 1.0,
       vinPins: ['3', 'VIN'],
       voutPins: ['2', '4', 'VOUT'],
       gndPins: ['1', 'GND'],
       requiresDecoupling: true,
+      notes: '15V is absolute maximum input voltage (AMS datasheet p2), not confirmed continuous operating maximum.',
     },
   },
   {
     id: 'AMS1117-3.3',
     lcscIds: ['C6186'],
-    mpnPatterns: [/AMS1117-3\.3/i, /LM1117.*3\.3/i],
+    mpnPatterns: [/\bAMS1117-3\.3(?!\d)/i, /\bLM1117[A-Z0-9-]*3\.3(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'AMS1117-3.3',
       voutV: 3.3,
       vinMinV: 4.5,
       vinMaxV: 15.0,
+      vinAbsMaxV: 15.0,
       ioutMaxA: 1.0,
       vinPins: ['3', 'VIN'],
       voutPins: ['2', '4', 'VOUT'],
       gndPins: ['1', 'GND'],
       requiresDecoupling: true,
+      notes: '15V is absolute maximum input voltage (AMS family datasheet p2), not confirmed continuous operating maximum.',
     },
   },
   {
     id: 'AMS1117-1.8',
     lcscIds: ['C9231'],
-    mpnPatterns: [/AMS1117-1\.8/i, /LM1117.*1\.8/i],
+    mpnPatterns: [/\bAMS1117-1\.8(?!\d)/i, /\bLM1117[A-Z0-9-]*1\.8(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'AMS1117-1.8',
       voutV: 1.8,
       vinMinV: 3.2,
       vinMaxV: 15.0,
+      vinAbsMaxV: 15.0,
       ioutMaxA: 1.0,
       vinPins: ['3', 'VIN'],
       voutPins: ['2', '4', 'VOUT'],
       gndPins: ['1', 'GND'],
       requiresDecoupling: true,
+      notes: '15V is absolute maximum input voltage (AMS family datasheet).',
     },
   },
   {
     id: 'AMS1117-1.2',
     lcscIds: ['C347222'],
-    mpnPatterns: [/AMS1117-1\.2/i, /LM1117.*1\.2/i],
+    mpnPatterns: [/\bAMS1117-1\.2(?!\d)/i, /\bLM1117[A-Z0-9-]*1\.2(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'AMS1117-1.2',
       voutV: 1.2,
       vinMinV: 2.7,
       vinMaxV: 15.0,
+      vinAbsMaxV: 15.0,
       ioutMaxA: 1.0,
       vinPins: ['3', 'VIN'],
       voutPins: ['2', '4', 'VOUT'],
       gndPins: ['1', 'GND'],
       requiresDecoupling: true,
+      notes: '15V is absolute maximum input voltage (AMS family datasheet).',
     },
   },
   {
     id: 'AMS1117-ADJ',
     lcscIds: ['C6188'],
-    mpnPatterns: [/AMS1117-ADJ/i, /LM1117.*ADJ/i],
+    mpnPatterns: [/\bAMS1117-ADJ\b/i, /\bLM1117[A-Z0-9-]*ADJ\b/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'AMS1117-ADJ',
@@ -200,18 +220,20 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
       vrefV: 1.25,
       vinMinV: 4.5,
       vinMaxV: 15.0,
+      vinAbsMaxV: 15.0,
       ioutMaxA: 1.0,
       vinPins: ['3', 'VIN'],
       voutPins: ['2', '4', 'VOUT'],
       fbPins: ['1', 'ADJ', 'FB'],
       gndPins: [],
       requiresDecoupling: true,
+      notes: '15V is absolute maximum input voltage (AMS family datasheet).',
     },
   },
   {
     id: 'ME6211C33',
     lcscIds: ['C82942'],
-    mpnPatterns: [/ME6211C33/i],
+    mpnPatterns: [/\bME6211C33(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'ME6211C33',
@@ -230,7 +252,12 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'AP2112K-3.3',
     lcscIds: ['C51118', 'C47773', 'C80670'],
-    mpnPatterns: [/AP2112.*3\.3/i, /RT9013.*33/i, /LP5907.*3\.3/i, /MIC5205.*3\.3/i],
+    mpnPatterns: [
+      /\bAP2112[A-Z-]*3\.3(?!\d)/i,
+      /\bRT9013[A-Z-]*33(?!\d)/i,
+      /\bLP5907[A-Z-]*3\.3(?!\d)/i,
+      /\bMIC5205[A-Z-]*3\.3(?!\d)/i,
+    ],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'AP2112K-3.3',
@@ -249,7 +276,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'XC6206P332',
     lcscIds: ['C5446'],
-    mpnPatterns: [/XC6206P33/i],
+    mpnPatterns: [/\bXC6206P33(?:2(?!\d)|(?!\d))/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'XC6206P332',
@@ -266,7 +293,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'HT7333',
     lcscIds: ['C21576', 'C14289'],
-    mpnPatterns: [/HT7333/i, /HT7533/i, /ME6203A33/i],
+    mpnPatterns: [/\bHT7333(?!\d)/i, /\bHT7533(?!\d)/i, /\bME6203A33(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'HT7333',
@@ -283,7 +310,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'L7805',
     lcscIds: ['C7113', 'C2699'],
-    mpnPatterns: [/\bL?M?7805/i, /\b78M05/i],
+    mpnPatterns: [/\bL?M?7805(?!\d)/i, /\b78M05(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'L7805',
@@ -300,7 +327,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'L7812',
     lcscIds: ['C71137'],
-    mpnPatterns: [/\bL?M?7812/i],
+    mpnPatterns: [/\bL?M?7812(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'L7812',
@@ -317,7 +344,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'LM317',
     lcscIds: ['C2698', 'C58246'],
-    mpnPatterns: [/\bLM317/i],
+    mpnPatterns: [/\bLM317(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'LM317',
@@ -338,7 +365,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'SY8089',
     lcscIds: ['C78988', 'C78989'],
-    mpnPatterns: [/SY8089/i, /SY8088/i],
+    mpnPatterns: [/\bSY8089(?!\d)/i, /\bSY8088(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'SY8089',
@@ -346,6 +373,8 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
       vrefV: 0.6,
       vinMinV: 2.7,
       vinMaxV: 5.5,
+      vinOperatingMinV: 2.7,
+      vinOperatingMaxV: 5.5,
       ioutMaxA: 2.0,
       vinPins: ['4', 'IN', 'VIN'],
       lxPins: ['3', 'LX', 'SW'],
@@ -354,12 +383,13 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
       enPins: ['1', 'EN'],
       enRequiresPullup: true,
       requiresDecoupling: true,
+      notes: '2.7V-5.5V is recommended operating input range; abs max not encoded unless confirmed.',
     },
   },
   {
     id: 'TLV62569',
     lcscIds: ['C134121'],
-    mpnPatterns: [/TLV62569/i, /TPS62569/i, /RY3420/i],
+    mpnPatterns: [/\bTLV62569(?!\d)/i, /\bTPS62569(?!\d)/i, /\bRY3420(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'TLV62569',
@@ -380,7 +410,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'MT2492',
     lcscIds: ['C89358'],
-    mpnPatterns: [/MT2492/i, /SY8120/i, /SY8113/i],
+    mpnPatterns: [/\bMT2492(?!\d)/i, /\bSY8120(?!\d)/i, /\bSY8113(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'MT2492',
@@ -400,7 +430,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'MT3608',
     lcscIds: ['C84817', 'C296295'],
-    mpnPatterns: [/MT3608/i, /SX1308/i],
+    mpnPatterns: [/\bMT3608(?!\d)/i, /\bSX1308(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'MT3608',
@@ -421,7 +451,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'TPS5430',
     lcscIds: ['C7160', 'C9864'],
-    mpnPatterns: [/TPS5430\b/i, /TPS5430DDA/i],
+    mpnPatterns: [/\bTPS5430(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'TPS5430',
@@ -441,7 +471,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'TPS54331',
     lcscIds: ['C9865'],
-    mpnPatterns: [/TPS54331/i],
+    mpnPatterns: [/\bTPS54331(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'TPS54331',
@@ -461,7 +491,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'TPS54560',
     lcscIds: ['C27739'],
-    mpnPatterns: [/TPS54560/i, /TPS54540/i],
+    mpnPatterns: [/\bTPS54560(?!\d)/i, /\bTPS54540(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'TPS54560',
@@ -481,7 +511,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'MP1584',
     lcscIds: ['C22455'],
-    mpnPatterns: [/MP1584/i],
+    mpnPatterns: [/\bMP1584(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'MP1584',
@@ -501,7 +531,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'MP2359',
     lcscIds: ['C14259'],
-    mpnPatterns: [/MP2359/i],
+    mpnPatterns: [/\bMP2359(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'MP2359',
@@ -521,7 +551,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'MP2315',
     lcscIds: ['C47791'],
-    mpnPatterns: [/MP2315/i, /MP2307/i],
+    mpnPatterns: [/\bMP2315(?!\d)/i, /\bMP2307(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'MP2315',
@@ -541,7 +571,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'LM2596-5.0',
     lcscIds: ['C347422'],
-    mpnPatterns: [/LM2596.*-5\.0/i],
+    mpnPatterns: [/\bLM2596[A-Z0-9-]*-5\.0(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'LM2596-5.0',
@@ -559,7 +589,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'LM2596-3.3',
     lcscIds: ['C347421'],
-    mpnPatterns: [/LM2596.*-3\.3/i],
+    mpnPatterns: [/\bLM2596[A-Z0-9-]*-3\.3(?!\d)/i],
     spec: {
       kind: 'regulator_fixed',
       partFamily: 'LM2596-3.3',
@@ -577,7 +607,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'LM2596-ADJ',
     lcscIds: ['C29781'],
-    mpnPatterns: [/LM2596(?:.*ADJ|\b)/i],
+    mpnPatterns: [/\bLM2596(?:[A-Z0-9-]*-?ADJ\b|[A-Z]*(?![A-Z0-9.-]|-\d))/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'LM2596-ADJ',
@@ -597,7 +627,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'XL4015',
     lcscIds: ['C51661'],
-    mpnPatterns: [/XL4015/i, /XL4005/i],
+    mpnPatterns: [/\bXL4015(?!\d)/i, /\bXL4005(?!\d)/i],
     spec: {
       kind: 'regulator_adj',
       partFamily: 'XL4015',
@@ -616,12 +646,13 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'TP4056',
     lcscIds: ['C16581', 'C725790'],
-    mpnPatterns: [/TP4056/i, /TC4056/i, /ME4057/i],
+    mpnPatterns: [/\bTP4056(?!\d)/i, /\bTC4056(?!\d)/i, /\bME4057(?!\d)/i],
     spec: {
       kind: 'charger',
       partFamily: 'TP4056',
       vinMinV: 4.0,
       vinMaxV: 8.0,
+      vinAbsMaxV: 8.0,
       vbatV: 4.2,
       progK: 1200,
       maxChargeCurrentA: 1.0,
@@ -632,12 +663,13 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
       enPins: ['8', 'CE'],
       enRequiresPullup: true,
       requiresDecoupling: true,
+      notes: '8.0V is absolute maximum VCC rating (TP4056 PDF p2), not continuous operating maximum.',
     },
   },
   {
     id: 'MCP73831',
     lcscIds: ['C424093'],
-    mpnPatterns: [/MCP73831/i, /MCP73832/i],
+    mpnPatterns: [/\bMCP73831(?!\d)/i, /\bMCP73832(?!\d)/i],
     spec: {
       kind: 'charger',
       partFamily: 'MCP73831',
@@ -654,11 +686,11 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
     },
   },
 
-  // === Group 3: 32-bit / 8-bit MCUs & Wireless SoCs (14 families) ===
+  // === Group 3: 32-bit / 8-bit MCUs & Wireless SoCs (15 families) ===
   {
     id: 'STM32F103',
     lcscIds: ['C8734', 'C9014'],
-    mpnPatterns: [/STM32F103/i],
+    mpnPatterns: [/\bSTM32F103(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'STM32F103',
@@ -680,7 +712,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'STM32F4',
     lcscIds: ['C15742', 'C12345', 'C94355'],
-    mpnPatterns: [/STM32F40[157]/i, /STM32F41[12]/i, /STM32F429/i],
+    mpnPatterns: [/\bSTM32F40[157](?!\d)/i, /\bSTM32F41[12](?!\d)/i, /\bSTM32F429(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'STM32F4',
@@ -699,7 +731,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'STM32G030',
     lcscIds: ['C529331'],
-    mpnPatterns: [/STM32G0[37][01]/i, /STM32G4[37][14]/i],
+    mpnPatterns: [/\bSTM32G03[01](?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'STM32G030',
@@ -707,10 +739,44 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
       vddMaxV: 3.6,
       nominalVddV: 3.3,
       defaultIoMaxV: 3.6,
-      fiveVoltTolerantPins: [],
+      // Digital FT / FT_f pins with no ADC analog channel in STM32G030 (DS12991 Table 12).
+      fiveVoltTolerantPins: [
+        'PA8', 'PA9', 'PA10', 'PA15',
+        'PB3', 'PB4', 'PB5', 'PB6', 'PB8', 'PB9',
+        'PC6',
+      ],
+      // FT_a / FT_fa / FT_ea / reset-pull / RTC-switch pins: 5V tolerance is conditional (do NOT assume unconditional 5V-safe).
+      conditionalFiveVoltTolerantPins: [
+        'PA0', 'PA1', 'PA2', 'PA3', 'PA4', 'PA5', 'PA6', 'PA7',
+        'PA11', 'PA12', 'PA13', 'PA14',
+        'PB0', 'PB1', 'PB2', 'PB7',
+        'PC14', 'PC15',
+      ],
+      fiveVoltTolerantConditions:
+        'ST DS12991 Table 18: FT_xx VIN max = VDD + 4.0V; internal pull-up/pull-down must be disabled to sustain >4V; FT_a pins used by analog peripherals (e.g. ADC) are limited to VIN <= 4V. PA13/PA14 have reset pull-up/down; PC14/PC15 are RTC-domain switch-limited.',
       vddPins: ['4', 'VDD', 'VDD/VDDA'],
       gndPins: ['5', 'VSS', 'VSS/VSSA'],
       resetPins: ['6', 'NRST'],
+      resetHasInternalPullup: true,
+      requiresDecoupling: true,
+      notes: 'Split from STM32G070/G4 so LQFP-32 DS12991 FT pin classification does not leak to other families. Exact per-pin Table 12 suffixes pending direct PDF audit.',
+    },
+  },
+  {
+    id: 'STM32G070_G4',
+    lcscIds: [],
+    mpnPatterns: [/\bSTM32G07[01](?!\d)/i, /\bSTM32G4[37][14](?!\d)/i],
+    spec: {
+      kind: 'ic',
+      partFamily: 'STM32G070/G4',
+      vddMinV: 2.0,
+      vddMaxV: 3.6,
+      nominalVddV: 3.3,
+      defaultIoMaxV: 3.6,
+      fiveVoltTolerantPins: [],
+      vddPins: ['VDD', 'VDDA', 'VDD/VDDA'],
+      gndPins: ['VSS', 'VSSA', 'VSS/VSSA'],
+      resetPins: ['NRST'],
       resetHasInternalPullup: true,
       requiresDecoupling: true,
     },
@@ -718,7 +784,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'STM32H7',
     lcscIds: ['C431540'],
-    mpnPatterns: [/STM32H7[45][03]/i],
+    mpnPatterns: [/\bSTM32H7[45][03](?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'STM32H7',
@@ -736,7 +802,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'STM32L0_L4',
     lcscIds: ['C95264'],
-    mpnPatterns: [/STM32L[04]\d+/i],
+    mpnPatterns: [/\bSTM32L[04]\d{2}(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'STM32L0/L4',
@@ -754,7 +820,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'GD32F103_F303',
     lcscIds: ['C46461', 'C264516'],
-    mpnPatterns: [/GD32F[13]03/i],
+    mpnPatterns: [/\bGD32F[13]03(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'GD32F103/F303',
@@ -776,7 +842,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'GD32E230',
     lcscIds: ['C443856'],
-    mpnPatterns: [/GD32E230/i, /PY32F002/i, /HK32F030/i],
+    mpnPatterns: [/\bGD32E230(?!\d)/i, /\bPY32F002(?!\d)/i, /\bHK32F030(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'GD32E230',
@@ -794,7 +860,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'CH32V003',
     lcscIds: ['C5329980'],
-    mpnPatterns: [/CH32V003/i],
+    mpnPatterns: [/\bCH32V003(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'CH32V003',
@@ -809,7 +875,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'CH32V203_V307',
     lcscIds: ['C2982610', 'C2930992'],
-    mpnPatterns: [/CH32V[123]0[378]/i],
+    mpnPatterns: [/\bCH32V[123]0[378](?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'CH32V203/V307',
@@ -827,7 +893,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'RP2040',
     lcscIds: ['C2040'],
-    mpnPatterns: [/RP2040/i, /RP2350/i],
+    mpnPatterns: [/\bRP2040(?!\d)/i, /\bRP2350(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'RP2040',
@@ -846,7 +912,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'ESP32',
     lcscIds: ['C2838502', 'C2913202'],
-    mpnPatterns: [/ESP32-C[36]/i, /ESP32-S[23]/i, /ESP32-WROOM/i, /ESP32-PICO/i],
+    mpnPatterns: [/\bESP32-C[36](?!\d)/i, /\bESP32-S[23](?!\d)/i, /\bESP32-WROOM(?!\d)/i, /\bESP32-PICO(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'ESP32',
@@ -865,7 +931,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'ESP8266',
     lcscIds: ['C82891'],
-    mpnPatterns: [/ESP8266/i, /ESP-12[EF]/i, /ESP-01S?/i],
+    mpnPatterns: [/\bESP8266(?!\d)/i, /\bESP-12[EF](?![A-Z0-9])/i, /\bESP-01S?(?![A-Z0-9])/i],
     spec: {
       kind: 'ic',
       partFamily: 'ESP8266',
@@ -883,7 +949,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'NRF52',
     lcscIds: ['C96999', 'C190794'],
-    mpnPatterns: [/NRF52832/i, /NRF52840/i, /NRF52833/i],
+    mpnPatterns: [/\bNRF52832(?!\d)/i, /\bNRF52840(?!\d)/i, /\bNRF52833(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'nRF52',
@@ -899,7 +965,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'ATMEGA_AVR',
     lcscIds: ['C14877', 'C44854'],
-    mpnPatterns: [/ATMEGA328/i, /ATMEGA32U4/i, /ATTINY85/i, /STC8[GH]/i],
+    mpnPatterns: [/\bATMEGA328(?!\d)/i, /\bATMEGA32U4(?!\d)/i, /\bATTINY85(?!\d)/i, /\bSTC8[GH]/i],
     spec: {
       kind: 'ic',
       partFamily: 'ATmega/AVR',
@@ -917,7 +983,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'CH340',
     lcscIds: ['C14267', 'C84681', 'C2977777'],
-    mpnPatterns: [/CH340[GCNEKB]?/i],
+    mpnPatterns: [/\bCH340(?:[GCNEKB](?![A-Z0-9])|(?![A-Z0-9]))/i],
     spec: {
       kind: 'ic',
       partFamily: 'CH340',
@@ -933,7 +999,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'CH343_CP2102',
     lcscIds: ['C2839957', 'C6568'],
-    mpnPatterns: [/CH343/i, /CP2102/i, /CP2104/i],
+    mpnPatterns: [/\bCH343(?!\d)/i, /\bCP2102(?!\d)/i, /\bCP2104(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'CH343/CP2102',
@@ -950,7 +1016,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'FT232RL',
     lcscIds: ['C8690'],
-    mpnPatterns: [/FT232R/i],
+    mpnPatterns: [/\bFT232R(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'FT232RL',
@@ -965,7 +1031,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'CH224K',
     lcscIds: ['C970725'],
-    mpnPatterns: [/CH224[KQ]/i, /IP2721/i],
+    mpnPatterns: [/\bCH224[KQ](?![A-Z0-9])/i, /\bIP2721(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'CH224K',
@@ -979,7 +1045,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'SP3485_3V3',
     lcscIds: ['C8963'],
-    mpnPatterns: [/SP3485/i, /MAX3485/i, /SIT3485/i],
+    mpnPatterns: [/\bSP3485(?!\d)/i, /\bMAX3485(?!\d)/i, /\bSIT3485(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'SP3485/MAX3485',
@@ -997,7 +1063,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'MAX485_5V',
     lcscIds: ['C19738'],
-    mpnPatterns: [/\bMAX485/i, /\bSP485/i],
+    mpnPatterns: [/\bMAX485(?!\d)/i, /\bSP485(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'MAX485',
@@ -1014,7 +1080,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'SN65HVD230_3V3',
     lcscIds: ['C12084'],
-    mpnPatterns: [/SN65HVD23[012]/i, /SIT65HVD230/i],
+    mpnPatterns: [/\bSN65HVD23[012](?!\d)/i, /\bSIT65HVD230(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'SN65HVD230',
@@ -1032,7 +1098,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'TJA1050_5V',
     lcscIds: ['C8923', 'C38700'],
-    mpnPatterns: [/TJA1050/i, /TJA1051/i, /MCP2551/i],
+    mpnPatterns: [/\bTJA1050(?!\d)/i, /\bTJA1051(?!\d)/i, /\bMCP2551(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'TJA1050',
@@ -1049,7 +1115,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'W5500',
     lcscIds: ['C32843'],
-    mpnPatterns: [/W5500/i],
+    mpnPatterns: [/\bW5500(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'W5500',
@@ -1065,7 +1131,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'PCF8574',
     lcscIds: ['C86832'],
-    mpnPatterns: [/PCF8574/i, /PCA9555/i],
+    mpnPatterns: [/\bPCF8574(?!\d)/i, /\bPCA9555(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'PCF8574',
@@ -1084,7 +1150,10 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'W25Q_SPI_FLASH',
     lcscIds: ['C179171', 'C179173', 'C38526', 'C82344'],
-    mpnPatterns: [/W25Q\d+/i, /GD25Q\d+/i],
+    mpnPatterns: [
+      /\bW25Q(?:10|20|40|80|16|32|64|128|256|512)(?!\d)/i,
+      /\bGD25Q(?:10|20|40|80|16|32|64|128|256|512)(?!\d)/i,
+    ],
     spec: {
       kind: 'ic',
       partFamily: 'W25Qxx',
@@ -1100,7 +1169,11 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'AT24C_EEPROM',
     lcscIds: ['C6482'],
-    mpnPatterns: [/AT24C\d+/i, /BL24C\d+/i, /\b24C\d+/i],
+    mpnPatterns: [
+      /\bAT24C(?:01|02|04|08|16|32|64|128|256|512)(?!\d)/i,
+      /\bBL24C(?:02|04|08|16|32|64|128|256|512)(?!\d)/i,
+      /\b24C(?:02|04|08|16|32|64|128|256|512)(?!\d)/i,
+    ],
     spec: {
       kind: 'ic',
       partFamily: 'AT24Cxx',
@@ -1115,7 +1188,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'DS3231_RTC',
     lcscIds: ['C9760', 'C7438'],
-    mpnPatterns: [/DS3231/i, /PCF8563/i, /RX8025/i],
+    mpnPatterns: [/\bDS3231(?!\d)/i, /\bPCF8563(?!\d)/i, /\bRX8025(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'DS3231/PCF8563',
@@ -1130,7 +1203,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'SHT3X_SENSOR',
     lcscIds: ['C74619'],
-    mpnPatterns: [/SHT3[015]/i, /SHT4[015]/i, /AHT2[01]/i],
+    mpnPatterns: [/\bSHT3[015](?!\d)/i, /\bSHT4[015](?!\d)/i, /\bAHT2[01](?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'SHT3x/AHT20',
@@ -1145,7 +1218,16 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'IMU_BARO_3V3',
     lcscIds: ['C24112', 'C83293', 'C92489'],
-    mpnPatterns: [/MPU6050/i, /ICM42688/i, /LSM6DS/i, /BMP280/i, /BME280/i, /SPL06/i, /SSD1306/i, /VL53L0X/i],
+    mpnPatterns: [
+      /\bMPU6050(?!\d)/i,
+      /\bICM42688(?!\d)/i,
+      /\bLSM6DS/i,
+      /\bBMP280(?!\d)/i,
+      /\bBME280(?!\d)/i,
+      /\bSPL06(?!\d)/i,
+      /\bSSD1306(?!\d)/i,
+      /\bVL53L0X(?!\d)/i,
+    ],
     spec: {
       kind: 'ic',
       partFamily: 'I2C-Sensor-3V3',
@@ -1162,7 +1244,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'INA219_ADC',
     lcscIds: ['C80567', 'C51006', 'C37603'],
-    mpnPatterns: [/INA219/i, /INA226/i, /ADS1115/i],
+    mpnPatterns: [/\bINA219(?!\d)/i, /\bINA226(?!\d)/i, /\bADS1115(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'INA219/ADS1115',
@@ -1177,7 +1259,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'TLC555',
     lcscIds: ['C6986'],
-    mpnPatterns: [/TLC555/i, /LMC555/i, /ICM7555/i],
+    mpnPatterns: [/\bTLC555(?!\d)/i, /\bLMC555(?!\d)/i, /\bICM7555(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'TLC555',
@@ -1187,12 +1269,13 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
       vddPins: ['8', 'VCC', 'VDD'],
       gndPins: ['1', 'GND'],
       requiresDecoupling: true,
+      notes: '2V-15V is recommended operating supply range (TI TLC555 datasheet p4).',
     },
   },
   {
     id: 'NE555',
     lcscIds: ['C7593'],
-    mpnPatterns: [/NE555/i, /LM555/i, /SA555/i],
+    mpnPatterns: [/\bNE555(?!\d)/i, /\bLM555(?!\d)/i, /\bSA555(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'NE555',
@@ -1207,7 +1290,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'LM358_LM393',
     lcscIds: ['C7950', 'C7948'],
-    mpnPatterns: [/\bLM358/i, /\bLM393/i, /\bLM2904/i],
+    mpnPatterns: [/\bLM358(?!\d)/i, /\bLM393(?!\d)/i, /\bLM2904(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'LM358/LM393',
@@ -1221,7 +1304,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'WS2812B',
     lcscIds: ['C114586', 'C2761795'],
-    mpnPatterns: [/WS2812/i, /SK6812/i],
+    mpnPatterns: [/\bWS2812(?!\d)/i, /\bSK6812(?!\d)/i],
     spec: {
       kind: 'ic',
       partFamily: 'WS2812B',
@@ -1234,11 +1317,11 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
     },
   },
 
-  // === Group 6: Power MOSFETs, BJTs & Connectors (6 families — Total = 68) ===
+  // === Group 6: Power MOSFETs, BJTs & Connectors (6 families — Total = 69) ===
   {
     id: 'AO3401_PMOS',
     lcscIds: ['C15127'],
-    mpnPatterns: [/AO3401/i, /SI2301/i, /CJ3401/i, /IRLML6402/i],
+    mpnPatterns: [/\bAO3401(?!\d)/i, /\bSI2301(?!\d)/i, /\bCJ3401(?!\d)/i, /\bIRLML6402(?!\d)/i],
     spec: {
       kind: 'mosfet',
       partFamily: 'AO3401',
@@ -1252,7 +1335,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'AO4407_PMOS',
     lcscIds: ['C15460'],
-    mpnPatterns: [/AO4407/i, /AOD403/i, /IRF9540/i],
+    mpnPatterns: [/\bAO4407(?!\d)/i, /\bAOD403(?!\d)/i, /\bIRF9540(?!\d)/i],
     spec: {
       kind: 'mosfet',
       partFamily: 'AO4407',
@@ -1266,7 +1349,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'AO3400_NMOS',
     lcscIds: ['C20917', 'C8545', 'C78284'],
-    mpnPatterns: [/AO3400/i, /SI2302/i, /2N7002/i, /BSS138/i],
+    mpnPatterns: [/\bAO3400(?!\d)/i, /\bSI2302(?!\d)/i, /\b2N7002(?!\d)/i, /\bBSS138(?!\d)/i],
     spec: {
       kind: 'mosfet',
       partFamily: 'AO3400/2N7002',
@@ -1280,7 +1363,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'S8050_NPN',
     lcscIds: ['C2146', 'C20526'],
-    mpnPatterns: [/S8050/i, /SS8050/i, /MMBT3904/i, /2N2222/i],
+    mpnPatterns: [/\bS8050(?!\d)/i, /\bSS8050(?!\d)/i, /\bMMBT3904(?!\d)/i, /\b2N2222(?!\d)/i],
     spec: {
       kind: 'bjt',
       partFamily: 'S8050/2N3904',
@@ -1290,7 +1373,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'S8550_PNP',
     lcscIds: ['C2148', 'C18538'],
-    mpnPatterns: [/S8550/i, /SS8550/i, /MMBT3906/i],
+    mpnPatterns: [/\bS8550(?!\d)/i, /\bSS8550(?!\d)/i, /\bMMBT3906(?!\d)/i],
     spec: {
       kind: 'bjt',
       partFamily: 'S8550/2N3906',
@@ -1300,7 +1383,7 @@ export const CURATED_DATASHEET_DB: CuratedDbEntry[] = [
   {
     id: 'USB_TYPEC',
     lcscIds: ['C165948', 'C2765186'],
-    mpnPatterns: [/TYPE-C/i, /USB-C/i],
+    mpnPatterns: [/\bTYPE-C(?![A-Z0-9])/i, /\bUSB-C(?![A-Z0-9])/i],
     spec: {
       kind: 'usb_typec',
       partFamily: 'USB-Type-C',

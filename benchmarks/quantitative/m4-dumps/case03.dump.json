@@ -1,0 +1,2516 @@
+{
+  "schemaVersion": 1,
+  "source": "eda_live_pcb_api",
+  "caseId": "Case-03",
+  "caseKey": "03",
+  "capturedAt": "2026-12-20T13:57:09.816Z",
+  "projectUuid": "b8c6db6df94af59fea52db4548b726fc8ac743d670d72185de5250ba5a5f46ef",
+  "pcbUuid": "2f61faa0df94aa2d",
+  "editorVersion": "4.1.123",
+  "isClient": true,
+  "frontendUnit": "mil",
+  "unit": "mil",
+  "apisUsed": [
+    "eda.pcb_PrimitiveLine.getAll",
+    "eda.pcb_PrimitiveLine.getAllPrimitiveId",
+    "eda.pcb_PrimitiveLine.get",
+    "eda.pcb_PrimitiveArc.getAll",
+    "eda.pcb_PrimitiveVia.getAll",
+    "eda.pcb_PrimitiveComponent.getAll",
+    "eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId",
+    "eda.sys_Unit.getFrontendDataUnit",
+    "eda.sys_Environment.getEditorCurrentVersion"
+  ],
+  "counts": {
+    "lines": 98,
+    "arcs": 0,
+    "vias": 4,
+    "components": 11,
+    "pads": 69
+  },
+  "linePrimitiveIdsCheck": {
+    "available": true,
+    "ok": true,
+    "getAllCount": 98,
+    "getAllPrimitiveIdCount": 98,
+    "extraIdsInGetAllPrimitiveId": [],
+    "missingIdsInGetAllPrimitiveId": [],
+    "extraIdProbes": []
+  },
+  "lines": [
+    {
+      "primitiveId": "c9fd1970dc2769d2",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1310.3367,
+      "startY": -379.999,
+      "endX": 1310.3367,
+      "endY": -239.99940000000004,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "40319a1ccdd2da1d",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 383.06899999999996,
+      "startY": -600.8785,
+      "endX": 577.8085,
+      "endY": -600.8785,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "29a7fa041339c6e0",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 577.8085,
+      "startY": -600.8785,
+      "endX": 616.9284,
+      "endY": -639.9984,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "488866eaf60cfed1",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 160.6296,
+      "startY": -639.9984,
+      "endX": 199.7495,
+      "endY": -600.8785,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "435ba8ba1e51a648",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 199.7495,
+      "startY": -600.8785,
+      "endX": 383.06899999999996,
+      "endY": -600.8785,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "8e50be9bd7b95b07",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 383.06899999999996,
+      "startY": -639.9984,
+      "endX": 383.06899999999996,
+      "endY": -600.8785,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "81299cd65ae1b57f",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 314.7192,
+      "startY": -279.9993,
+      "endX": 520.6287,
+      "endY": -279.9993,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "91ebd8bdf39a474b",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 520.6287,
+      "startY": -279.9993,
+      "endX": 707.6482,
+      "endY": -92.97979999999998,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "499cb762df834bd5",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 707.6482,
+      "startY": -92.97979999999998,
+      "endX": 824.9978999999998,
+      "endY": -92.97979999999998,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "0b5a16ce27bfa1b8",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 616.9284,
+      "startY": -549.4486,
+      "endX": 941.8876,
+      "endY": -549.4486,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "526faec3f57fe050",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 941.8876,
+      "startY": -549.4486,
+      "endX": 972.4375,
+      "endY": -579.9985,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "074d425e581a8cc7",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 616.9284,
+      "startY": -549.4486,
+      "endX": 616.9284,
+      "endY": -516.6487,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "8a3177e20d758896",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 616.9284,
+      "startY": -516.6487,
+      "endX": 520.6287,
+      "endY": -420.34890000000007,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "07de0ab5f92f6963",
+      "primitiveType": "Line",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "startX": 520.6287,
+      "startY": -420.34890000000007,
+      "endX": 520.6287,
+      "endY": -279.9993,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "0e2090c4d04ede86",
+      "primitiveType": "Line",
+      "net": "VIN_RAW_5V",
+      "layerId": 1,
+      "startX": 405.279,
+      "startY": -242.5994,
+      "endX": 236.7694,
+      "endY": -242.5994,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "dc70d7a40ea847e5",
+      "primitiveType": "Line",
+      "net": "VIN_RAW_5V",
+      "layerId": 1,
+      "startX": 236.7694,
+      "startY": -242.5994,
+      "endX": 199.3695,
+      "endY": -279.9993,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "1c8af4e4db6d805c",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 874.9978,
+      "startY": -92.97979999999998,
+      "endX": 874.9978,
+      "endY": -37.7499,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "623007230eea6326",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 874.9978,
+      "startY": -37.7499,
+      "endX": 878.5177999999999,
+      "endY": -34.2299,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "d565d80b664fc77c",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 878.5177999999999,
+      "startY": -34.2299,
+      "endX": 1187.747,
+      "endY": -34.2299,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "7924dd8872873f05",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1187.747,
+      "startY": -34.2299,
+      "endX": 1369.6565,
+      "endY": -216.1395,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "e0c8757652d51627",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1369.6565,
+      "startY": -216.1395,
+      "endX": 1369.6565,
+      "endY": -239.99940000000004,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "1356a1d5f8873830",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 1369.6565,
+      "startY": -379.999,
+      "endX": 1339.7866,
+      "endY": -350.1291,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "0a06924fcbae812b",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 1339.7866,
+      "startY": -350.1291,
+      "endX": 1339.7866,
+      "endY": -214.8195,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "18f967ed210b6bba",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 1339.7866,
+      "startY": -214.8195,
+      "endX": 1276.6968,
+      "endY": -151.7296,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "0cc57d213b580611",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 1276.6968,
+      "startY": -151.7296,
+      "endX": 928.5176,
+      "endY": -151.7296,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "decf97d4f50b5152",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 928.5176,
+      "startY": -151.7296,
+      "endX": 924.9977,
+      "endY": -148.2096,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "4d89f05320eebd51",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 924.9977,
+      "startY": -148.2096,
+      "endX": 924.9977,
+      "endY": -92.97979999999998,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "760109cf2cd6a38e",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 1772.9855,
+      "startY": -627.2384,
+      "endX": 1616.8959,
+      "endY": -627.2384,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ddc124316065f574",
+      "primitiveType": "Line",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "startX": 1616.8959,
+      "startY": -627.2384,
+      "endX": 1369.6565,
+      "endY": -379.999,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "2c946820835c45ed",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 824.9978999999998,
+      "startY": -437.6489,
+      "endX": 824.9978999999998,
+      "endY": -411.789,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "f9c0c2ca046b49df",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 824.9978999999998,
+      "startY": -411.789,
+      "endX": 828.5179,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "d701f540927f3013",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 828.5179,
+      "startY": -408.269,
+      "endX": 874.9978,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "4b638f5caeca5cb9",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 874.9978,
+      "startY": -408.269,
+      "endX": 924.9977,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "344ee159e06b3748",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 874.9978,
+      "startY": -467.01880000000006,
+      "endX": 874.9978,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "041ca2e9b57991ab",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 924.9977,
+      "startY": -467.01880000000006,
+      "endX": 924.9977,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "70f1412734aaa229",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 824.9978999999998,
+      "startY": -467.01880000000006,
+      "endX": 824.9978999999998,
+      "endY": -437.6489,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "e1cecd1ab80ece19",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 824.9978999999998,
+      "startY": -437.6489,
+      "endX": 757.0181,
+      "endY": -437.6489,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "354594b078988fbb",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 757.0181,
+      "startY": -437.6489,
+      "endX": 599.3685,
+      "endY": -279.9993,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "11ac14d90a892b16",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1027.5574,
+      "startY": -579.9985,
+      "endX": 994.5275000000001,
+      "endY": -546.9686,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "e7ab22fa62d78677",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 994.5275000000001,
+      "startY": -546.9686,
+      "endX": 972.5575000000001,
+      "endY": -546.9686,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "5048a7b79f82a702",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 972.5575000000001,
+      "startY": -546.9686,
+      "endX": 924.9977,
+      "endY": -499.40870000000007,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "a12e8dff31462a18",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 924.9977,
+      "startY": -499.40870000000007,
+      "endX": 924.9977,
+      "endY": -467.01880000000006,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "4fae9e126ba6e4a9",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1174.997,
+      "startY": -467.01880000000006,
+      "endX": 1174.997,
+      "endY": -411.789,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "acc0f347f185a432",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1174.997,
+      "startY": -411.789,
+      "endX": 1171.477,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "039dd536b8c16ec7",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1171.477,
+      "startY": -408.269,
+      "endX": 924.9977,
+      "endY": -408.269,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "927e0d156f6cf5c1",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 616.9284,
+      "startY": -730.5481,
+      "endX": 329.9192,
+      "endY": -730.5481,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "64450cdf65f10dcc",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 329.9192,
+      "startY": -730.5481,
+      "endX": 239.36939999999998,
+      "endY": -639.9984,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "f63520a5fda3c4bd",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 405.279,
+      "startY": -317.3992,
+      "endX": 374.43899999999996,
+      "endY": -317.3992,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "bf3aad448a9f10c8",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 374.43899999999996,
+      "startY": -317.3992,
+      "endX": 368.4891,
+      "endY": -323.3492,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "edf7f7d1b72aebab",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 368.4891,
+      "startY": -323.3492,
+      "endX": 163.9796,
+      "endY": -323.3492,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "fe36629dd7c08d28",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 163.9796,
+      "startY": -323.3492,
+      "endX": 120.3297,
+      "endY": -366.9991,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "91f1a25b1f8a4ca0",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 120.3297,
+      "startY": -366.9991,
+      "endX": 120.3297,
+      "endY": -670.2383,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ad11cebca7396276",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 120.3297,
+      "startY": -670.2383,
+      "endX": 129.2097,
+      "endY": -679.1183,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ff1f00a8e3438c88",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 129.2097,
+      "startY": -679.1183,
+      "endX": 200.2495,
+      "endY": -679.1183,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "385cf90156a90c9d",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 200.2495,
+      "startY": -679.1183,
+      "endX": 239.36939999999998,
+      "endY": -639.9984,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "e623d701ee3ecc97",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 163.9796,
+      "startY": -323.3492,
+      "endX": 120.6297,
+      "endY": -279.9993,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "70d512a41a233496",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 867.5578,
+      "startY": -759.9981,
+      "endX": 837.2979,
+      "endY": -790.258,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ff9a41ba37082b0a",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 837.2979,
+      "startY": -790.258,
+      "endX": 643.8383999999999,
+      "endY": -790.258,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "a39ad79cc5dfd34b",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 643.8383999999999,
+      "startY": -790.258,
+      "endX": 616.9284,
+      "endY": -763.3481,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "7a9f3e35e8f5fea0",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 616.9284,
+      "startY": -763.3481,
+      "endX": 616.9284,
+      "endY": -730.5481,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "e1d01b0c63d025b7",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 812.4379,
+      "startY": -759.9981,
+      "endX": 812.4379,
+      "endY": -673.1183,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "572e201999038890",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 812.4379,
+      "startY": -673.1183,
+      "endX": 935.6176,
+      "endY": -673.1183,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ca92b6b1e1c32c76",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 812.4379,
+      "startY": -673.1183,
+      "endX": 779.318,
+      "endY": -639.9984,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "9263470eb00d272e",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 779.318,
+      "startY": -639.9984,
+      "endX": 616.9284,
+      "endY": -639.9984,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "9cbda47e6ea92947",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1310.3367,
+      "startY": -407.319,
+      "endX": 1322.6466,
+      "endY": -407.319,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "3a1e75870528c0b8",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1322.6466,
+      "startY": -407.319,
+      "endX": 1629.1059,
+      "endY": -713.7782,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ac8757c7f5bf4ec2",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1629.1059,
+      "startY": -713.7782,
+      "endX": 1803.6654,
+      "endY": -713.7782,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "d424d9b4a32e698c",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1803.6654,
+      "startY": -713.7782,
+      "endX": 1814.7354,
+      "endY": -702.7082,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "d0b63ba160bf8a77",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1814.7354,
+      "startY": -702.7082,
+      "endX": 1920.7251,
+      "endY": -702.7082,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "76e9fc010f28ca13",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1920.7251,
+      "startY": -702.7082,
+      "endX": 1924.2451,
+      "endY": -706.2282,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "16e1c400aa2caa0b",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1924.2451,
+      "startY": -706.2282,
+      "endX": 1924.2451,
+      "endY": -747.0081,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ef594de99b85f566",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 2,
+      "startX": 935.6176,
+      "startY": -673.1183,
+      "endX": 935.6176,
+      "endY": -672.8183,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "fa290b085e93be22",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 2,
+      "startX": 935.6176,
+      "startY": -672.8183,
+      "endX": 1075.8173,
+      "endY": -532.6186,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "cd625aef4189eec6",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 974.9975,
+      "startY": -467.01880000000006,
+      "endX": 974.9975,
+      "endY": -522.2487,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "762b548f8a001880",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 974.9975,
+      "startY": -522.2487,
+      "endX": 978.5175000000002,
+      "endY": -525.7687,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "6e1a0a21fb9182b4",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 978.5175000000002,
+      "startY": -525.7687,
+      "endX": 1026.9074,
+      "endY": -525.7687,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "b8f6b5097b1251a2",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 1026.9074,
+      "startY": -525.7687,
+      "endX": 1136.5971,
+      "endY": -635.4584,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "3067061abd9ee025",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 1136.5971,
+      "startY": -635.4584,
+      "endX": 1518.0360999999998,
+      "endY": -635.4584,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "9cddece877db2c50",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1310.3367,
+      "startY": -407.319,
+      "endX": 1185.037,
+      "endY": -532.6186,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "ce632288fe4e4217",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1185.037,
+      "startY": -532.6186,
+      "endX": 1075.8173,
+      "endY": -532.6186,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "dabb8f1331ef341c",
+      "primitiveType": "Line",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "startX": 1310.3367,
+      "startY": -379.999,
+      "endX": 1310.3367,
+      "endY": -407.319,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "d40aa46b19448afc",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 2,
+      "startX": 1821.6754,
+      "startY": -676.6083000000001,
+      "endX": 1559.186,
+      "endY": -676.6083000000001,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "df91b3c0a7061f56",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 2,
+      "startX": 1559.186,
+      "startY": -676.6083000000001,
+      "endX": 1518.0360999999998,
+      "endY": -635.4584,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "60a8a0f183ea288d",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 2018.7349,
+      "startY": -747.0081,
+      "endX": 2018.7349,
+      "endY": -702.7082,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "3591c888034d4c5c",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 2018.7349,
+      "startY": -702.7082,
+      "endX": 1992.6349,
+      "endY": -676.6083000000001,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "088a0ae74627d080",
+      "primitiveType": "Line",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "startX": 1992.6349,
+      "startY": -676.6083000000001,
+      "endX": 1821.6754,
+      "endY": -676.6083000000001,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "6827115b1e13c9d3",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1772.9855,
+      "startY": -658.7383,
+      "endX": 1797.4054,
+      "endY": -658.7383,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "041eb40349cc96b4",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1797.4054,
+      "startY": -658.7383,
+      "endX": 1818.9454,
+      "endY": -637.1984,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "6d835e675141f63a",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1818.9454,
+      "startY": -637.1984,
+      "endX": 1818.9454,
+      "endY": -458.9488,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "2b2ecc7bae8ef90f",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1818.9454,
+      "startY": -458.9488,
+      "endX": 1599.9959,
+      "endY": -239.99940000000004,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "c2c455e617f0d8d4",
+      "primitiveType": "Line",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "startX": 1599.9959,
+      "startY": -239.99940000000004,
+      "endX": 1369.6565,
+      "endY": -239.99940000000004,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "edb957fcad99afbc",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 867.5578,
+      "startY": -759.9981,
+      "endX": 893.2677,
+      "endY": -759.9981,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "2ea4d3d5e81e212b",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 893.2677,
+      "startY": -759.9981,
+      "endX": 1027.5574,
+      "endY": -625.7084,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "34dc698871206346",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1027.5574,
+      "startY": -625.7084,
+      "endX": 1193.157,
+      "endY": -791.308,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "23bd45c25860e809",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1193.157,
+      "startY": -791.308,
+      "endX": 1952.225,
+      "endY": -791.308,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "6093b756f253dd57",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1952.225,
+      "startY": -791.308,
+      "endX": 1955.745,
+      "endY": -787.788,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "5d93920dc4503b68",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1955.745,
+      "startY": -787.788,
+      "endX": 1955.745,
+      "endY": -747.0081,
+      "lineWidth": 10,
+      "locked": false
+    },
+    {
+      "primitiveId": "9e35785be8cf6bbe",
+      "primitiveType": "Line",
+      "net": "GND",
+      "layerId": 1,
+      "startX": 1027.5574,
+      "startY": -625.7084,
+      "endX": 1027.5574,
+      "endY": -579.9985,
+      "lineWidth": 10,
+      "locked": false
+    }
+  ],
+  "arcs": [],
+  "vias": [
+    {
+      "primitiveId": "6ece64cdf10554e3",
+      "net": "VDD_3V3",
+      "x": 1075.8173,
+      "y": -532.6186,
+      "holeDiameter": 12,
+      "viaDiameter": 24,
+      "locked": false
+    },
+    {
+      "primitiveId": "8af143b7b8961f02",
+      "net": "VDD_3V3",
+      "x": 935.6176,
+      "y": -673.1183,
+      "holeDiameter": 12,
+      "viaDiameter": 24,
+      "locked": false
+    },
+    {
+      "primitiveId": "61472e5159277cb2",
+      "net": "SENSOR_5V_OUT",
+      "x": 1821.6754,
+      "y": -676.6083000000001,
+      "holeDiameter": 12,
+      "viaDiameter": 24,
+      "locked": false
+    },
+    {
+      "primitiveId": "f5a69ff62e8fb618",
+      "net": "SENSOR_5V_OUT",
+      "x": 1518.0360999999998,
+      "y": -635.4584,
+      "holeDiameter": 12,
+      "viaDiameter": 24,
+      "locked": false
+    }
+  ],
+  "components": [
+    {
+      "primitiveId": "6b6e8dcb1de6c151",
+      "designator": "C1",
+      "uniqueId": "gge3",
+      "layerId": 1,
+      "x": 560,
+      "y": -280,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "66dddf882874b016",
+      "designator": "C2",
+      "uniqueId": "gge7",
+      "layerId": 1,
+      "x": 1000,
+      "y": -580,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "2593c774d05dd5d9",
+      "designator": "C3",
+      "uniqueId": "gge11",
+      "layerId": 1,
+      "x": 840,
+      "y": -760,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "1b8c53bba5baca52",
+      "designator": "C4",
+      "uniqueId": "gge5",
+      "layerId": 1,
+      "x": 200,
+      "y": -640,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "98fb087118ab5eb7",
+      "designator": "J1",
+      "uniqueId": "gge1",
+      "layerId": 1,
+      "x": 160,
+      "y": -280,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "6a56a22046ed8e0c",
+      "designator": "Q1",
+      "uniqueId": "gge2",
+      "layerId": 1,
+      "x": 360,
+      "y": -280,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 3,
+      "padSummaryCount": 3
+    },
+    {
+      "primitiveId": "aeab3f2eff0fad16",
+      "designator": "R1",
+      "uniqueId": "gge8",
+      "layerId": 1,
+      "x": 1340,
+      "y": -240,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "27c64f45b207e025",
+      "designator": "R2",
+      "uniqueId": "gge9",
+      "layerId": 1,
+      "x": 1340,
+      "y": -380,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 2,
+      "padSummaryCount": 2
+    },
+    {
+      "primitiveId": "72f33a0268e8643d",
+      "designator": "U1",
+      "uniqueId": "gge4",
+      "layerId": 1,
+      "x": 500,
+      "y": -640,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 4,
+      "padSummaryCount": 4
+    },
+    {
+      "primitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "uniqueId": "gge6",
+      "layerId": 1,
+      "x": 1000,
+      "y": -280,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 16,
+      "padSummaryCount": 16
+    },
+    {
+      "primitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "uniqueId": "gge10",
+      "layerId": 1,
+      "x": 1940,
+      "y": -580,
+      "rotation": 0,
+      "locked": false,
+      "padCount": 32,
+      "padSummaryCount": 32
+    }
+  ],
+  "pads": [
+    {
+      "primitiveId": "6b6e8dcb1de6c151e15",
+      "parentComponentPrimitiveId": "6b6e8dcb1de6c151",
+      "designator": "C1",
+      "padNumber": "2",
+      "net": "GND",
+      "layerId": 1,
+      "x": 599.4,
+      "y": -280,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        55.5,
+        53.1,
+        0
+      ]
+    },
+    {
+      "primitiveId": "6b6e8dcb1de6c151e16",
+      "parentComponentPrimitiveId": "6b6e8dcb1de6c151",
+      "designator": "C1",
+      "padNumber": "1",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "x": 520.6,
+      "y": -280,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        55.5,
+        53.1,
+        0
+      ]
+    },
+    {
+      "primitiveId": "66dddf882874b016e14",
+      "parentComponentPrimitiveId": "66dddf882874b016",
+      "designator": "C2",
+      "padNumber": "2",
+      "net": "GND",
+      "layerId": 1,
+      "x": 1027.6,
+      "y": -580,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.5,
+        35.4,
+        0
+      ]
+    },
+    {
+      "primitiveId": "66dddf882874b016e15",
+      "parentComponentPrimitiveId": "66dddf882874b016",
+      "designator": "C2",
+      "padNumber": "1",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "x": 972.4,
+      "y": -580,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.5,
+        35.4,
+        0
+      ]
+    },
+    {
+      "primitiveId": "2593c774d05dd5d9e14",
+      "parentComponentPrimitiveId": "2593c774d05dd5d9",
+      "designator": "C3",
+      "padNumber": "2",
+      "net": "GND",
+      "layerId": 1,
+      "x": 867.6,
+      "y": -760,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.5,
+        35.4,
+        0
+      ]
+    },
+    {
+      "primitiveId": "2593c774d05dd5d9e15",
+      "parentComponentPrimitiveId": "2593c774d05dd5d9",
+      "designator": "C3",
+      "padNumber": "1",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 812.4,
+      "y": -760,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.5,
+        35.4,
+        0
+      ]
+    },
+    {
+      "primitiveId": "1b8c53bba5baca52e15",
+      "parentComponentPrimitiveId": "1b8c53bba5baca52",
+      "designator": "C4",
+      "padNumber": "2",
+      "net": "GND",
+      "layerId": 1,
+      "x": 239.4,
+      "y": -640,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        55.5,
+        53.1,
+        0
+      ]
+    },
+    {
+      "primitiveId": "1b8c53bba5baca52e16",
+      "parentComponentPrimitiveId": "1b8c53bba5baca52",
+      "designator": "C4",
+      "padNumber": "1",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 160.6,
+      "y": -640,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        55.5,
+        53.1,
+        0
+      ]
+    },
+    {
+      "primitiveId": "98fb087118ab5eb7e22",
+      "parentComponentPrimitiveId": "98fb087118ab5eb7",
+      "designator": "J1",
+      "padNumber": "2",
+      "net": "GND",
+      "layerId": 12,
+      "x": 120.6,
+      "y": -280,
+      "rotation": 180,
+      "padShape": [
+        "ELLIPSE",
+        63,
+        63
+      ]
+    },
+    {
+      "primitiveId": "98fb087118ab5eb7e23",
+      "parentComponentPrimitiveId": "98fb087118ab5eb7",
+      "designator": "J1",
+      "padNumber": "1",
+      "net": "VIN_RAW_5V",
+      "layerId": 12,
+      "x": 199.4,
+      "y": -280,
+      "rotation": 180,
+      "padShape": [
+        "ELLIPSE",
+        63,
+        63
+      ]
+    },
+    {
+      "primitiveId": "6a56a22046ed8e0ce1",
+      "parentComponentPrimitiveId": "6a56a22046ed8e0c",
+      "designator": "Q1",
+      "padNumber": "2",
+      "net": "VIN_RAW_5V",
+      "layerId": 1,
+      "x": 405.3,
+      "y": -242.6,
+      "rotation": 180,
+      "padShape": [
+        "RECT",
+        39.4,
+        31.5,
+        0
+      ]
+    },
+    {
+      "primitiveId": "6a56a22046ed8e0ce2",
+      "parentComponentPrimitiveId": "6a56a22046ed8e0c",
+      "designator": "Q1",
+      "padNumber": "3",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "x": 314.7,
+      "y": -280,
+      "rotation": 180,
+      "padShape": [
+        "RECT",
+        39.4,
+        31.5,
+        0
+      ]
+    },
+    {
+      "primitiveId": "6a56a22046ed8e0ce3",
+      "parentComponentPrimitiveId": "6a56a22046ed8e0c",
+      "designator": "Q1",
+      "padNumber": "1",
+      "net": "GND",
+      "layerId": 1,
+      "x": 405.3,
+      "y": -317.4,
+      "rotation": 180,
+      "padShape": [
+        "RECT",
+        39.4,
+        31.5,
+        0
+      ]
+    },
+    {
+      "primitiveId": "aeab3f2eff0fad16e7",
+      "parentComponentPrimitiveId": "aeab3f2eff0fad16",
+      "designator": "R1",
+      "padNumber": "2",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "x": 1369.7,
+      "y": -240,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.8,
+        34,
+        0
+      ]
+    },
+    {
+      "primitiveId": "aeab3f2eff0fad16e8",
+      "parentComponentPrimitiveId": "aeab3f2eff0fad16",
+      "designator": "R1",
+      "padNumber": "1",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 1310.3,
+      "y": -240,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.8,
+        34,
+        0
+      ]
+    },
+    {
+      "primitiveId": "27c64f45b207e025e7",
+      "parentComponentPrimitiveId": "27c64f45b207e025",
+      "designator": "R2",
+      "padNumber": "2",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "x": 1369.7,
+      "y": -380,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.8,
+        34,
+        0
+      ]
+    },
+    {
+      "primitiveId": "27c64f45b207e025e8",
+      "parentComponentPrimitiveId": "27c64f45b207e025",
+      "designator": "R2",
+      "padNumber": "1",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 1310.3,
+      "y": -380,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        31.8,
+        34,
+        0
+      ]
+    },
+    {
+      "primitiveId": "72f33a0268e8643de8",
+      "parentComponentPrimitiveId": "72f33a0268e8643d",
+      "designator": "U1",
+      "padNumber": "1",
+      "net": "GND",
+      "layerId": 1,
+      "x": 616.9,
+      "y": -730.6,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        98.4,
+        43.3,
+        0
+      ]
+    },
+    {
+      "primitiveId": "72f33a0268e8643de9",
+      "parentComponentPrimitiveId": "72f33a0268e8643d",
+      "designator": "U1",
+      "padNumber": "2",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 616.9,
+      "y": -640,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        98.4,
+        43.3,
+        0
+      ]
+    },
+    {
+      "primitiveId": "72f33a0268e8643de10",
+      "parentComponentPrimitiveId": "72f33a0268e8643d",
+      "designator": "U1",
+      "padNumber": "3",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "x": 616.9,
+      "y": -549.4,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        98.4,
+        43.3,
+        0
+      ]
+    },
+    {
+      "primitiveId": "72f33a0268e8643de11",
+      "parentComponentPrimitiveId": "72f33a0268e8643d",
+      "designator": "U1",
+      "padNumber": "4",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 383.1,
+      "y": -640,
+      "rotation": 0,
+      "padShape": [
+        "RECT",
+        92.1,
+        141.7,
+        0
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e36",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "1",
+      "net": "GND",
+      "layerId": 1,
+      "x": 825,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e37",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "2",
+      "net": "GND",
+      "layerId": 1,
+      "x": 875,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e38",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "3",
+      "net": "GND",
+      "layerId": 1,
+      "x": 925,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e39",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "4",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "x": 975,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e40",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "5",
+      "net": "",
+      "layerId": 1,
+      "x": 1025,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e41",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "6",
+      "net": "",
+      "layerId": 1,
+      "x": 1075,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e42",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "7",
+      "net": "",
+      "layerId": 1,
+      "x": 1125,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e43",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "8",
+      "net": "GND",
+      "layerId": 1,
+      "x": 1175,
+      "y": -467,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e44",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "16",
+      "net": "VCC_5V",
+      "layerId": 1,
+      "x": 825,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e45",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "15",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "x": 875,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e46",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "14",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "x": 925,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e47",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "13",
+      "net": "",
+      "layerId": 1,
+      "x": 975,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e48",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "12",
+      "net": "",
+      "layerId": 1,
+      "x": 1025,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e49",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "11",
+      "net": "",
+      "layerId": 1,
+      "x": 1075,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e50",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "10",
+      "net": "",
+      "layerId": 1,
+      "x": 1125,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "4a5baface40d4a53e51",
+      "parentComponentPrimitiveId": "4a5baface40d4a53",
+      "designator": "U2",
+      "padNumber": "9",
+      "net": "",
+      "layerId": 1,
+      "x": 1175,
+      "y": -93,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        22.6,
+        94.5
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee13",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "1",
+      "net": "",
+      "layerId": 1,
+      "x": 1829.8,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee14",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "2",
+      "net": "",
+      "layerId": 1,
+      "x": 1861.3,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee15",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "3",
+      "net": "",
+      "layerId": 1,
+      "x": 1892.8,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee16",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "4",
+      "net": "VDD_3V3",
+      "layerId": 1,
+      "x": 1924.3,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee17",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "5",
+      "net": "GND",
+      "layerId": 1,
+      "x": 1955.8,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee18",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "6",
+      "net": "",
+      "layerId": 1,
+      "x": 1987.2,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee19",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "7",
+      "net": "SENSOR_5V_OUT",
+      "layerId": 1,
+      "x": 2018.7,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee20",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "8",
+      "net": "",
+      "layerId": 1,
+      "x": 2050.2,
+      "y": -747,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee21",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "9",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -690.2,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee22",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "10",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -658.7,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee23",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "11",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -627.2,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee24",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "12",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -595.7,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee25",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "13",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -564.2,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee26",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "14",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -532.8,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee27",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "15",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -501.3,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee28",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "16",
+      "net": "",
+      "layerId": 1,
+      "x": 2107,
+      "y": -469.8,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee29",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "17",
+      "net": "",
+      "layerId": 1,
+      "x": 2050.2,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee30",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "18",
+      "net": "",
+      "layerId": 1,
+      "x": 2018.7,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee31",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "19",
+      "net": "",
+      "layerId": 1,
+      "x": 1987.2,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee32",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "20",
+      "net": "",
+      "layerId": 1,
+      "x": 1955.8,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee33",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "21",
+      "net": "",
+      "layerId": 1,
+      "x": 1924.3,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee34",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "22",
+      "net": "",
+      "layerId": 1,
+      "x": 1892.8,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee35",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "23",
+      "net": "",
+      "layerId": 1,
+      "x": 1861.3,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee36",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "24",
+      "net": "",
+      "layerId": 1,
+      "x": 1829.8,
+      "y": -413,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        17.6,
+        66.3
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee37",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "25",
+      "net": "",
+      "layerId": 1,
+      "x": 1773,
+      "y": -469.8,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee38",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "26",
+      "net": "",
+      "layerId": 1,
+      "x": 1773,
+      "y": -501.3,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee39",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "27",
+      "net": "",
+      "layerId": 1,
+      "x": 1773,
+      "y": -532.8,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee40",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "28",
+      "net": "",
+      "layerId": 1,
+      "x": 1773,
+      "y": -564.2,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee41",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "29",
+      "net": "",
+      "layerId": 1,
+      "x": 1773,
+      "y": -595.7,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee42",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "30",
+      "net": "I2C_SCL",
+      "layerId": 1,
+      "x": 1773,
+      "y": -627.2,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee43",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "31",
+      "net": "I2C_SDA",
+      "layerId": 1,
+      "x": 1773,
+      "y": -658.7,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    },
+    {
+      "primitiveId": "713ada371e3a921ee44",
+      "parentComponentPrimitiveId": "713ada371e3a921e",
+      "designator": "U3",
+      "padNumber": "32",
+      "net": "",
+      "layerId": 1,
+      "x": 1773,
+      "y": -690.2,
+      "rotation": 0,
+      "padShape": [
+        "OVAL",
+        66.3,
+        17.6
+      ]
+    }
+  ]
+}
