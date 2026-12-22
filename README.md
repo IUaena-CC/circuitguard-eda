@@ -1,6 +1,6 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
-> 本地候选版包含扩展 **0.2.5** 与 **03:05** 演示视频（保留原已验证实录，扩展重建 SHA-256 与旧实装一致，视频内历史 `8a63201` 字幕已与当前最新 `93d9f89` 数据明确区分），尚未发布。CLI、Sidecar、MCP 与扩展统一为 0.2.5。[成片说明](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md)
+> 本地候选版包含扩展 **0.2.5** 与最新真实多窗口连续录屏成片（总时长 `05:55`，静音配克制中文字幕，无合成旁白/假动画；多宿主只读实测状态：`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`），尚未发布。CLI、Sidecar、MCP 与扩展统一为 0.2.5。[最新实录记录](docs/DEMO_RECORDING_025.md) · [成片分镜](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md)
 
 ## 从候选 ZIP 开始
 
@@ -34,7 +34,7 @@
 - **A1 多宿主独立复验（2026-12-20 保留）**：本机 Antigravity CLI（Gemini Helium Extra High）和 Codex CLI 均完成审查、预演、隔离试修及独立五门禁复检，原始工程哈希一致；真实 stdio `12/12` 工具调用通过。[宿主报告](docs/HOST_INTEGRATION_025.md)。
 - **严格校验与测试**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（证据：[`docs/reports/strict-93d9f89.json`](docs/reports/strict-93d9f89.json)）；本轮全量 `191/191`、独立解包离线 `180/180`，零失败、零跳过。
 - **A2 最新同版实测（`93d9f89`）**：0.2.5 引擎在最新同版引擎 `93d9f89` 上完成 12 家 × 7 例全量重跑。正式调度前一次预备运行因 EDA 就绪超时中断，保留于 [`interrupted-preflight.log`](benchmarks/93d9f89/attempts/interrupted-preflight.log) 且未计分；正式运行 12/12 厂商一次完成（无 xAI 单独重跑），完整归档 70/84、10 家厂商首轮各通过全部 7 例，Gemini 和 Qwen 各有 7 项 HTTP 403 计入分母（Anthropic `Case-03` 返回可验证的 `anthropic/claude-sonnet-5-5` 厂商前缀；DeepSeek 请求 `deepseek-chat`、实际返回 `deepseek-flash`；小米 MiMo `Case-03` 出现一次 `apply_atomic_autofix` 工具异常并于同轮重试恢复）。[逐厂商日志、实测型号和复现步骤](benchmarks/93d9f89/README.md)；历史 [`8a63201`](benchmarks/8a63201/README.md) 单独归档不混计。
-- **历史材料与 03:05 视频区分**：`v0.2.3` `.eext` 发布包、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）、`8b3455d` 的 `66/66` 日志与 `8a63201` 实测归档均属历史版本记录，**不代表当前 `93d9f89` 最新数据，且尚未发布新版安装包或新视频**。本地已录制的 `03:05` 演示视频展示历史 `8a63201` 的同成绩画面（70/84、10 家全过）；当前 `0.2.5` 扩展重新构建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致，故保留该 `03:05` 成片并在文档与[视频简介](docs/VIDEO_DESCRIPTION.txt)中明确区分历史字幕与最新 `93d9f89` 实证。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
+- **最新真机实录与历史材料区分**：最新参赛实录（总时长 `05:55`，静音 + 克制中文字幕，无合成旁白/假动画）由真实连续窗口片段拼接而成：① 嘉立创 EDA 专业版 `4.1.123` Case-01 原生窗口连续录屏约 79 秒（实装 `0.2.5` 扩展小窗在线、原生 `quick_audit_highlight`、2 项 Critical 反馈过压与 `C1` 耐压不足，新导出非空双画布 PNG 及 HTML/JSON/MD）；② 真实宿主只读 MCP 实测（Codex CLI 首次审批被拒后限定 `inspect_project_hsg` / `run_electrical_audit` / `plan_auto_fixes` 复跑成功：11 器件、6 网络、1 Critical、0 Warning、预演 1 项、不改图；Antigravity Neon High 只读实测：`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`——本次宿主环节为纯只读实测，不得称为新的五门禁闭环，完整五门禁两宿主闭环仍为 2026-12-20 A1 归档）；③ 现场打开新生成的 HTML 报告，M4 双板真机复验及 Case-05A 回滚（逐字节恢复、引脚网络差异 0）；④ 终端实跑 `check-release-evidence` 复核 `93d9f89`（70/84、10 家 7/7、两家 403）并回看原始 M1–M4 / A1 归档（见[最新实录记录](docs/DEMO_RECORDING_025.md)与[视频简介](docs/VIDEO_DESCRIPTION.txt)）。最终交付仅保留本次实际成片；此前录制的 `03:05` 合成旁白演示视频、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）、`v0.2.3` `.eext` 发布包、`8b3455d` 的 `66/66` 日志与 `8a63201` 实测归档均保留为历史版本记录，**不代表当前 `93d9f89` 最新数据或当前成片，且尚未发布新版安装包或新视频**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
 
 **`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
 常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
@@ -372,7 +372,8 @@ circuitguard-eda/
 │   ├── LOCAL_SAFETY_VERIFICATION.md # 0780eaf 严格首关、本地安全修订与真机复测记录
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
 │   ├── HOST_INTEGRATION_REPORT.md  # A1 历史宿主集成实测报告 (Claude Code + Antigravity + MCP)
-│   ├── DEMO_VIDEO_SCRIPT.md        # 03:05 本地成片分镜与复现步骤
+│   ├── DEMO_RECORDING_025.md       # 0.2.5 最新真实多窗口连续录屏采集记录与相对时间轴
+│   ├── DEMO_VIDEO_SCRIPT.md        # 0.2.5 最新真机实录按场次分镜与复现步骤（静音克制中文字幕）
 │   └── API_VERIFICATION_REPORT.md  # 6 大核心嘉立创EDA API 实机验证报告（含 0780eaf 严格校验补充）
 ├── examples/                       # 8 套真实可运行 .eprj3 基准工程 (Case-01 ~ Case-05B)
 ├── src/
@@ -425,8 +426,8 @@ circuitguard-eda/
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
 - [x] **安全边界修订与严格首关升级（历史 `b894c1d` 里程碑 → 最新 `93d9f89`）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate`；最新 `93d9f89` 8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-93d9f89.json`](docs/reports/strict-93d9f89.json)），并完成 M4 Case-02 `87/87`、Case-03 `98/98` 全板 ID 严格一致复验（[`docs/M4_MICRO_TRACE.md`](docs/M4_MICRO_TRACE.md)）
 - [x] **A2 最新同版实测达标（`93d9f89`）**：12 家 × 7 例在 `93d9f89` 上全量重跑，预备运行超时中断未计分，正式调度 12/12 一次完整完成（无 xAI 单独重跑），归档 70/84、10 家首轮各通过全部 7 例，Gemini/Qwen 的 HTTP 403 计入分母，小米 MiMo `Case-03` 工具异常同轮重试恢复。[93d9f89 逐厂商日志、实测型号和复现步骤](benchmarks/93d9f89/README.md)（历史 [`8a63201`](benchmarks/8a63201/README.md) 单独归档）
-- [x] 本地封装扩展 0.2.5（重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致）并保留已录制的 03:05 中文演示视频（区分视频内历史 `8a63201` 字幕与最新 `93d9f89` 数据）。
-- [ ] 发布新版扩展与演示视频。
+- [x] 本地封装扩展 0.2.5（重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致），并完成最新真实多窗口连续录屏成片（总时长 `05:55`、静音克制中文字幕、无合成旁白/假动画；宿主只读实测状态 `3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`，详见 [`docs/DEMO_RECORDING_025.md`](docs/DEMO_RECORDING_025.md)；旧 `03:05` 合成旁白视频退为历史存档）。
+- [ ] 完成最新成片最终时长与宿主只读结果回填，并发布新版扩展与最新成片视频。
 
 
 本机 Sidecar 默认绑定回环地址。若经非回环地址使用，或由 file/null 等不透明浏览器来源访问，请配置 `CIRCUITGUARD_SIDECAR_TOKEN`，在小窗设置中填同一令牌，并重启服务后刷新。本机原生 EDA 通常无需令牌。不要向公网暴露未经保护的服务。

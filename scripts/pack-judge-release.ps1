@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 Final local judge-release packer. Run from repo root with PowerShell 7:
-  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-QuantZipName benchmarks-quantitative-evidence.zip]
+  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-VideoDuration 03:05] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
 Requires HEAD already committed and tracked files clean. Never overwrites outputs. Never pushes.
 
 Output:
@@ -13,7 +13,11 @@ param(
   [string]$Version = '0.2.5',
   [string]$EngineRev = '93d9f89',
   [string]$OldRev = 'fc8e0d6',
-  [string]$QuantZipName = 'benchmarks-quantitative-evidence.zip'
+  [string]$QuantZipName = 'benchmarks-quantitative-evidence.zip',
+  [string]$VideoDuration = '03:05',
+  [string]$DemoVideoPath = '',
+  [string]$DemoSrtPath = '',
+  [string]$DemoManifestPath = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -23,6 +27,65 @@ function Need($p) { if (-not (Test-Path -LiteralPath $p)) { Fail "missing requir
 
 function Test-WholeNumber($v) {
   return ($v -is [byte] -or $v -is [int16] -or $v -is [int32] -or $v -is [int64] -or $v -is [uint16] -or $v -is [uint32] -or $v -is [uint64])
+}
+
+function Assert-VideoDurationFormat([string]$raw, [string]$sourceLabel) {
+  if ([string]::IsNullOrWhiteSpace($raw)) { Fail "${sourceLabel}: video duration must not be empty" }
+  $trimmed = $raw.Trim()
+  if ($trimmed -match '^(\d{2}):(\d{2})$') {
+    $mm = [int]$Matches[1]
+    $ss = [int]$Matches[2]
+    if ($ss -ge 60) { Fail "${sourceLabel}: invalid video duration '$trimmed' (seconds must be < 60)" }
+    if ($mm -eq 0 -and $ss -eq 0) { Fail "${sourceLabel}: video duration must be > 00:00" }
+    return $trimmed
+  }
+  if ($trimmed -match '^(\d{2}):(\d{2}):(\d{2})$') {
+    $hh = [int]$Matches[1]
+    $mm = [int]$Matches[2]
+    $ss = [int]$Matches[3]
+    if ($mm -ge 60 -or $ss -ge 60) { Fail "${sourceLabel}: invalid video duration '$trimmed' (minutes/seconds must be < 60)" }
+    if ($hh -eq 0 -and $mm -eq 0 -and $ss -eq 0) { Fail "${sourceLabel}: video duration must be > 00:00:00" }
+    return $trimmed
+  }
+  Fail "${sourceLabel}: invalid video duration '$trimmed' (expected MM:SS or HH:MM:SS)"
+}
+
+function Format-DurationSeconds([double]$seconds, [string]$sourceLabel) {
+  if ([double]::IsNaN($seconds) -or [double]::IsInfinity($seconds) -or $seconds -le 0) {
+    Fail "${sourceLabel}: numeric durationSeconds must be > 0, got '$seconds'"
+  }
+  $totalSec = [int][Math]::Round($seconds)
+  if ($totalSec -lt 1) { $totalSec = 1 }
+  $hh = [int][Math]::Floor($totalSec / 3600)
+  $rem = $totalSec % 3600
+  $mm = [int][Math]::Floor($rem / 60)
+  $ss = $rem % 60
+  if ($hh -gt 0) {
+    return ('{0:D2}:{1:D2}:{2:D2}' -f $hh, $mm, $ss)
+  }
+  return ('{0:D2}:{1:D2}' -f $mm, $ss)
+}
+
+function Resolve-ManifestDuration($manifestObj, [string]$manifestPath) {
+  if ($null -eq $manifestObj) { return $null }
+  $propNames = @($manifestObj.PSObject.Properties.Name)
+  foreach ($key in 'durationDisplay','durationFormatted','durationText','videoDuration','duration') {
+    if ($propNames -contains $key) {
+      $val = $manifestObj.$key
+      if ($val -is [string] -and -not [string]::IsNullOrWhiteSpace($val)) {
+        return (Assert-VideoDurationFormat $val "demo manifest ($manifestPath).$key")
+      }
+      if ($val -is [int] -or $val -is [int64] -or $val -is [double] -or $val -is [decimal]) {
+        return (Format-DurationSeconds ([double]$val) "demo manifest ($manifestPath).$key")
+      }
+    }
+  }
+  foreach ($numKey in 'durationSeconds','totalDurationSeconds','measuredDurationSeconds') {
+    if ($propNames -contains $numKey -and $null -ne $manifestObj.$numKey) {
+      return (Format-DurationSeconds ([double]$manifestObj.$numKey) "demo manifest ($manifestPath).$numKey")
+    }
+  }
+  return $null
 }
 
 function Assert-StrictReport($path, $label) {
@@ -128,20 +191,68 @@ if (Test-Path -LiteralPath $outZip) { Fail "output zip exists, refusing to overw
 # --- inputs ---
 $judge = Join-Path $root 'tmp/judge'
 $tmpMap = [ordered]@{
-  'final-025.eext'           = "circuitguard-eda-assistant-$Version.eext"
-  'demo.mp4'                 = "CircuitGuard-$Version.mp4"
-  'demo.srt'                 = "CircuitGuard-$Version.srt"
-  'final-full.log'           = 'final-full.log'
-  'final-offline.log'        = 'final-offline.log'
+  'final-025.eext'            = "circuitguard-eda-assistant-$Version.eext"
+  'final-full.log'            = 'final-full.log'
+  'final-offline.log'         = 'final-offline.log'
   'clean-preflight-after.log' = 'clean-preflight-after.log'
 }
 foreach ($k in $tmpMap.Keys) { Need (Join-Path $judge $k) }
+
+$demoVideoLeaf    = "CircuitGuard-$Version.mp4"
+$demoSrtLeaf      = "CircuitGuard-$Version.srt"
+$demoManifestLeaf = "CircuitGuard-$Version-demo-manifest.json"
+
+$demoVideoSrc = if ([string]::IsNullOrWhiteSpace($DemoVideoPath)) { Join-Path $judge 'demo.mp4' } else { $DemoVideoPath }
+$demoSrtSrc   = if ([string]::IsNullOrWhiteSpace($DemoSrtPath))   { Join-Path $judge 'demo.srt' } else { $DemoSrtPath }
+Need $demoVideoSrc; Need $demoSrtSrc
+if (-not (Test-Path -LiteralPath $demoVideoSrc -PathType Leaf) -or (Get-Item -LiteralPath $demoVideoSrc).Length -le 0) {
+  Fail "demo video missing or empty: $demoVideoSrc"
+}
+if (-not (Test-Path -LiteralPath $demoSrtSrc -PathType Leaf) -or (Get-Item -LiteralPath $demoSrtSrc).Length -le 0) {
+  Fail "demo subtitle missing or empty: $demoSrtSrc"
+}
+
+$demoManifestSrc = ''
+$demoManifestObj = $null
+$defaultManifestCandidate = Join-Path $judge 'demo-manifest.json'
+if (-not [string]::IsNullOrWhiteSpace($DemoManifestPath)) {
+  Need $DemoManifestPath
+  $demoManifestSrc = $DemoManifestPath
+} elseif (Test-Path -LiteralPath $defaultManifestCandidate -PathType Leaf) {
+  $demoManifestSrc = $defaultManifestCandidate
+}
+if (-not [string]::IsNullOrWhiteSpace($demoManifestSrc)) {
+  if (-not (Test-Path -LiteralPath $demoManifestSrc -PathType Leaf) -or (Get-Item -LiteralPath $demoManifestSrc).Length -le 0) {
+    Fail "demo manifest missing or empty: $demoManifestSrc"
+  }
+  try {
+    $demoManifestObj = Get-Content -LiteralPath $demoManifestSrc -Raw -Encoding utf8 | ConvertFrom-Json
+  } catch {
+    Fail "demo manifest is not valid JSON ($demoManifestSrc): $_"
+  }
+}
+
+$videoDurationExplicit = $PSBoundParameters.ContainsKey('VideoDuration')
+if ($videoDurationExplicit) {
+  $resolvedVideoDuration = Assert-VideoDurationFormat $VideoDuration '-VideoDuration'
+} else {
+  $manifestDuration = Resolve-ManifestDuration $demoManifestObj $demoManifestSrc
+  if (-not [string]::IsNullOrWhiteSpace($manifestDuration)) {
+    $resolvedVideoDuration = $manifestDuration
+  } else {
+    $resolvedVideoDuration = Assert-VideoDurationFormat $VideoDuration 'default -VideoDuration'
+  }
+}
+Write-Host "Demo media: video=$demoVideoLeaf, srt=$demoSrtLeaf, duration=$resolvedVideoDuration, manifest=$(if ($demoManifestSrc) { $demoManifestLeaf } else { 'none' })"
 $rootDocs = @('README.md')
 $activeStrictRel = "reports/strict-$EngineRev.json"
 $docs = @(
   'JUDGE_REVIEW.md',
   'FINAL_REVIEW.md',
   'VIDEO_DESCRIPTION.txt',
+  'DEMO_VIDEO_SCRIPT.md',
+  'DEMO_RECORDING_025.md',
+  'reports/demo-025-live.json',
   'QUANTITATIVE_VALIDATION.md',
   'M4_MICRO_TRACE.md',
   'HOST_INTEGRATION_025.md',
@@ -181,6 +292,9 @@ if ($QuantZipName -ne [IO.Path]::GetFileName($QuantZipName) -or $QuantZipName -m
 if ($QuantZipName -notmatch '\.zip$') { Fail "QuantZipName must end with .zip: $QuantZipName" }
 $reservedNames = @(
   $tmpMap.Values
+  $demoVideoLeaf
+  $demoSrtLeaf
+  $demoManifestLeaf
   $docLeafNames
   $oldZipName
   "CircuitGuard-$rev-source.zip"
@@ -276,6 +390,11 @@ try {
   }
 
   foreach ($k in $tmpMap.Keys) { Copy-Item -LiteralPath (Join-Path $judge $k) -Destination (Join-Path $outDir $tmpMap[$k]) }
+  Copy-Item -LiteralPath $demoVideoSrc -Destination (Join-Path $outDir $demoVideoLeaf)
+  Copy-Item -LiteralPath $demoSrtSrc   -Destination (Join-Path $outDir $demoSrtLeaf)
+  if (-not [string]::IsNullOrWhiteSpace($demoManifestSrc)) {
+    Copy-Item -LiteralPath $demoManifestSrc -Destination (Join-Path $outDir $demoManifestLeaf)
+  }
   foreach ($f in $rootDocs) { Copy-Item -LiteralPath (Join-Path $root $f) -Destination $outDir }
   foreach ($f in $docs) { Copy-Item -LiteralPath (Join-Path $root "docs/$f") -Destination $outDir }
   $oldZipOut = Join-Path $outDir $oldZipName
@@ -331,6 +450,8 @@ try {
   $statOff  = Get-TestStats (Join-Path $outDir 'final-offline.log') 'final-offline.log'
   $statFull, $statOff | Format-Table | Out-String | Write-Host
 
+  $demoManifestNote = if (-not [string]::IsNullOrWhiteSpace($demoManifestSrc)) { "，录制清单 $demoManifestLeaf" } else { '' }
+
   # 说明.txt
   @"
 CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
@@ -346,10 +467,10 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
      npm run test:offline
    启动嘉立创 EDA 后可运行 npm run verify:strict 与 npm run verify-cases。
 4. 在源码目录运行 npm run serve。嘉立创 EDA 专业版：高级 → 扩展管理器 → 导入，选择 circuitguard-eda-assistant-$Version.eext，已安装 → 配置 → 允许外部交互。打开样例副本图页后从 CircuitGuard 菜单打开小窗。模型和报价需自备凭据，详见源码 README.md。
-5. 演示视频：CircuitGuard-$Version.mp4（时长 03:05），字幕 CircuitGuard-$Version.srt。
+5. 演示视频：$demoVideoLeaf（实测时长 $resolvedVideoDuration），字幕 $demoSrtLeaf${demoManifestNote}。
 
 【版本与证据说明】
-- 版本 ${Version}，视频 03:05。
+- 版本 ${Version}，视频 ${resolvedVideoDuration}${demoManifestNote}。
 - 核心文档与验收报告（源码包与外层根目录均已包含，可直接查看）：
   - README.md（对应源码根目录 README.md）
   - ACCEPTANCE.md（对应源码 docs/ACCEPTANCE.md）
@@ -395,6 +516,9 @@ $provenanceNote
   if ($outerNames | Where-Object { $_ -match '/' }) { Fail 'outer zip has nested paths; files must be at root' }
   if ($outerNames | Where-Object { $_ -match '^\.env' }) { Fail '.env in outer zip' }
   $outerRequired = @(
+    $tmpMap.Values
+    $demoVideoLeaf
+    $demoSrtLeaf
     $docLeafNames
     $QuantZipName
     $oldZipName
@@ -405,6 +529,9 @@ $provenanceNote
     '说明.txt'
     'SHA256SUMS.txt'
   )
+  if (-not [string]::IsNullOrWhiteSpace($demoManifestSrc)) {
+    $outerRequired += $demoManifestLeaf
+  }
   foreach ($reqName in $outerRequired) {
     if ($outerNames -cnotcontains $reqName) { Fail "outer zip missing required entry: $reqName" }
   }

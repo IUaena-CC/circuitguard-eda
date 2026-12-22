@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-22",
+  "releaseBaseline": "3961056",
+  "engineRevision": "93d9f89",
+  "extensionVersion": "0.2.5",
+  "edaVersion": "4.1.123",
+  "case01": {
+    "counts": {
+      "critical": 2,
+      "warning": 0,
+      "info": 0
+    },
+    "findings": [
+      {
+        "code": "PWR_FB_OVER_VOLTAGE",
+        "severity": "critical"
+      },
+      {
+        "code": "CAP_DERATING_VIOLATION",
+        "severity": "critical"
+      }
+    ],
+    "visualCapture": {
+      "schematicMarkersHighlighted": 5,
+      "pcbMarkersHighlighted": 5
+    },
+    "images": [
+      {
+        "file": "docs/assets/demo025/schematic_annotated.png",
+        "bytes": 200868,
+        "sha256": "11c4b3cc6fafb5454e072787ec1c9675a2046bea5fcd3d64cab6a2d3721ccbcf"
+      },
+      {
+        "file": "docs/assets/demo025/pcb_annotated.png",
+        "bytes": 235726,
+        "sha256": "8c1377dde35a254edcdec69060e7ac02330f94920ac84541ba7c173634edb7c4"
+      }
+    ]
+  },
+  "m4": {
+    "ok": true,
+    "sessionCleanupOk": true,
+    "cases": [
+      {
+        "caseId": "Case-02",
+        "strictBoardParity": true,
+        "maxErrorMm": 0.0014,
+        "liveCopperLines": 87,
+        "hsgTrackCount": 87
+      },
+      {
+        "caseId": "Case-03",
+        "strictBoardParity": true,
+        "maxErrorMm": 0.0042,
+        "liveCopperLines": 98,
+        "hsgTrackCount": 98
+      }
+    ]
+  },
+  "rollback": {
+    "status": "ROLLBACK_SAFE",
+    "byteIdenticalToInitial": true,
+    "pinNetDiffFromInitialCount": 0,
+    "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
+  },
+  "hostReadOnly": {
+    "codex": {
+      "host": "Codex CLI",
+      "observedTools": [
+        "inspect_project_hsg",
+        "run_electrical_audit",
+        "plan_auto_fixes",
+        "apply_atomic_autofix"
+      ],
+      "sourceUnchanged": true,
+      "inputCopyUnchanged": true,
+      "passed": true,
+      "traceSha256": "a8fbcd1dc06e8f8040a4d97fe9b66c48e4bb6b4c981765e7c4b8f2327e899f72"
+    },
+    "antigravity": {
+      "host": "Antigravity CLI",
+      "model": "gemini-4-neon-high",
+      "exitCode": 0,
+      "successfulTools": [
+        "inspect_project_hsg",
+        "plan_auto_fixes",
+        "run_electrical_audit"
+      ],
+      "sourceAndCopyUnchanged": true,
+      "allPassed": true,
+      "toolResults": {
+        "inspect_project_hsg": {
+          "counts": null,
+          "summary": {
+            "componentCount": 11,
+            "netCount": 6,
+            "schematicPinCount": 57,
+            "noConnectPinCount": 30,
+            "floatingPinCount": 0,
+            "pcbTrackCount": 72,
+            "pcbViaCount": 0,
+            "pcbPourCount": 0
+          },
+          "statusPreview": null,
+          "findings": []
+        },
+        "run_electrical_audit": {
+          "counts": {
+            "critical": 1,
+            "warning": 0,
+            "info": 0
+          },
+          "summary": null,
+          "statusPreview": null,
+          "findings": [
+            {
+              "code": "PWR_FB_OVER_VOLTAGE",
+              "severity": "critical"
+            }
+          ]
+        },
+        "plan_auto_fixes": {
+          "counts": {
+            "critical": 1,
+            "warning": 0,
+            "info": 0
+          },
+          "summary": null,
+          "statusPreview": "WILL_APPLY_AND_VERIFY",
+          "findings": []
+        }
+      },
+      "traceSha256": "367b7c9b814f09a1d338fe966b46c3f688ba28353508e966fc9f9c3e4d1d0118"
+    },
+    "antigravityProtocolSha256": "681a93673efd9dfd9c973fc5730981a0842dbd3435ed45f2d97613cc8c580811"
+  },
+  "blockedAttempts": {
+    "codex": "MCP tool call required approval; rerun exposed three approved read-only tools",
+    "antigravity": "First local plugin context denied MCP; registered isolated read-only stdio listener temporarily; final underlying protocol responses independently validated."
+  },
+  "modelArchive": {
+    "revision": "93d9f89",
+    "vendors": 12,
+    "complete": 10,
+    "passed": 70,
+    "total": 84,
+    "blocked403": [
+      "gemini",
+      "qwen"
+    ]
+  }
+}

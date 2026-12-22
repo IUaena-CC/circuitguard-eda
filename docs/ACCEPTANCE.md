@@ -16,7 +16,7 @@
 | P1 | 网关就绪后后台仍走直连。小窗显示并传递路由，Sidecar 和 Worker 分别解析。 | `npm run test:offline` 使用本地模拟服务 |
 | P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight`。候选 ZIP 无 `.git`，预检已支持 ZIP 并在独立解压目录通过；本轮独立源码 ZIP 解压复验 `npm ci`、类型检查、无 Git 预检及离线 180/180 通过，当前工作区 `93d9f89` 严格校验 24/24 通过 |
 | P1 | 子集跑分或复测可能被算作首轮完整通过。区分历史六例（`8b3455d`）、历史七例（`8a63201` / `0780eaf`）、当前最新七例（`93d9f89` 每家计一次完整七例）和本地八例（独立复验），校验版本与逐项结果。 | `node scripts/check-release-evidence.mjs` 核验 [`93d9f89` 12 份首轮日志](../benchmarks/93d9f89/first/) 与[调度记录](../benchmarks/93d9f89/attempts/scheduler-manifest.json)：预备运行因 EDA 就绪超时中断（[`interrupted-preflight.log`](../benchmarks/93d9f89/attempts/interrupted-preflight.log)）未计入成绩；正式运行 12/12 一次完整完成（无 xAI 单独重跑），[10 家完成全部七例、70/84、Gemini/Qwen 各 7 项 HTTP 403 计入分母、小米 MiMo Case-03 同轮工具异常重试恢复](../benchmarks/93d9f89/README.md)；历史 [`8a63201`](../benchmarks/8a63201/README.md) 单独归档不混计 |
-| P2 | 提交前核对历史视频、旧发布包（`v0.2.3`，未发布新版）、03:05 成片字幕与最新数据区分、当前修复边界与 A2 目标状态。 | 对照下方清单及[0.2.5 独立解包八例复验](reports/cases-d189f59.json)，旧日志/旧发布包/旧视频均标注历史、不计入本版；0.2.5 扩展重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致，保留 03:05 成片并区分历史 `8a63201` 字幕与最新 `93d9f89` 数据 |
+| P2 | 提交前核对最新 0.2.5 真机实录（`05:55`、`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`，静音克制中文字幕、无合成旁白/假动画，最终仅保留实际成片）与历史视频（旧 `03:05` 合成旁白视频、B 站 `02:18`）、旧发布包（`v0.2.3`，未发布新版）、只读 MCP 与 2026-12-20 完整五门禁 A1 归档边界及 A2 目标状态。 | 对照下方清单、[最新实录记录](DEMO_RECORDING_025.md)、[成片分镜](DEMO_VIDEO_SCRIPT.md)、[视频简介](VIDEO_DESCRIPTION.txt)及[0.2.5 独立解包八例复验](reports/cases-d189f59.json)；旧日志/旧发布包/旧 `03:05` 与 `02:18` 视频均标注历史、不计入本版；0.2.5 扩展重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致；本次录屏中的多宿主只读 MCP 实测不计为新五门禁闭环 |
 
 ## 一、总体权重与验收判据原则
 
@@ -76,10 +76,10 @@
 - [x] **必需文档完备**：仓库包含中文 `README.md`、本《目标验收表》、安装步骤、运行命令、各案例预期结果与 `0780eaf` 本地安全验证说明。
 - [x] **严格格式校验（最新 `93d9f89`）**：五重门禁首关已改严格 `format validate`，按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 和现有空串 `preferenceConfig`；`npm run verify:strict` 已通过 **8 工程 24 源文件（0 错误、19 警告）**（[`docs/reports/strict-93d9f89.json`](reports/strict-93d9f89.json)；历史 `b894c1d` 里程碑对应 141 项测试与旧报告）。
 - [x] **A2 在最新 `93d9f89` 完整通过 10 家**：预备运行因 EDA 就绪超时中断未计分（[`interrupted-preflight.log`](../benchmarks/93d9f89/attempts/interrupted-preflight.log)），正式全量调度 12/12 一次完成（无 xAI 单独重跑），小米 MiMo `Case-03` 工具异常同轮重试恢复。离线运行 `node scripts/check-release-evidence.mjs` 可核对 `revision=93d9f89`、`firstPass=70`、`complete=10`、`passed=70`、`total=84`。未混入历史 `8a63201`、`0780eaf` 或 `8b3455d` 成绩。
-- [x] **历史演示视频与旧发布包标注**：B 站演示视频 [BV1NwCbz2EjN](https://www.bilibili.com/video/BV1NwCbz2EjN/)（`02:18`，1080p）与 `v0.2.3 .eext` 发布包均已明确标注为历史版本，**当前尚未发布新版安装包或新视频**。
-- [x] README 和[视频简介](VIDEO_DESCRIPTION.txt) 已核对 #嘉立创EDA AI生态热身赛。
-- [x] 扩展 0.2.5 完成真机验证（[小窗实测](STABILITY_025.md)）；当前 0.2.5 重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致，保留已生成的 03:05 连续操作视频并明确区分视频内历史 `8a63201` 字幕与最新 `93d9f89` 数据。
+- [x] **历史演示视频与旧发布包标注**：此前本地录制的 `03:05` 合成旁白演示视频、B 站演示视频 [BV1NwCbz2EjN](https://www.bilibili.com/video/BV1NwCbz2EjN/)（`02:18`，1080p）与 `v0.2.3 .eext` 发布包均已明确标注为历史版本，**当前尚未发布新版安装包或新视频**。
+- [x] README 和[视频简介](VIDEO_DESCRIPTION.txt) 已核对 `#嘉立创EDA AI生态热身赛`（及 `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`）。
+- [x] 扩展 0.2.5 完成真机验证（[小窗实测](STABILITY_025.md)，重建 SHA-256 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF`）；最新真实多窗口连续录屏已完成 EDA `4.1.123` Case-01 约 79 秒原生实录（`quick_audit_highlight` + 新导出非空双 PNG 与 HTML/JSON/MD，2 Critical）、Codex CLI 三工具只读 MCP 实测（11 器件 / 6 网络 / 1 Critical / 0 Warning / 预演 1 项 / 不改图）与终端 `check-release-evidence`（`93d9f89` 70/84）及原始 M1–M4 / A1 归档回看，静音配克制中文字幕（无合成旁白/假动画），成片总时长 `05:55`，Antigravity Neon High 只读实测：`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`（见[最新实录记录](DEMO_RECORDING_025.md)；本次只读实测不计为新五门禁，旧 `03:05` 视频退为历史存档，最终仅保留实际成片）。
 - [x] M5 在 `b894c1d` 通过真机复核。原理图及 PCB 各有 5 个可见标记，Case-04 均为 0。
 - [x] 本轮全量回归 191/191，独立解包离线 180/180，零失败、零跳过。
-- [x] M1–M4 独立量化（含 M4 Case-02 `87/87`、Case-03 `98/98`、`14/14` 目标、最大 `0.0042 mm`、`4.1.123` 确认，见 [M4 专项报告](M4_MICRO_TRACE.md)）与 A1 两真实宿主 12/12 工具历史独立复验完成，结果及限制见 [报告](QUANTITATIVE_VALIDATION.md) 与 [宿主实测](HOST_INTEGRATION_025.md)。
-- [ ] 公开发布与提交仍待完成，见[终审记录](FINAL_REVIEW.md)。
+- [x] M1–M4 独立量化（含 M4 Case-02 `87/87`、Case-03 `98/98`、`14/14` 目标、最大 `0.0042 mm`、`4.1.123` 确认，见 [M4 专项报告](M4_MICRO_TRACE.md)）与 A1 2026-12-20 两真实宿主 12/12 工具完整五门禁独立复验归档完成，结果及限制见 [报告](QUANTITATIVE_VALIDATION.md) 与 [宿主实测](HOST_INTEGRATION_025.md)（与本次新录屏中的只读 MCP 实测严格区分）。
+- [ ] 最新成片最终拼接定稿、公开发布与提交仍待完成，见[终审记录](FINAL_REVIEW.md)。
