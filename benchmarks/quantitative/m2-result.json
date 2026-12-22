@@ -1,7 +1,7 @@
 {
   "benchmarkId": "M2-independent-param-truth",
   "schemaVersion": 1,
-  "executedAt": "2026-12-20T13:49:57.569Z",
+  "executedAt": "2026-12-22T03:05:45.741Z",
   "nodeVersion": "v24.15.0",
   "truthFile": "benchmarks/quantitative/m2-truth.json",
   "provenancePolicy": {

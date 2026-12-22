@@ -1,0 +1,105 @@
+{
+  "removedId": "9fc03f4a8f7c0b06",
+  "sourceUnchanged": true,
+  "unchangedElectricalAudit": true,
+  "unchangedSchematicAndPcbPinNet": true,
+  "unchangedOtherTracks": true,
+  "before": {
+    "formatValidate": {
+      "passed": true,
+      "details": [
+        {
+          "file": "sch/Schematic1/p1.esch2",
+          "ok": true,
+          "errors": 0
+        },
+        {
+          "file": "pcb/pcb1.epcb2",
+          "ok": true,
+          "errors": 0
+        }
+      ]
+    },
+    "schErc": {
+      "passed": true,
+      "errorCount": 0,
+      "warningCount": 1,
+      "errors": []
+    },
+    "pcbDrc": {
+      "passed": true,
+      "violations": [],
+      "repourOk": true,
+      "repourError": null
+    },
+    "ratlines": {
+      "passed": true,
+      "unroutedCount": 0
+    },
+    "netlistAndSemantic": {
+      "passed": false,
+      "crossDomainDiffCount": 0,
+      "uncoveredPins": [],
+      "netNameConflicts": 0,
+      "missingInPcb": [],
+      "extraInPcb": [],
+      "padNetMismatches": 0,
+      "remainingCriticalCount": 3
+    },
+    "allPassed": false,
+    "postCounts": {
+      "critical": 3,
+      "warning": 0,
+      "info": 0
+    }
+  },
+  "after": {
+    "formatValidate": {
+      "passed": true,
+      "details": [
+        {
+          "file": "sch/Schematic1/p1.esch2",
+          "ok": true,
+          "errors": 0
+        },
+        {
+          "file": "pcb/pcb1.epcb2",
+          "ok": true,
+          "errors": 0
+        }
+      ]
+    },
+    "schErc": {
+      "passed": true,
+      "errorCount": 0,
+      "warningCount": 1,
+      "errors": []
+    },
+    "pcbDrc": {
+      "passed": true,
+      "violations": [],
+      "repourOk": true,
+      "repourError": null
+    },
+    "ratlines": {
+      "passed": true,
+      "unroutedCount": 0
+    },
+    "netlistAndSemantic": {
+      "passed": false,
+      "crossDomainDiffCount": 0,
+      "uncoveredPins": [],
+      "netNameConflicts": 0,
+      "missingInPcb": [],
+      "extraInPcb": [],
+      "padNetMismatches": 0,
+      "remainingCriticalCount": 3
+    },
+    "allPassed": false,
+    "postCounts": {
+      "critical": 3,
+      "warning": 0,
+      "info": 0
+    }
+  }
+}

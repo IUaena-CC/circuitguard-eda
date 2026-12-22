@@ -1,0 +1,169 @@
+Duration: 35s
+Command exited with code 0.
+
+Command output:
+THRESHOLD_FINE: [
+  {
+    "lenMil": 0.09,
+    "lenMm": 0.002286,
+    "id": "8a96a7b10c9a86d8",
+    "inGetAllIds": false,
+    "getReturned": false,
+    "createdEndX": 1900.09,
+    "gotEndX": null
+  },
+  {
+    "lenMil": 0.1,
+    "lenMm": 0.00254,
+    "id": "7e1474ea6d3d4b72",
+    "inGetAllIds": false,
+    "getReturned": false,
+    "createdEndX": 1900.1,
+    "gotEndX": null
+  },
+  {
+    "lenMil": 0.1001,
+    "lenMm": 0.002543,
+    "id": "0b3c2ec6734353f9",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.1001,
+    "gotEndX": 1900.1001
+  },
+  {
+    "lenMil": 0.101,
+    "lenMm": 0.002565,
+    "id": "a7400e6c3f20f6c6",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.101,
+    "gotEndX": 1900.101
+  },
+  {
+    "lenMil": 0.105,
+    "lenMm": 0.002667,
+    "id": "92ceb2d15e3282c3",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.105,
+    "gotEndX": 1900.105
+  },
+  {
+    "lenMil": 0.11,
+    "lenMm": 0.002794,
+    "id": "0568a8bc458355cf",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.11,
+    "gotEndX": 1900.11
+  },
+  {
+    "lenMil": 0.118,
+    "lenMm": 0.002997,
+    "id": "6c028e6912f1ae8e",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.118,
+    "gotEndX": 1900.118
+  },
+  {
+    "lenMil": 0.119,
+    "lenMm": 0.003023,
+    "id": "2e92c5fed627c1c0",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.119,
+    "gotEndX": 1900.119
+  },
+  {
+    "lenMil": 0.12,
+    "lenMm": 0.003048,
+    "id": "7badfda2c2d02f11",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.12,
+    "gotEndX": 1900.12
+  },
+  {
+    "lenMil": 0.13,
+    "lenMm": 0.003302,
+    "id": "db26696ebb99e169",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.13,
+    "gotEndX": 1900.13
+  },
+  {
+    "lenMil": 0.14,
+    "lenMm": 0.003556,
+    "id": "7e89159be0a15cda",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.14,
+    "gotEndX": 1900.14
+  },
+  {
+    "lenMil": 0.141,
+    "lenMm": 0.003581,
+    "id": "3743f680a722e94a",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.141,
+    "gotEndX": 1900.141
+  },
+  {
+    "lenMil": 0.142,
+    "lenMm": 0.003607,
+    "id": "09dd95610b4c69b9",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.142,
+    "gotEndX": 1900.1420000000003
+  },
+  {
+    "lenMil": 0.15,
+    "lenMm": 0.00381,
+    "id": "9b220971be468b85",
+    "inGetAllIds": true,
+    "getReturned": true,
+    "createdEndX": 1900.15,
+    "gotEndX": 1900.15
+  }
+]
+DIAG_FINE: [
+  {
+    "dx": 0.07,
+    "dy": 0.07,
+    "lenMil": 0.099,
+    "inGetAllIds": false,
+    "id": "5ab9dfe0e34d50c5"
+  },
+  {
+    "dx": 0.071,
+    "dy": 0.071,
+    "lenMil": 0.1004,
+    "inGetAllIds": true,
+    "id": "3b9b0ec223a6cbbf"
+  },
+  {
+    "dx": 0.08,
+    "dy": 0.08,
+    "lenMil": 0.1131,
+    "inGetAllIds": true,
+    "id": "e23a2bfc9726d1a8"
+  },
+  {
+    "dx": 0.1,
+    "dy": 0.05,
+    "lenMil": 0.1118,
+    "inGetAllIds": true,
+    "id": "6fe68860e0a0826f"
+  }
+]
+NATIVE_DELETE_MICRO: true
+DISK_MICRO_RECS_AFTER_DEL: [
+  '{"type":"LINE","ticket":2593,"id":"9fc03f4a8f7c0b06"}||{"partitionId":"","groupId":0,"netName":"I2C_SDA","layerId":1,"startX":1354.9966,"startY":-257.6493,"endX":1354.9966,"endY":-257.6393,"width":10,"locked":false,"zIndex":-1}|'
+]
+AFTER_REOPEN: {"checkIds":[{"id":"0b3c2ec6734353f9","presentAfterReopen":true},{"id":"a7400e6c3f20f6c6","presentAfterReopen":true},{"id":"92ceb2d15e3282c3","presentAfterReopen":true},{"id":"0568a8bc458355cf","presentAfterReopen":true},{"id":"6c028e6912f1ae8e","presentAfterReopen":true},{"id":"2e92c5fed627c1c0","presentAfterReopen":true},{"id":"7badfda2c2d02f11","presentAfterReopen":true},{"id":"db26696ebb99e169","presentAfterReopen":true},{"id":"7e89159be0a15cda","presentAfterReopen":true},{"id":"3743f680a722e94a","presentAfterReopen":true},{"id":"09dd95610b4c69b9","presentAfterReopen":true},{"id":"9b220971be468b85","presentAfterReopen":true}]}
+SOURCE_UNCHANGED: true
+ACTIVE_REMAINING: []

@@ -1,0 +1,50 @@
+Duration: 1m7s
+Command exited with code 0.
+
+Command output:
+=== COPY A vs COPY B EXACT COMPARISON ===
+A lines: 87 B lines: 87
+ALL_87_LIVE_LINES_EXACT_MATCH: true
+DRC_BOOL A/B: true / true
+DRC_STRICT_EXACT_MATCH: true A: [] B: []
+RATLINES_EXACT_MATCH: true {"items":[],"hasMore":false,"total":0}
+NETLIST_SHA256 A: cd12267d0d66a6c78e7703b8f79fcca3465bfd1654d3c5af8d589e1c04dad974 B: cd12267d0d66a6c78e7703b8f79fcca3465bfd1654d3c5af8d589e1c04dad974 MATCH: true LEN: 10340
+
+=== THRESHOLD PINPOINT + RAW DISK CHECK ===
+AFTER_SAVE_LIVE_COUNTS: 107 107
+NEW_DISK_RECORDS_COUNT: 25
+{"label":"H_0.1","lenMil":0.1,"lenMm":0.00254,"id":"2f37e22e11b6659b","inGetAllIds":false,"getReturned":false,"diskCount":1,"diskRecs":[{"hasBody":false,"raw":"{\"type\":\"LINE\",\"ticket\":2673,\"id\":\"2f37e22e11b6659b\"}|||"}]}
+{"label":"H_0.15","lenMil":0.15,"lenMm":0.00381,"id":"0e8dccf7373ac465","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2675,\"id\":\"0e8dccf7373ac465\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.18","lenMil":0.18,"lenMm":0.004572,"id":"5cfbde19d29b8eb9","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2676,\"id\":\"5cfbde19d29b8eb9\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.19","lenMil":0.19,"lenMm":0.004826,"id":"6045e9aed80a4d53","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2677,\"id\":\"6045e9aed80a4d53\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.196","lenMil":0.196,"lenMm":0.004978,"id":"a5875e5770ccb798","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2678,\"id\":\"a5875e5770ccb798\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.197","lenMil":0.197,"lenMm":0.005004,"id":"f9d9c50b339052f7","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2679,\"id\":\"f9d9c50b339052f7\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.2","lenMil":0.2,"lenMm":0.00508,"id":"1ba9d23af8a99c4b","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2680,\"id\":\"1ba9d23af8a99c4b\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.201","lenMil":0.201,"lenMm":0.005105,"id":"de751c82cb646d65","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2681,\"id\":\"de751c82cb646d65\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.21","lenMil":0.21,"lenMm":0.005334,"id":"1f5ed9a0ed8891d3","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2682,\"id\":\"1f5ed9a0ed8891d3\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.25","lenMil":0.25,"lenMm":0.00635,"id":"c210a6806efc570e","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2683,\"id\":\"c210a6806efc570e\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"H_0.3","lenMil":0.3,"lenMm":0.00762,"id":"857c66e3af88601a","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2684,\"id\":\"857c66e3af88601a\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1900,\"startY\":"}]}
+{"label":"V_0.01","lenMil":0.01,"lenMm":0.000254,"id":"504ea476e549ee80","inGetAllIds":false,"getReturned":false,"diskCount":1,"diskRecs":[{"hasBody":false,"raw":"{\"type\":\"LINE\",\"ticket\":2685,\"id\":\"504ea476e549ee80\"}|||"}]}
+{"label":"V_0.19","lenMil":0.19,"lenMm":0.004826,"id":"4a7b6cec3b794272","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2687,\"id\":\"4a7b6cec3b794272\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1950,\"startY\":"}]}
+{"label":"V_0.2","lenMil":0.2,"lenMm":0.00508,"id":"cd8291a97aa18439","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2688,\"id\":\"cd8291a97aa18439\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1950,\"startY\":"}]}
+{"label":"V_0.21","lenMil":0.21,"lenMm":0.005334,"id":"7693c647dc502f27","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2689,\"id\":\"7693c647dc502f27\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1950,\"startY\":"}]}
+{"label":"V_0.3","lenMil":0.3,"lenMm":0.00762,"id":"99483ae09a405ff9","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2690,\"id\":\"99483ae09a405ff9\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":1950,\"startY\":"}]}
+{"label":"D_0.198","lenMil":0.198,"lenMm":0.005029,"id":"0c72206ac4c32f2c","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2691,\"id\":\"0c72206ac4c32f2c\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":2000,\"startY\":"}]}
+{"label":"D_0.212","lenMil":0.2121,"lenMm":0.005388,"id":"b4552a052188ce81","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2692,\"id\":\"b4552a052188ce81\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":2000,\"startY\":"}]}
+{"label":"VBUS_0.01","lenMil":0.01,"lenMm":0.000254,"id":"7b2bfc0893ee3a3c","inGetAllIds":false,"getReturned":false,"diskCount":1,"diskRecs":[{"hasBody":false,"raw":"{\"type\":\"LINE\",\"ticket\":2693,\"id\":\"7b2bfc0893ee3a3c\"}|||"}]}
+{"label":"VBUS_0.19","lenMil":0.19,"lenMm":0.004826,"id":"04bd72e5b19e79e6","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2695,\"id\":\"04bd72e5b19e79e6\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"VBUS\",\"layerId\":1,\"startX\":2050,\"startY\":-11"}]}
+{"label":"VBUS_0.21","lenMil":0.21,"lenMm":0.005334,"id":"f3d174e6fcb45818","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2696,\"id\":\"f3d174e6fcb45818\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"VBUS\",\"layerId\":1,\"startX\":2050,\"startY\":-13"}]}
+{"label":"NONE_0.01","lenMil":0.01,"lenMm":0.000254,"id":"871fe617087c56d9","inGetAllIds":false,"getReturned":false,"diskCount":1,"diskRecs":[{"hasBody":false,"raw":"{\"type\":\"LINE\",\"ticket\":2697,\"id\":\"871fe617087c56d9\"}|||"}]}
+{"label":"NONE_0.21","lenMil":0.21,"lenMm":0.005334,"id":"622b1409a7343a40","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2699,\"id\":\"622b1409a7343a40\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"\",\"layerId\":1,\"startX\":2050,\"startY\":-160,\"e"}]}
+{"label":"W2_0.01","lenMil":0.01,"lenMm":0.000254,"id":"4ec134c2c561e44b","inGetAllIds":false,"getReturned":false,"diskCount":1,"diskRecs":[{"hasBody":false,"raw":"{\"type\":\"LINE\",\"ticket\":2700,\"id\":\"4ec134c2c561e44b\"}|||"}]}
+{"label":"W2_0.21","lenMil":0.21,"lenMm":0.005334,"id":"d6917eec16f44397","inGetAllIds":true,"getReturned":true,"diskCount":1,"diskRecs":[{"hasBody":true,"raw":"{\"type\":\"LINE\",\"ticket\":2702,\"id\":\"d6917eec16f44397\"}||{\"partitionId\":\"\",\"groupId\":0,\"netName\":\"I2C_SDA\",\"layerId\":1,\"startX\":2050,\"startY\":"}]}
+ORIG_MICRO_STILL_ON_DISK: true
+
+=== INTEGRITY & CLEANUP ===
+SOURCE_UNCHANGED: true
+CREATED_SESSIONS: [
+  '72e38e73-028b-4b3e-9062-8a5345c1b2b4',
+  '944bdd4d-0fa3-4d9f-9588-476260bbf10a',
+  '06bdfd37-ac26-4d6c-90db-5ef4408b8081'
+]
+ACTIVE_REMAINING: []

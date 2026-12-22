@@ -1,34 +1,34 @@
 {
   "schemaVersion": 1,
   "mode": "live",
-  "timestamp": "2026-12-20T13:57:11.392Z",
+  "timestamp": "2026-12-20T14:41:28.403Z",
   "node": "v24.15.0",
   "thresholdMm": 0.1,
   "microSegmentMaxLengthMm": 0.001,
   "maxNonTargetMicroSegments": 1,
-  "strictBoardParity": false,
-  "hasUnconfirmedDiscrepancies": true,
+  "strictBoardParity": true,
+  "hasUnconfirmedDiscrepancies": false,
   "ok": true,
   "sessionCleanup": {
     "createdSessionIds": [
-      "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
-      "a42fb132-69e4-4013-b0db-3c62f21d4224"
+      "36efda93-b11c-4f13-ae40-3bf499995a08",
+      "c9ce0492-fb47-4a26-ad7b-c2980a58db71"
     ],
     "sessionListOk": true,
     "remainingCreatedSessionIds": [],
     "activeRemainingSessions": [],
     "closedHistoricalSessionIds": [
-      "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
-      "a42fb132-69e4-4013-b0db-3c62f21d4224"
+      "36efda93-b11c-4f13-ae40-3bf499995a08",
+      "c9ce0492-fb47-4a26-ad7b-c2980a58db71"
     ],
     "closedHistoricalSessions": [
       {
-        "sessionId": "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
+        "sessionId": "36efda93-b11c-4f13-ae40-3bf499995a08",
         "status": "closed",
         "origin": "cli"
       },
       {
-        "sessionId": "a42fb132-69e4-4013-b0db-3c62f21d4224",
+        "sessionId": "c9ce0492-fb47-4a26-ad7b-c2980a58db71",
         "status": "closed",
         "origin": "cli"
       }
@@ -38,13 +38,13 @@
     "closeResults": [
       {
         "caseId": "Case-02",
-        "sessionId": "2c08aec1-4b07-45c2-807f-04a12fa93b1c",
+        "sessionId": "36efda93-b11c-4f13-ae40-3bf499995a08",
         "closedOk": true,
         "closeError": null
       },
       {
         "caseId": "Case-03",
-        "sessionId": "a42fb132-69e4-4013-b0db-3c62f21d4224",
+        "sessionId": "c9ce0492-fb47-4a26-ad7b-c2980a58db71",
         "closedOk": true,
         "closeError": null
       }
@@ -54,11 +54,11 @@
   "sourceIntegrity": {
     "Case-02": {
       "sourceUnchanged": true,
-      "workingCopyDigestChanged": false
+      "workingCopyDigestChanged": true
     },
     "Case-03": {
       "sourceUnchanged": true,
-      "workingCopyDigestChanged": false
+      "workingCopyDigestChanged": true
     }
   },
   "cases": [
@@ -68,7 +68,7 @@
       "folder": "02_typec_i2c_power_track",
       "dumpMeta": {
         "source": "eda_live_pcb_api",
-        "capturedAt": "2026-12-20T13:56:51.600Z",
+        "capturedAt": "2026-12-20T14:41:12.576Z",
         "editorVersion": "4.1.123",
         "isClient": true,
         "frontendUnit": "mil",
@@ -95,8 +95,8 @@
       "thresholdMm": 0.1,
       "maxErrorMm": 0.0014,
       "rawMaxErrorMm": 0.0014433369807505987,
-      "strictBoardParity": false,
-      "hasUnconfirmedDiscrepancies": true,
+      "strictBoardParity": true,
+      "hasUnconfirmedDiscrepancies": false,
       "targetChecksOk": true,
       "ok": true,
       "unitSanity": {
@@ -114,51 +114,20 @@
       "boardSummaryCheck": {
         "liveTotalLinesAllLayers": 87,
         "liveCopperLines": 87,
-        "hsgTrackCount": 88,
+        "hsgTrackCount": 87,
         "liveCopperArcs": 0,
         "trackIds": {
           "liveCount": 87,
-          "otherCount": 88,
+          "otherCount": 87,
           "missingInOther": [],
-          "extraInOther": [
-            "9fc03f4a8f7c0b06"
-          ],
-          "exactMatch": false
+          "extraInOther": [],
+          "exactMatch": true
         },
-        "strictBoardParity": false,
+        "strictBoardParity": true,
         "microSegmentThresholdMm": 0.001,
         "maxAllowedNonTargetMicroSegments": 1,
-        "onlyNonTargetMicroSegmentDiff": true,
-        "discrepancyDiagnostics": [
-          {
-            "primitiveId": "9fc03f4a8f7c0b06",
-            "direction": "hsg_only_missing_from_live_getAll",
-            "net": "I2C_SDA",
-            "layerId": 1,
-            "startXMil": 1354.9966,
-            "startYMil": -257.6493,
-            "endXMil": 1354.9966,
-            "endYMil": -257.6393,
-            "widthMil": 10,
-            "widthMm": 0.254,
-            "lengthMil": 0.01,
-            "lengthMm": 0.000254,
-            "microSegmentThresholdMm": 0.001,
-            "isTargetNet": false,
-            "isMicroSegment": true,
-            "inGetAllPrimitiveId": false,
-            "nativeProbe": {
-              "getReturned": false,
-              "error": null,
-              "primitive": null,
-              "nativePrimitiveLengthMm": null
-            },
-            "originStatus": "unconfirmed_absent_from_getAll_getAllPrimitiveId_and_get",
-            "note": "Diagnostic only: strictBoardParity remains false whenever live getAll() and HSG differ.",
-            "eligibleAsNonBlockingMicroSegment": true,
-            "nonBlockingForTargetM4": true
-          }
-        ],
+        "onlyNonTargetMicroSegmentDiff": false,
+        "discrepancyDiagnostics": [],
         "linePrimitiveIdsCheck": {
           "available": true,
           "ok": true,
@@ -169,27 +138,7 @@
           "extraIdProbes": []
         },
         "nonBlockingForTargetM4": true,
-        "ok": false
-      },
-      "diagnosticLineProbes": {
-        "schemaVersion": 1,
-        "diagnosticOnly": true,
-        "capturedAt": "2026-12-20T13:56:52.395Z",
-        "pcbUuid": "e594ae4f778a862f",
-        "getAllPrimitiveIdCount": 87,
-        "apisUsed": [
-          "eda.pcb_PrimitiveLine.getAllPrimitiveId",
-          "eda.pcb_PrimitiveLine.get"
-        ],
-        "probes": [
-          {
-            "primitiveId": "9fc03f4a8f7c0b06",
-            "inGetAllPrimitiveId": false,
-            "getReturned": false,
-            "error": null,
-            "primitive": null
-          }
-        ]
+        "ok": true
       },
       "perNetStats": [
         {
@@ -273,15 +222,13 @@
         {
           "net": "I2C_SDA",
           "liveSegmentCount": 5,
-          "hsgSegmentCount": 6,
+          "hsgSegmentCount": 5,
           "idDiff": {
             "liveCount": 5,
-            "otherCount": 6,
+            "otherCount": 5,
             "missingInOther": [],
-            "extraInOther": [
-              "9fc03f4a8f7c0b06"
-            ],
-            "exactMatch": false
+            "extraInOther": [],
+            "exactMatch": true
           },
           "liveMinWidthMil": 10,
           "hsgMinWidthMil": 10,
@@ -290,9 +237,9 @@
           "liveMaxWidthMil": 10,
           "hsgMaxWidthMil": 10,
           "liveTotalLengthMil": 533.36106,
-          "hsgTotalLengthMil": 533.3711,
+          "hsgTotalLengthMil": 533.3611,
           "liveTotalLengthMm": 13.547371,
-          "hsgTotalLengthMm": 13.5476,
+          "hsgTotalLengthMm": 13.5474,
           "liveLayers": [
             1
           ],
@@ -303,42 +250,12 @@
           "errorMm": {
             "minWidth": 0,
             "maxWidth": 0,
-            "totalLength": 0.000255
+            "totalLength": 0.000001
           },
-          "strictParityOk": false,
+          "strictParityOk": true,
           "metricsWithinThreshold": true,
           "nonBlockingForTargetM4": true,
-          "rawDiscrepancy": [
-            {
-              "primitiveId": "9fc03f4a8f7c0b06",
-              "direction": "hsg_only_missing_from_live_getAll",
-              "net": "I2C_SDA",
-              "layerId": 1,
-              "startXMil": 1354.9966,
-              "startYMil": -257.6493,
-              "endXMil": 1354.9966,
-              "endYMil": -257.6393,
-              "widthMil": 10,
-              "widthMm": 0.254,
-              "lengthMil": 0.01,
-              "lengthMm": 0.000254,
-              "microSegmentThresholdMm": 0.001,
-              "isTargetNet": false,
-              "isMicroSegment": true,
-              "inGetAllPrimitiveId": false,
-              "nativeProbe": {
-                "getReturned": false,
-                "error": null,
-                "primitive": null,
-                "nativePrimitiveLengthMm": null
-              },
-              "originStatus": "unconfirmed_absent_from_getAll_getAllPrimitiveId_and_get",
-              "note": "Diagnostic only: strictBoardParity remains false whenever live getAll() and HSG differ.",
-              "eligibleAsNonBlockingMicroSegment": true,
-              "nonBlockingForTargetM4": true
-            }
-          ],
-          "ok": false
+          "ok": true
         },
         {
           "net": "VBUS",
@@ -2350,7 +2267,7 @@
         }
       ],
       "viaCheck": null,
-      "dumpSavedTo": "<REPO>\\tmp\\quant\\m4-final-dumps\\case02.dump.json"
+      "dumpSavedTo": "<USER_HOME>\\.codex\\worktrees\\bridge-ae6deeb7-d79\\circuitguard-eda\\tmp\\m4-live-dumps\\case02.dump.json"
     },
     {
       "caseId": "Case-03",
@@ -2358,7 +2275,7 @@
       "folder": "03_level_mismatch_decoupling",
       "dumpMeta": {
         "source": "eda_live_pcb_api",
-        "capturedAt": "2026-12-20T13:57:09.816Z",
+        "capturedAt": "2026-12-20T14:41:26.618Z",
         "editorVersion": "4.1.123",
         "isClient": true,
         "frontendUnit": "mil",
@@ -4089,7 +4006,7 @@
         ],
         "ok": true
       },
-      "dumpSavedTo": "<REPO>\\tmp\\quant\\m4-final-dumps\\case03.dump.json"
+      "dumpSavedTo": "<USER_HOME>\\.codex\\worktrees\\bridge-ae6deeb7-d79\\circuitguard-eda\\tmp\\m4-live-dumps\\case03.dump.json"
     }
   ]
 }

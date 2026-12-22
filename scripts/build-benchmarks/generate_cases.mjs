@@ -1,4 +1,8 @@
 import { completeFixtureFields } from './strict-fields.mjs';
+import {
+  CASE02_VERIFIED_PAD_MICRO_SEGMENT_POLICY,
+  pruneVerifiedCase02PadMicroSegments,
+} from './micro-segment-guard.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -274,12 +278,63 @@ const ratlines = await eda.pcb_Document.getRatlines({ limit: 100 });
 const drcPassed = await eda.pcb_Drc.check(true, false, false);
 const projInfo = await eda.dmt_Project.getCurrentProjectInfo();
 
+// Read-only native snapshot ONLY when the case explicitly enables the verified Case-02 micro-stub guard.
+// Note: captured before reopen; if the editor retains <=0.1mil lines until reload, the guard fails closed (prunes 0).
+let nativeSnapshot = null;
+if (spec.verifiedPadMicroSegmentPrune) {
+  const allowedDesignators = new Set((spec.verifiedPadMicroSegmentPrune.allowedPads || []).map((p) => p.designator));
+  const rawNativeLines = await eda.pcb_PrimitiveLine.getAll();
+  const rawNativeLineIds = await eda.pcb_PrimitiveLine.getAllPrimitiveId();
+  const nativeLineGetAllIds = Array.isArray(rawNativeLines)
+    ? rawNativeLines.map((l) => String(l.getState_PrimitiveId?.() ?? '').trim()).filter(Boolean)
+    : [];
+  const nativeLineGetAllPrimitiveIds = Array.isArray(rawNativeLineIds)
+    ? rawNativeLineIds.map((id) => String(id ?? '').trim()).filter(Boolean)
+    : [];
+  const nativePads = [];
+  const compsNow = await eda.pcb_PrimitiveComponent.getAll();
+  if (Array.isArray(compsNow)) {
+    for (const comp of compsNow) {
+      const des = String(comp.getState_Designator?.() ?? '').trim();
+      if (!allowedDesignators.has(des)) continue;
+      const compId = String(comp.getState_PrimitiveId?.() ?? '').trim();
+      if (!compId) continue;
+      const pins = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(compId);
+      if (!Array.isArray(pins)) continue;
+      for (const pin of pins) {
+        nativePads.push({
+          designator: des,
+          padNumber: String(pin.getState_PadNumber?.() ?? '').trim(),
+          net: String(pin.getState_Net?.() ?? '').trim(),
+          layerId: pin.getState_Layer?.(),
+          x: pin.getState_X?.(),
+          y: pin.getState_Y?.(),
+          rotation: typeof pin.getState_Rotation === 'function' ? pin.getState_Rotation() : 0,
+          padShape: typeof pin.getState_Pad === 'function' ? pin.getState_Pad() : null,
+        });
+      }
+    }
+  }
+  nativeSnapshot = {
+    editorVersion:
+      eda.sys_Environment && typeof eda.sys_Environment.getEditorCurrentVersion === 'function'
+        ? eda.sys_Environment.getEditorCurrentVersion()
+        : null,
+    drcPassed,
+    ratlineTotal: ratlines?.total ?? ratlines?.items?.length ?? 0,
+    nativeLineGetAllIds,
+    nativeLineGetAllPrimitiveIds,
+    nativePads,
+  };
+}
+
 return {
   projectUuid,
   projectInfo: projInfo,
   ratlineTotal: ratlines?.total ?? ratlines?.items?.length ?? 0,
   drcPassed,
   rtStatus,
+  nativeSnapshot,
 };
 `;
 
@@ -330,7 +385,12 @@ return {
 
   // Index cleanup is deliberately left to the owner. Never remove projects by name.
   console.log('Generated EDA project retained at ' + actualSrc);
-  return { folder: dstDir, ratlineTotal: res.value.ratlineTotal, drcPassed: res.value.drcPassed };
+  return {
+    folder: dstDir,
+    ratlineTotal: res.value.ratlineTotal,
+    drcPassed: res.value.drcPassed,
+    nativeSnapshot: res.value.nativeSnapshot ?? null,
+  };
 }
 
 /**
@@ -443,6 +503,7 @@ async function main() {
         outline: { widthMil: 2250, heightMil: 1200 },
         thinNetRule: { ruleName: 'CG_THIN_6MIL', className: 'THIN_VBUS', nets: ['VBUS'], widthMil: 6 },
         configJson: { netCurrentsA: { VBUS: 1.5 } },
+        verifiedPadMicroSegmentPrune: CASE02_VERIFIED_PAD_MICRO_SEGMENT_POLICY,
         schematicComponents: [
           { ...d('C165948'), designator: 'J1', schX: 180, schY: 580, pcbX: 185, pcbY: -500, pcbRot: 270, pins: { A4B9: 'VBUS', B4A9: 'VBUS', A1B12: 'GND', B1A12: 'GND', '1': 'GND', '2': 'GND', '3': 'GND', '4': 'GND', A5: 'NC', B5: 'NC' } },
           { ...d('C15850'), designator: 'C1', schX: 340, schY: 580, pcbX: 780, pcbY: -240, pins: { '1': 'VBUS', '2': 'GND' } },
@@ -548,12 +609,21 @@ async function main() {
       const pcbFile = manifest.pcbs[0].filePath;
       completeFixtureFields(schFile);
       completeFixtureFields(pcbFile);
+      let microSegmentGuard = null;
+      if (c.verifiedPadMicroSegmentPrune) {
+        microSegmentGuard = pruneVerifiedCase02PadMicroSegments(pcbFile, {
+          caseSlug: c.slug,
+          nativeSnapshot: built.nativeSnapshot,
+          policy: c.verifiedPadMicroSegmentPrune,
+        });
+      }
       const vSch = runner.formatValidate(schFile);
       const vPcb = runner.formatValidate(pcbFile);
       summary.push({
         case: c.folderName,
         ratlineTotal: built.ratlineTotal,
         drcPassed: built.drcPassed,
+        ...(microSegmentGuard ? { microSegmentGuard } : {}),
         schValidateOk: vSch.ok && vSch.value?.ok,
         pcbValidateOk: vPcb.ok && vPcb.value?.ok,
       });

@@ -1,0 +1,30 @@
+[
+  {
+    "primitiveId": "9fc03f4a8f7c0b06",
+    "direction": "hsg_only_missing_from_live_getAll",
+    "net": "I2C_SDA",
+    "layerId": 1,
+    "startXMil": 1354.9966,
+    "startYMil": -257.6493,
+    "endXMil": 1354.9966,
+    "endYMil": -257.6393,
+    "widthMil": 10,
+    "widthMm": 0.254,
+    "lengthMil": 0.01,
+    "lengthMm": 0.000254,
+    "microSegmentThresholdMm": 0.001,
+    "isTargetNet": false,
+    "isMicroSegment": true,
+    "inGetAllPrimitiveId": false,
+    "nativeProbe": {
+      "getReturned": false,
+      "error": null,
+      "primitive": null,
+      "nativePrimitiveLengthMm": null
+    },
+    "originStatus": "unconfirmed_absent_from_getAll_getAllPrimitiveId_and_get",
+    "note": "Diagnostic only: strictBoardParity remains false whenever live getAll() and HSG differ.",
+    "eligibleAsNonBlockingMicroSegment": true,
+    "nonBlockingForTargetM4": true
+  }
+]

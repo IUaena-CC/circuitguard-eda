@@ -1,0 +1,39 @@
+{
+  "before": true,
+  "after": true,
+  "first": {
+    "lineCount": 87,
+    "hasId": false,
+    "get": false,
+    "ratlines": 0,
+    "terminal": {
+      "x": 1355,
+      "y": -257.6,
+      "net": "I2C_SDA",
+      "shape": [
+        "OVAL",
+        23.2,
+        70.9
+      ]
+    },
+    "saveResult": true
+  },
+  "second": {
+    "lineCount": 87,
+    "hasId": false,
+    "get": false,
+    "ratlines": 0,
+    "terminal": {
+      "x": 1355,
+      "y": -257.6,
+      "net": "I2C_SDA",
+      "shape": [
+        "OVAL",
+        23.2,
+        70.9
+      ]
+    },
+    "saveResult": null
+  },
+  "sourceUnchanged": true
+}
