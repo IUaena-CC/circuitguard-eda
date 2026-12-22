@@ -1,0 +1,12 @@
+Running 12 provider(s) (concurrency=2, retries=1) -> tmp/bench-93d9f89
+[Bench] deepseek Case-01: PASS (5149ms) - MANUAL_REVIEW_REQUIRED (original 100uF retained)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+[Bench] anthropic Case-01: PASS (24457ms) - MANUAL_REVIEW_REQUIRED (original 100uF retained)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+REQUEST_TIMEOUT: invoke timed out after 5750ms (budget 6000ms; gave up waiting; the code may still be running in the render, and its result will be discarded)
+[Bench] anthropic Case-01B: PASS (66195ms) - FIXED_VERIFIED (turns=4, tokens=7980)
+[Bench] deepseek Case-01B: PASS (96274ms) - FIXED_VERIFIED (turns=5, tokens=11823)

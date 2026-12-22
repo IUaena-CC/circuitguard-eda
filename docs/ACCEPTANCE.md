@@ -42,14 +42,14 @@
 
 ---
 
-## 本轮独立量化实测（2026-12-20）
+## 独立量化实测（2026-12-20 / 22）
 
 | 项目 | 复验结果 | 样本范围与原始证据 |
 | --- | --- | --- |
 | M1 | 241/241 连接对，器件 87/87、网络 55/55，100% | 八套样例原生 Protel2 对照，[JSON](../benchmarks/quantitative/m1-result.json) |
 | M2 | 46/46 已知参数检查，8/8 UNKNOWN，5/5 文本提取与阴性对照 | 19 料号、17 厂商，独立来源已核查；文本提取不等同 PDF OCR 或在线库测试，[JSON](../benchmarks/quantitative/m2-result.json) |
 | M3 | 10/10 去重复高危实例（12/12 原始，9/9 严格根场景），Case-04 零误报 | 覆盖 8 类缺陷规则，尚未覆盖全部规则，[JSON](../benchmarks/quantitative/m3-result.json) |
-| M4 | 14/14 VBUS 违规线段与去耦目标定位，最大误差 0.0042 mm | 两板原生 PCB API；Case-02 非目标 I2C_SDA 微线段未枚举，全板 ID 严格一致性有一差异，[JSON](../benchmarks/quantitative/m4-result.json) |
+| M4 | 14/14 VBUS 违规线段与去耦目标定位，最大误差 0.0042 mm | 两板原生 PCB API；Case-02 87/87、Case-03 98/98，全板 ID 严格一致。[微线段根因与修复](M4_MICRO_TRACE.md)，[JSON](../benchmarks/quantitative/m4-result.json) |
 | A1 | 12/12 工具真实 stdio，两宿主闭环与独立二次五门禁最终通过 | Codex CLI、Antigravity CLI；原工程哈希不变，[报告](HOST_INTEGRATION_025.md) |
 
 详见 [M1–M4 独立量化报告](QUANTITATIVE_VALIDATION.md)。这些结果为自设验收指标的限定样本实测；模型归档仍对应此前的 8a63201，本轮 M2 修复后未重跑 12 厂商全矩阵。

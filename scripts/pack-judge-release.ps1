@@ -1,4 +1,4 @@
-﻿#Requires -Version 7.0
+#Requires -Version 7.0
 <#
 Final local judge-release packer. Run from repo root with PowerShell 7:
   pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-QuantZipName benchmarks-quantitative-evidence.zip]
@@ -11,7 +11,7 @@ Output:
 [CmdletBinding()]
 param(
   [string]$Version = '0.2.5',
-  [string]$EngineRev = '8a63201',
+  [string]$EngineRev = '93d9f89',
   [string]$OldRev = 'fc8e0d6',
   [string]$QuantZipName = 'benchmarks-quantitative-evidence.zip'
 )
@@ -143,6 +143,7 @@ $docs = @(
   'FINAL_REVIEW.md',
   'VIDEO_DESCRIPTION.txt',
   'QUANTITATIVE_VALIDATION.md',
+  'M4_MICRO_TRACE.md',
   'HOST_INTEGRATION_025.md',
   'ACCEPTANCE.md',
   'reports/cases-d189f59.json',
@@ -353,6 +354,7 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
   - README.md（对应源码根目录 README.md）
   - ACCEPTANCE.md（对应源码 docs/ACCEPTANCE.md）
   - QUANTITATIVE_VALIDATION.md（对应源码 docs/QUANTITATIVE_VALIDATION.md）
+  - M4_MICRO_TRACE.md（对应源码 docs/M4_MICRO_TRACE.md）
   - HOST_INTEGRATION_025.md（对应源码 docs/HOST_INTEGRATION_025.md）
   - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、VIDEO_DESCRIPTION.txt、cases-d189f59.json、judge-agent-d189f59.json、$otherReportsText。
 - 本轮独立量化与多宿主复验证据：$QuantZipName（来自 benchmarks/quantitative/ 整目录，打包已校验非空且包含 m1-result.json、m2-result.json、m3-result.json、m4-result.json、a1-toolset.json、a1-hosts.json）。

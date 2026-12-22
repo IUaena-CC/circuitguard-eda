@@ -30,7 +30,7 @@
 
 **当前版本状态与修图边界**
 - **修图边界**：默认在小窗隔离副本中试修；只允许写入板、原理图、图页与 PCB 一一对应的单板工程；原始 `Case-01` 必须保留 `100 µF` 的 `C1` 并返回 `MANUAL_REVIEW_REQUIRED` 提示人工复核。
-- **独立量化**：M1 241/241 已连接引脚－网络对；M2 46/46 参数检查、8/8 UNKNOWN；M3 10/10 去除完全重复项的高危实例（9 个严格根场景），Case-04 零误报；M4 14/14 VBUS 违规线段与去耦目标定位，最大数值误差 0.0042 mm（全板 ID 对比保留一条超短 I2C_SDA 线段差异）。[报告与原始数据](docs/QUANTITATIVE_VALIDATION.md)。
+- **独立量化**：M1 241/241 已连接引脚－网络对；M2 46/46 参数检查、8/8 UNKNOWN；M3 10/10 去除完全重复项的高危实例（9 个严格根场景），Case-04 零误报；M4 14/14 VBUS 违规线段与去耦目标定位，最大数值误差 0.0042 mm，两板全板 ID 严格一致（Case-02 87/87、Case-03 98/98）。[微线段根因与修复](docs/M4_MICRO_TRACE.md) · [报告与原始数据](docs/QUANTITATIVE_VALIDATION.md)。
 - **A1 多宿主实测**：本机 Antigravity CLI（Gemini Helium Extra High）和 Codex CLI 均完成审查、预演、隔离试修及独立五门禁复检，原始工程哈希一致；真实 stdio 12/12 工具调用通过。[宿主报告](docs/HOST_INTEGRATION_025.md)。
 - **严格校验与测试**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（证据：[`docs/reports/strict-025-quant.json`](docs/reports/strict-025-quant.json)）；本轮全量测试 `175/175` 通过。
 - **A2 历史同版实测**。0.2.5 引擎此前在同一测试源码 `8a63201` 上重跑 12 家 × 7 例。完整归档 70/84，10 家厂商各通过全部 7 例，xAI 进程异常后完整重跑七例。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。 [逐厂商日志、实测型号和复现步骤](benchmarks/8a63201/README.md)

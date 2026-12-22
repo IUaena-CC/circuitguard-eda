@@ -197,7 +197,7 @@ export function validateStrictReport(r, label = 'strict report') {
   return { files: r.files.length, projects: projects.size, warnings };
 }
 
-/** Current-revision (8a63201) release evidence archive, verified offline from the source tree. */
+/** Current-revision (93d9f89) release evidence archive, verified offline from the source tree. */
 export function checkCurrentEvidence(root, revision = DEFAULT_REVISION) {
   const archive = path.join(root, 'benchmarks', revision);
   const report = path.join(root, 'docs', 'reports', `strict-${revision}.json`);

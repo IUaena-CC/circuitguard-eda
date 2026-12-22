@@ -5,7 +5,7 @@ import { isVerifiedRun } from '../benchmarks/evidence.mjs';
 
 // Verify an immutable release-evidence archive. A partial rerun never counts as a complete first run.
 
-export const DEFAULT_REVISION = '8a63201';
+export const DEFAULT_REVISION = '93d9f89';
 export const LEGACY_REVISION = '0780eaf';
 export const DEFAULT_PROVIDER_IDS = Object.freeze([
   'anthropic',
@@ -53,6 +53,21 @@ export const CASE_SPECS = Object.freeze({
 const GIT_COMMIT_RE = /^[0-9a-f]{7,40}$/i;
 const HTTP_403_RE = /\bHTTP\s*403\b/i;
 const XIAOMI_VENDOR_RE = /^(?:xiaomi(?:[\s_-]*mimo)?|mimo|小米.*)$/i;
+// Explicit vendor path prefixes aligned with PROVIDER_MODEL_PATTERNS (exact lowercase, single-segment only).
+export const PROVIDER_MODEL_PREFIXES = Object.freeze({
+  anthropic: Object.freeze(['anthropic/']),
+  deepseek: Object.freeze(['deepseek/']),
+  gemini: Object.freeze(['google/']),
+  hunyuan: Object.freeze(['tencent/']),
+  kimi: Object.freeze(['moonshot/', 'moonshotai/']),
+  minimax: Object.freeze(['minimax/']),
+  openai: Object.freeze(['openai/']),
+  qwen: Object.freeze(['qwen/']),
+  stepfun: Object.freeze(['stepfun/']),
+  xai: Object.freeze(['xai/', 'x-ai/']),
+  xiaomi: Object.freeze(['xiaomi/']),
+  zhipu: Object.freeze(['zhipu/', 'thudm/']),
+});
 const PROVIDER_MODEL_PATTERNS = Object.freeze({
   anthropic: /^(?:anthropic\/)?claude(?:[-_.\s\d]|$)/i,
   deepseek: /^(?:deepseek\/)?deepseek(?:[-_.\s\d]|$)/i,
@@ -123,6 +138,50 @@ function toRecordMap(input, label) {
 function canonicalVendorKey(vendorName) {
   const normalized = vendorName.trim().toLowerCase().replace(/\s+/g, ' ');
   return XIAOMI_VENDOR_RE.test(normalized) ? 'xiaomi' : normalized;
+}
+
+function stripKnownProviderModelPrefix(rawModel, id) {
+  if (typeof rawModel !== 'string' || rawModel.length === 0) {
+    return null;
+  }
+  const prefixes = PROVIDER_MODEL_PREFIXES[id] ?? [];
+  let body = rawModel;
+  for (const prefix of prefixes) {
+    if (rawModel.startsWith(prefix)) {
+      body = rawModel.slice(prefix.length);
+      break;
+    }
+  }
+  // Reject empty body, nested/double prefixes, or any unknown/foreign vendor prefix.
+  if (body.length === 0 || body.includes('/')) {
+    return null;
+  }
+  return body;
+}
+
+/**
+ * Treat two raw model identifiers as the same model ONLY if they are identical or become
+ * byte-for-byte identical after stripping at most one known, explicit vendor path prefix
+ * for `id` (e.g. `anthropic/`). Rejects foreign prefixes, nested/double prefixes, case
+ * variants, suffixes, and different model bodies. Never mutates inputs.
+ */
+export function isSameProviderModel(actual, expected, id) {
+  if (typeof actual !== 'string' || typeof expected !== 'string') {
+    return false;
+  }
+  if (actual === expected) {
+    return true;
+  }
+  const actualBody = stripKnownProviderModelPrefix(actual, id);
+  const expectedBody = stripKnownProviderModelPrefix(expected, id);
+  if (actualBody === null || expectedBody === null || actualBody !== expectedBody) {
+    return false;
+  }
+  const modelPattern = PROVIDER_MODEL_PATTERNS[id];
+  if (modelPattern && (!modelPattern.test(actual) || !modelPattern.test(expected))) {
+    return false;
+  }
+  return true;
 }
 
 function validateUniqueStringList(list, label, { caseInsensitive = false } = {}) {
@@ -310,7 +369,7 @@ function validatePassedCaseEvidence(entry, log, id, phase) {
   if (!Number.isInteger(entry.turnsUsed) || entry.turnsUsed < 1) {
     fail(`${prefix} Forged pass: turnsUsed must be an integer >= 1, got ${JSON.stringify(entry.turnsUsed)}`);
   }
-  if (entry.reportedModelVersion !== log.reportedModelVersion) {
+  if (!isSameProviderModel(entry.reportedModelVersion, log.reportedModelVersion, id)) {
     fail(
       `${prefix} Model mismatch on passed case: expected "${log.reportedModelVersion}", got ${JSON.stringify(entry.reportedModelVersion)} (model splicing is forbidden)`,
     );
@@ -476,7 +535,11 @@ function validateLog({ log, firstLog, id, phase, revision, scope, expected }) {
 
   if (phase === 'retest') {
     for (const field of CROSS_PHASE_FIELDS) {
-      if (log[field] !== firstLog[field]) {
+      const matches =
+        field === 'reportedModelVersion'
+          ? isSameProviderModel(log[field], firstLog[field], id)
+          : log[field] === firstLog[field];
+      if (!matches) {
         fail(
           `${prefix} Cross-phase mismatch for "${field}": first=${JSON.stringify(firstLog[field])}, retest=${JSON.stringify(log[field])} (splicing across revisions/models/routes is forbidden)`,
         );
@@ -574,8 +637,8 @@ function validateLog({ log, firstLog, id, phase, revision, scope, expected }) {
         fail(`${casePrefix} Failed case missing reportedModelVersion`);
       }
       if (
-        entry.reportedModelVersion !== log.reportedModelVersion &&
-        entry.reportedModelVersion !== log.configuredModel
+        !isSameProviderModel(entry.reportedModelVersion, log.reportedModelVersion, id) &&
+        !isSameProviderModel(entry.reportedModelVersion, log.configuredModel, id)
       ) {
         fail(
           `${casePrefix} Failed case reportedModelVersion mismatch: got ${JSON.stringify(entry.reportedModelVersion)}, expected "${log.reportedModelVersion}" or "${log.configuredModel}"`,
@@ -655,7 +718,9 @@ export function verifyReleaseEvidenceRecords({
     }
     vendorOwners.set(normalizedVendor, id);
 
-    const normalizedModel = first.reportedModelVersion.trim().toLowerCase();
+    const canonicalModel =
+      stripKnownProviderModelPrefix(first.reportedModelVersion, id) ?? first.reportedModelVersion;
+    const normalizedModel = canonicalModel.trim().toLowerCase();
     if (modelOwners.has(normalizedModel)) {
       fail(
         `Duplicate reportedModelVersion "${first.reportedModelVersion}" across providers "${modelOwners.get(normalizedModel)}" and "${id}"`,
