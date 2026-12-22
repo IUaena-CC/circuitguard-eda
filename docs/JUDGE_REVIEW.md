@@ -4,7 +4,9 @@
 
 原始候选包 SHA-256：92FB2B368550377CADAEB31C6043C0121A5B08CAAD4BE807CADCCC25F79C5FA9。独立解压至系统临时目录，开始时无 Git、node_modules 或 .env。Windows、Node.js 24.15.0，已安装嘉立创 EDA 专业版 4.1.123（HALF_OFFLINE，既有器件库）。扩展在既有 EDA 用户配置中重新导入原包，未清空用户配置。验收是项目内部模拟，赛事官方尚未审核。
 
-> 该报告记录前一候选包的独立验收。2026-12-20 追加完成 [M1–M4 独立量化](QUANTITATIVE_VALIDATION.md)、[A1 多宿主原生复验](HOST_INTEGRATION_025.md)，并修复 M2 的电压参数语义、未知识别及条件性 FT 引脚问题。
+> 该报告记录前一候选包 `d189f59` 的独立模拟验收（保留历史边界）。后续实证同步记录：
+> - **2026-12-20**：追加完成 [M1–M4 独立量化](QUANTITATIVE_VALIDATION.md)、[A1 多宿主原生复验](HOST_INTEGRATION_025.md)（12/12 工具与两宿主闭环，作为历史独立复验保留），并修复 M2 电压参数语义、未知识别及条件性 FT 引脚问题。
+> - **2026-12-22（`93d9f89` 同步）**：完成 M4 Case-02 微线段标准化与严格全板对照（Case-02 87/87、Case-03 98/98、14/14 VBUS 目标与去耦定位、最大误差 0.0042 mm，`4.1.123` 实测确认，见 [M4 专项报告](M4_MICRO_TRACE.md) 与 [strict-93d9f89.json](reports/strict-93d9f89.json)）以及 12 家 × 7 例多模型同版全量重跑（预备超时中断未计分，正式调度 12/12 一次完成，70/84、10 家全过、Gemini/Qwen 各 7 项 HTTP 403，小米 MiMo `Case-03` 同轮工具异常重试恢复，见 [93d9f89 归档](../benchmarks/93d9f89/README.md)）。
 
 ## 从零复验结果
 
@@ -17,7 +19,7 @@
 | 小窗无密钥 | 实际导入 0.2.5；本机服务无就绪模型与开放平台密钥，仍成功体检、双画布定位、PCB U3 快查、试修预演与隔离修复。报价缺密钥有明确提示。 |
 | 小窗隔离试修 | 37 秒 FIXED_VERIFIED，原工程 SHA-256 快照一致。 |
 | 模型核心 | 在独立解压目录用进程级本机授权 DeepSeek 凭据（未复制 .env）真实只读调用，2 轮，6340 tokens，AUDIT_COMPLETE，run_electrical_audit 成功，byteIdentical=true。[摘要](reports/judge-agent-d189f59.json) |
-| 模型归档 | 8a63201 12 家 ×7，70/84，10 家完整通过；Gemini/Qwen 403，xAI 进程异常后完整重跑。 |
+| 模型归档（历史 `d189f59` 验收时点） | 当时核验历史 `8a63201` 12 家 × 7，70/84，10 家完整通过（Gemini/Qwen 403，历史 xAI 进程异常后完整重跑）。当前最新已同步至 [`93d9f89`](../benchmarks/93d9f89/README.md)（12/12 一次完整调度、70/84、10 家全过，无 xAI 单独重跑；历史 `8a63201` 不混计）。 |
 
 [导入扩展](assets/judge025/jinstall.png) · [体检](assets/judge025/jaudit.png) · [PCB 定位](assets/judge025/jpcb.png) · [无凭据询价提示](assets/judge025/jnoquote.png) · [离线器件快查](assets/judge025/jlookup.png) · [五关通过](assets/judge025/jgates.png)
 
@@ -32,8 +34,10 @@
 
 ## 官方提交边界
 
-根据[嘉立创活动页](https://activity.jlc-bbs.com/activity-detail/26120400562)及[赛事 FAQ](https://oshwhub.com/article/article_lmhssouw)，作品需要公开源码、中文文档、验收表、可运行案例和包含真实操作与异常处理的演示视频，并保留统一话题。新版候选包已在本地准备，正式参赛仍待公开源码、视频与报名提交。活动页面时区显示不同，具体截止时刻以提交页面为准。模型兼容性证据采用 8a63201 引擎的同版七例，后续改动涉及 Sidecar 本机安全、预检、小窗提示与材料，CLI 审查及修复引擎和样例内容未变。
+根据[嘉立创活动页](https://activity.jlc-bbs.com/activity-detail/26120400562)及[赛事 FAQ](https://oshwhub.com/article/article_lmhssouw)，作品需要公开源码、中文文档、验收表、可运行案例和包含真实操作与异常处理的演示视频，并保留统一话题。新版候选包已在本地准备，正式参赛仍待公开源码、视频与报名提交。活动页面时区显示不同，具体截止时刻以提交页面为准。
+
+当时 `d189f59` 验收采用历史 `8a63201` 引擎同版七例；后续合入 M2 电气参数修复与 `93d9f89` Case-02 冗余微线段标准化后，已在 `93d9f89` 上完成全新 12 家 × 7 例同版重跑（12/12 一次完整调度、70/84、10 家全过，预备运行超时中断未计分，详见 [93d9f89 归档](../benchmarks/93d9f89/README.md)，历史 `8a63201` 单独保留），并同步 [strict-93d9f89.json](reports/strict-93d9f89.json)（24/24、0 错误 19 警告）。
 
 独立复验采用已装好的桌面 EDA 与器件库，尚未在另一台全新操作系统上验证 EDA 安装器。
 
-最终修订后全量测试 141/141，离线 130/130（独立解包环境），均无跳过。类型检查及 ZIP 预检通过。最终安装的扩展包 SHA-256 为 8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF。[重新导入](assets/judge025/jinstall-final.png)。
+历史 `d189f59` 验收修订后全量测试 141/141，离线 130/130（独立解包环境），均无跳过；2026-12-22 本轮量化、模型重测后的全量回归 191/191、独立解包离线 180/180，零失败、零跳过。类型检查及 ZIP 预检通过。最终安装的 0.2.5 扩展包 SHA-256 为 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF`（当前 0.2.5 重建 SHA-256 与之完全一致，故保留 03:05 演示视频并区分视频内历史 `8a63201` 画面字幕与最新 `93d9f89` 数据）。[重新导入](assets/judge025/jinstall-final.png)。

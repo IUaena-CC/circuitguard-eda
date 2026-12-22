@@ -1,0 +1,105 @@
+{
+  "engineRevision": "93d9f89",
+  "timestamp": "2026-12-22T03:34:30.45Z",
+  "mode": "live",
+  "thresholdMm": 0.1,
+  "ok": true,
+  "strictBoardParity": true,
+  "hasUnconfirmedDiscrepancies": false,
+  "cases": [
+    {
+      "caseId": "Case-02",
+      "editorVersion": "4.1.123",
+      "ok": true,
+      "strictBoardParity": true,
+      "maxErrorMm": 0.0014,
+      "rawMaxErrorMm": 0.0014433369807505987,
+      "liveCopperLines": 87,
+      "hsgTrackCount": 87,
+      "trackIdsExact": true,
+      "linePrimitiveIdsCheck": {
+        "available": true,
+        "ok": true,
+        "getAllCount": 87,
+        "getAllPrimitiveIdCount": 87,
+        "extraIdsInGetAllPrimitiveId": [],
+        "missingIdsInGetAllPrimitiveId": [],
+        "extraIdProbes": []
+      },
+      "targetChecksOk": true,
+      "hasUnconfirmedDiscrepancies": false,
+      "sourceIntegrity": {
+        "sourceUnchanged": true,
+        "workingCopyDigestChanged": false
+      }
+    },
+    {
+      "caseId": "Case-03",
+      "editorVersion": "4.1.123",
+      "ok": true,
+      "strictBoardParity": true,
+      "maxErrorMm": 0.0042,
+      "rawMaxErrorMm": 0.004190233525900311,
+      "liveCopperLines": 98,
+      "hsgTrackCount": 98,
+      "trackIdsExact": true,
+      "linePrimitiveIdsCheck": {
+        "available": true,
+        "ok": true,
+        "getAllCount": 98,
+        "getAllPrimitiveIdCount": 98,
+        "extraIdsInGetAllPrimitiveId": [],
+        "missingIdsInGetAllPrimitiveId": [],
+        "extraIdProbes": []
+      },
+      "targetChecksOk": true,
+      "hasUnconfirmedDiscrepancies": false,
+      "sourceIntegrity": {
+        "sourceUnchanged": true,
+        "workingCopyDigestChanged": false
+      }
+    }
+  ],
+  "sessionCleanup": {
+    "createdSessionIds": [
+      "de461b5d-a616-4ad8-8f2d-8deb1d6ffd59",
+      "30083121-851a-474e-bdbf-9a3395903b7f"
+    ],
+    "sessionListOk": true,
+    "remainingCreatedSessionIds": [],
+    "activeRemainingSessions": [],
+    "closedHistoricalSessionIds": [
+      "de461b5d-a616-4ad8-8f2d-8deb1d6ffd59",
+      "30083121-851a-474e-bdbf-9a3395903b7f"
+    ],
+    "closedHistoricalSessions": [
+      {
+        "sessionId": "de461b5d-a616-4ad8-8f2d-8deb1d6ffd59",
+        "status": "closed",
+        "origin": "cli"
+      },
+      {
+        "sessionId": "30083121-851a-474e-bdbf-9a3395903b7f",
+        "status": "closed",
+        "origin": "cli"
+      }
+    ],
+    "userSessionsUntouched": 0,
+    "ok": true,
+    "closeResults": [
+      {
+        "caseId": "Case-02",
+        "sessionId": "de461b5d-a616-4ad8-8f2d-8deb1d6ffd59",
+        "closedOk": true,
+        "closeError": null
+      },
+      {
+        "caseId": "Case-03",
+        "sessionId": "30083121-851a-474e-bdbf-9a3395903b7f",
+        "closedOk": true,
+        "closeError": null
+      }
+    ],
+    "allClosedOk": true
+  }
+}

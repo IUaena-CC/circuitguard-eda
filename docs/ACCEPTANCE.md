@@ -11,12 +11,12 @@
 
 | 优先级 | 风险与处理 | 复核方式 |
 | --- | --- | --- |
-| P0 | 小窗初始设置可能写原图。默认使用副本，保留明确保存的用户设置。无头工程启动时先确认就绪，失败则关闭新会话。 | `npm test`（全量 `175` 项）检查小窗配置、事务、跨板保护和回滚 |
-| P1 | 首关原先使用 `--lenient` 宽松校验。基线 `0780eaf` 首关已改严格 `format validate`，并按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 与现有空串 `preferenceConfig`。 | `npm run verify:strict` 核验 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-8a63201.json`](reports/strict-8a63201.json)） |
+| P0 | 小窗初始设置可能写原图。默认使用副本，保留明确保存的用户设置。无头工程启动时先确认就绪，失败则关闭新会话。 | `npm test`（全量 `191` 项）检查小窗配置、事务、跨板保护和回滚 |
+| P1 | 首关原先使用 `--lenient` 宽松校验。基线 `0780eaf` 首关已改严格 `format validate`，并按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 与现有空串 `preferenceConfig`。 | `npm run verify:strict` 核验 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-93d9f89.json`](reports/strict-93d9f89.json)） |
 | P1 | 网关就绪后后台仍走直连。小窗显示并传递路由，Sidecar 和 Worker 分别解析。 | `npm run test:offline` 使用本地模拟服务 |
-| P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight`。候选 ZIP 无 `.git`，预检已支持 ZIP 并在独立解压目录通过；本轮独立源码 ZIP 解压复验 `npm ci`、类型检查、无 Git 预检及离线 164/164 通过，工作区严格 24/24 通过 |
-| P1 | 子集跑分或复测可能被算作首轮完整通过。区分历史六例（`8b3455d`）、同版七例（`8a63201` 每家计一次完整七例）和本地八例（独立复验），校验版本与逐项结果。 | `node scripts/check-release-evidence.mjs` 核验 [12 份完整日志](../benchmarks/8a63201/first/)，[10 家完成全部七例；xAI 首次进程异常后单独完整重跑七例，完整重跑的结果计入归档 70/84，异常退出的不完整运行未计入](../benchmarks/8a63201/README.md) |
-| P2 | 提交前核对历史视频、旧发布包（`v0.2.3`，未发布新版）、当前修复边界与 A2 目标状态。 | 对照下方清单及[0.2.5 独立解包八例复验](reports/cases-d189f59.json)，旧日志/旧发布包/旧视频均标注历史、不计入本版 |
+| P1 | 克隆后环境版本或示例关联不全。校正 Node 版本，预检逐一核对八套工程的清单和源文件。 | `npm ci && npm run typecheck && npm run preflight`。候选 ZIP 无 `.git`，预检已支持 ZIP 并在独立解压目录通过；本轮独立源码 ZIP 解压复验 `npm ci`、类型检查、无 Git 预检及离线 180/180 通过，当前工作区 `93d9f89` 严格校验 24/24 通过 |
+| P1 | 子集跑分或复测可能被算作首轮完整通过。区分历史六例（`8b3455d`）、历史七例（`8a63201` / `0780eaf`）、当前最新七例（`93d9f89` 每家计一次完整七例）和本地八例（独立复验），校验版本与逐项结果。 | `node scripts/check-release-evidence.mjs` 核验 [`93d9f89` 12 份首轮日志](../benchmarks/93d9f89/first/) 与[调度记录](../benchmarks/93d9f89/attempts/scheduler-manifest.json)：预备运行因 EDA 就绪超时中断（[`interrupted-preflight.log`](../benchmarks/93d9f89/attempts/interrupted-preflight.log)）未计入成绩；正式运行 12/12 一次完整完成（无 xAI 单独重跑），[10 家完成全部七例、70/84、Gemini/Qwen 各 7 项 HTTP 403 计入分母、小米 MiMo Case-03 同轮工具异常重试恢复](../benchmarks/93d9f89/README.md)；历史 [`8a63201`](../benchmarks/8a63201/README.md) 单独归档不混计 |
+| P2 | 提交前核对历史视频、旧发布包（`v0.2.3`，未发布新版）、03:05 成片字幕与最新数据区分、当前修复边界与 A2 目标状态。 | 对照下方清单及[0.2.5 独立解包八例复验](reports/cases-d189f59.json)，旧日志/旧发布包/旧视频均标注历史、不计入本版；0.2.5 扩展重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致，保留 03:05 成片并区分历史 `8a63201` 字幕与最新 `93d9f89` 数据 |
 
 ## 一、总体权重与验收判据原则
 
@@ -32,13 +32,13 @@
 | **M1** | 核心 | **10%** | 环境自检、CLI 会话管理与 `.eprj3` 硬件语义图（HSG）解析 | 1. 自动识别 `lceda-pro` / `easyeda-pro` 安装路径、版本号（`≥4.1.118`）与运行模式；<br>2. 安全接管或创建 CLI 会话并在用完后无残留销毁自建会话（不触碰 `origin:user` 窗口）；<br>3. 解析任意多图页 `.eprj3` 的 `.esch2` 与 `.epcb2`，构建包含器件、引脚、网络拓扑、板框及走线的结构化 HSG JSON。 | 执行 `circuitguard inspect <project.eprj3> --out hsg.json`：<br>① 退出码为 `0`；<br>② 输出器件数、网络数与 EDA 导出网表（`Protel2`）对比**引脚连接关系准确率 = 100%**。 |
 | **M2** | 核心 | **12%** | 立创器件属性拉取与跨手册电气参数结构化提取 | 1. 通过 `LIB_Device.search` / `getByLcscIds` 自动补全工程器件的立创编号（`Cxxxx`）、额定电压、阻容值、Part Class（Basic/Extended）；<br>2. 支持内置规则库 + Datasheet PDF/文本提取关键约束（电源 `Vref`/绝对耐压、MCU IO 耐压、电容额定电压、MOS/二极管极性），支持本地 JSON 缓存；<br>3. 对缺失参数的冷门器件强制标注 `confidence: low` 与 `UNKNOWN`，严禁编造参数。 | 执行 `circuitguard enrich <hsg.json>`：<br>① 基准测试集内已知料号电气参数抽取准确率 **≥ 95%**；<br>② 人工注入未知冷门料号时，100% 返回 `UNKNOWN` 标记而非幻觉数值。 |
 | **M3** | 核心 | **15%** | 原理图跨手册深度语义审查引擎 | 覆盖四大类 **≥ 10 种**传统 ERC 查不出的致命/高危设计缺陷：<br>① 电源树（分压 `Vout` 算错超标、使能浮空、充电电流 `PROG` 异常）；<br>② 跨电压域（`5V→3.3V` 非耐压 IO 直连）；<br>③ 接口与总线（I2C 漏上拉、Type-C 漏双 `5.1kΩ` CC、复位脚无上拉/RC）；<br>④ 降额与极性（电容耐压 `< 1.25x` 或 `> 额定电压`、防反接 MOS/LED 极性反接）。 | 在基准测试工程（Case 01–05B）上运行 `circuitguard audit <project.eprj3>`：<br>① 预设致命隐患**召回率 ≥ 90%**（基准集 ≥ 10/10 检出）；<br>② 合格基线板（Case 04）致命级（Critical）**误报率 = 0%**。 |
-| **M4** | 核心 | **10%** | 跨原理图-PCB 物理版图联合审查 | 不依赖私有化 `PCB_Dfm`，通过 `.epcb2` 与 `PCB_Primitive*` 精确计算：<br>① 芯片电源脚到对应去耦电容焊盘的实际物理距离（`mil` / `mm`），判定超距风险（如 `> 10mm`）；<br>② 大电流电源网络实际最细走线宽度 vs 基于 IPC-2221 / IPC-2152 1oz 外层温升公式估算所需安全线宽，精确输出违规线段 `primitiveId` 与坐标。 | 在含去耦过远与细线大电流隐患的 Case 02/03 上运行审查：<br>① 100% 精准定位超距电容与细线坐标；<br>② 与嘉立创 EDA 画布测量值误差 **`< 0.1 mm`**。 |
+| **M4** | 核心 | **10%** | 跨原理图-PCB 物理版图联合审查 | 不依赖私有化 `PCB_Dfm`，通过 `.epcb2` 与 `PCB_Primitive*` 精确计算：<br>① 芯片电源脚到对应去耦电容焊盘的实际物理距离（`mil` / `mm`），判定超距风险（如 `> 10mm`）；<br>② 大电流电源网络实际最细走线宽度 vs 基于 IPC-2221 / IPC-2152 1oz 外层温升公式估算所需安全线宽，精确输出违规线段 `primitiveId` 与坐标。 | 在含去耦过远与细线大电流隐患的 Case 02/03 上运行审查：<br>① 100% 精准定位 `14/14` VBUS 目标线段与去耦超距目标；<br>② 与嘉立创 EDA `4.1.123` 原生测量最大误差 **`0.0042 mm`**（`< 0.1 mm`），两板全板 ID 严格一致（Case-02 `87/87`、Case-03 `98/98`），见 [M4 专项报告](M4_MICRO_TRACE.md)。 |
 | **M5** | 核心 | **8%** | 画布原位可视化高亮与图文审计报告生成 | 1. 自动调用 `DMT_EditorControl.generateIndicatorMarkers` 在原理图（`0.01inch`）和 PCB（`mil`）画布上请求红（Critical）/橙（Warn）圆形标记，最终颜色由画布渲染并支持一键清除；<br>2. 导出包含问题根因、计算公式、整改建议及定位截图（`getPngFile` / `getCurrentRenderedAreaImage`）的 Markdown + JSON 报告。 | 运行带 `--highlight --export-report` 参数的审计命令：<br>① 编辑器画布成功渲染高亮标记且 `generateIndicatorMarkers` 返回 `true`；<br>② 本地生成非空 `audit_report.md`、`audit_report.json` 及原理图/PCB PNG 截图，并逐图核对器件与标记。[M5 证据](M5_VERIFICATION.md)记录 5+5 处圆圈及零标记对照。 |
 | **M6** | 核心 | **15%** | 限定修改范围 | 先核对唯一板、原理图、图页和 PCB 的 UUID。按计划保留器件 ID，按目标网络重连，锁定图元和其他网络保持原样。 | Case-01 保留原始 100 µF。Case-01B 仅调反馈。Case-02、03 检查网络、器件位置和铜线变化。多板禁止自动写入。 |
-| **M7** | 核心 | **10%** | 五重验证与回滚 | 严格格式校验（首关已关闭 `--lenient`）、原理图 ERC、覆铜重建与 PCB DRC、飞线、跨域连接及语义审查。缺少结果即停止。 | `npm run verify:strict` 确认 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-8a63201.json`](reports/strict-8a63201.json)）；Case-01B、02、03 的五关必须全部通过；Case-01C 由编辑器拒绝，Case-05A 必须有真实 DRC 违例或飞线，两者均要求原始文件 SHA-256 与引脚网络保持一致。 |
-| **M8** | 核心 | **5%** | 开源交付规范与可复现基准案例集 | GitHub 公开仓库包含完整中文 `README.md`、本验收表、保留参赛话题、一键安装指引、≥ 5 个独立 `.eprj3` 测试工程及自动化测试脚本，且有从立项开始的连续开发 Commit/PR 记录。 | 克隆仓库执行 `npm ci && npm run test:offline`，安装并启动 EDA 后执行 `npm run verify:strict`、`npm test`（`175` 项）与 `npm run verify-cases`：<br>① 至少 **5 个测试案例全部可一键运行**（现含 8 套基准工程）；<br>② README 命令与实际 CLI 输出完全一致。 |
-| **A1** | 进阶 | **8%** | 三位一体多生态封装（CLI + MCP + `SKILL.md`） | 除独立命令行 `circuitguard` 外，同时封装标准 `circuitguard-mcp`（stdio）以及符合规范的 `SKILL.md`（支持被 Claude Code / Antigravity / Trae / 嘉立创专用 Agent 等宿主直接调用）。 | ① MCP 客户端成功列举并调用全部 12 个审查修复 Tool；<br>② 在至少 2 个不同 Agent 宿主中通过 `SKILL.md` 自然语言触发全闭环通过（本轮 Codex CLI / Antigravity CLI 两宿主原生 MCP 闭环通过，见 [A1 实测](HOST_INTEGRATION_025.md)；旧宿主报告保留历史）。 |
-| **A2** | 进阶 | **7%** | 多模型厂商横向兼容性实测验证 | 使用**同一代码版本**与**同一组标准测试案例（历史旧版 `8b3455d` 为 6 例；本轮 `8a63201` 跑分为 7 例，另有 01C 仅做本地回滚测试）**，横向接入并实测国内外主流大模型厂商（目标 **≥ 10 家**），每家记录模型准确名称+版本号、运行命令、日志与通过率。 | 0.2.5 引擎此前在同一测试源码 `8a63201` 上重跑 12 家 × 7 例。完整归档 70/84，10 家厂商首轮各通过全部 7 例；xAI 首次进程异常后单独完整重跑七例并归档，完整重跑的结果计入归档 70/84，异常退出的不完整运行未计入。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。 [实测明细](../benchmarks/8a63201/README.md) |
+| **M7** | 核心 | **10%** | 五重验证与回滚 | 严格格式校验（首关已关闭 `--lenient`）、原理图 ERC、覆铜重建与 PCB DRC、飞线、跨域连接及语义审查。缺少结果即停止。 | `npm run verify:strict` 确认 8 工程 24 源文件 0 错误 19 警告（[`docs/reports/strict-93d9f89.json`](reports/strict-93d9f89.json)）；Case-01B、02、03 的五关必须全部通过；Case-01C 由编辑器拒绝，Case-05A 必须有真实 DRC 违例或飞线，两者均要求原始文件 SHA-256 与引脚网络保持一致。 |
+| **M8** | 核心 | **5%** | 开源交付规范与可复现基准案例集 | GitHub 公开仓库包含完整中文 `README.md`、本验收表、保留参赛话题、一键安装指引、≥ 5 个独立 `.eprj3` 测试工程及自动化测试脚本，且有从立项开始的连续开发 Commit/PR 记录。 | 克隆仓库执行 `npm ci && npm run test:offline`，安装并启动 EDA 后执行 `npm run verify:strict`、`npm test`（`191` 项）与 `npm run verify-cases`：<br>① 至少 **5 个测试案例全部可一键运行**（现含 8 套基准工程）；<br>② README 命令与实际 CLI 输出完全一致。 |
+| **A1** | 进阶 | **8%** | 三位一体多生态封装（CLI + MCP + `SKILL.md`） | 除独立命令行 `circuitguard` 外，同时封装标准 `circuitguard-mcp`（stdio）以及符合规范的 `SKILL.md`（支持被 Claude Code / Antigravity / Trae / 嘉立创专用 Agent 等宿主直接调用）。 | ① MCP 客户端成功列举并调用全部 12 个审查修复 Tool；<br>② 在至少 2 个不同 Agent 宿主中通过 `SKILL.md` 自然语言触发全闭环通过（2026-12-20 独立复验 Codex CLI / Antigravity CLI 两宿主原生 MCP 闭环与 12/12 工具通过并保留归档，见 [A1 实测](HOST_INTEGRATION_025.md)；更早 Claude Code 报告保留历史）。 |
+| **A2** | 进阶 | **7%** | 多模型厂商横向兼容性实测验证 | 使用**同一代码版本**与**同一组标准测试案例（历史旧版 `8b3455d` 为 6 例；历史 `8a63201` 与最新 `93d9f89` 均为 7 例，另有 01C 仅做本地回滚测试）**，横向接入并实测国内外主流大模型厂商（目标 **≥ 10 家**），每家记录模型准确名称+版本号、路由、运行命令、日志与通过率。 | 0.2.5 引擎在最新同版 `93d9f89` 上完成 12 家 × 7 例全量重跑：预备运行因 EDA 就绪超时中断（未计分），正式调度 12/12 一次完整完成（无 xAI 单独重跑），完整归档 70/84、10 家厂商首轮各通过全部 7 例；Gemini 和 Qwen 各有 7 项 HTTP 403 计入分母；Anthropic `Case-03` 返回可验证的 `anthropic/claude-sonnet-5-5` 厂商前缀，DeepSeek 请求 `deepseek-chat` 返回 `deepseek-flash`，小米 MiMo `Case-03` 同轮工具异常重试恢复。[93d9f89 实测明细](../benchmarks/93d9f89/README.md)（历史 [`8a63201`](../benchmarks/8a63201/README.md) 单独保留不混计） |
 
 ---
 
@@ -49,10 +49,10 @@
 | M1 | 241/241 连接对，器件 87/87、网络 55/55，100% | 八套样例原生 Protel2 对照，[JSON](../benchmarks/quantitative/m1-result.json) |
 | M2 | 46/46 已知参数检查，8/8 UNKNOWN，5/5 文本提取与阴性对照 | 19 料号、17 厂商，独立来源已核查；文本提取不等同 PDF OCR 或在线库测试，[JSON](../benchmarks/quantitative/m2-result.json) |
 | M3 | 10/10 去重复高危实例（12/12 原始，9/9 严格根场景），Case-04 零误报 | 覆盖 8 类缺陷规则，尚未覆盖全部规则，[JSON](../benchmarks/quantitative/m3-result.json) |
-| M4 | 14/14 VBUS 违规线段与去耦目标定位，最大误差 0.0042 mm | 两板原生 PCB API；Case-02 87/87、Case-03 98/98，全板 ID 严格一致。[微线段根因与修复](M4_MICRO_TRACE.md)，[JSON](../benchmarks/quantitative/m4-result.json) |
-| A1 | 12/12 工具真实 stdio，两宿主闭环与独立二次五门禁最终通过 | Codex CLI、Antigravity CLI；原工程哈希不变，[报告](HOST_INTEGRATION_025.md) |
+| M4 | 14/14 VBUS 违规线段与去耦目标定位，最大误差 0.0042 mm | 两板原生 PCB API（`4.1.123` 确认）；Case-02 87/87、Case-03 98/98，全板 ID 严格一致。[微线段根因与修复](M4_MICRO_TRACE.md) · [严格校验 `strict-93d9f89.json`](reports/strict-93d9f89.json) · [JSON](../benchmarks/quantitative/m4-result.json) |
+| A1 | 12/12 工具真实 stdio，两宿主闭环与独立二次五门禁最终通过（2026-12-20 历史独立复验保留） | Codex CLI、Antigravity CLI；原工程哈希不变，[报告](HOST_INTEGRATION_025.md) |
 
-详见 [M1–M4 独立量化报告](QUANTITATIVE_VALIDATION.md)。这些结果为自设验收指标的限定样本实测；模型归档仍对应此前的 8a63201，本轮 M2 修复后未重跑 12 厂商全矩阵。
+详见 [M1–M4 独立量化报告](QUANTITATIVE_VALIDATION.md)。这些结果为自设验收指标的限定样本实测；2026-12-22 已在最新 `93d9f89` 上完成 12 家 × 7 例多模型全量重跑（[93d9f89 汇总](../benchmarks/93d9f89/README.md)），并与严格校验 [`strict-93d9f89.json`](reports/strict-93d9f89.json) 同属当前版本基线；历史 `8a63201` 与 A1 2026-12-20 独立复验分别保留归档。
 
 ## 三、8 套可运行的验收工程
 
@@ -74,12 +74,12 @@
 
 - [x] **赛期内新建公开仓库**：GitHub 从第 1 周起保持真实连续 Commit/PR，不临近截止日一次性传成品。
 - [x] **必需文档完备**：仓库包含中文 `README.md`、本《目标验收表》、安装步骤、运行命令、各案例预期结果与 `0780eaf` 本地安全验证说明。
-- [x] **严格格式校验与全量测试（`b894c1d`）**：五重门禁首关已改严格 `format validate`，按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 和现有空串 `preferenceConfig`；`npm run verify:strict` 已通过 **8 工程 24 源文件（0 错误、19 警告）**（[`docs/reports/strict-8a63201.json`](reports/strict-8a63201.json)），全量测试 `141` 项。
-- [x] A2 在 `8a63201` 完整通过 10 家。（xAI 完整重跑另行归档。）离线运行 `node scripts/check-release-evidence.mjs` 可核对 `firstPass=70`、`complete=10`、`passed=70`、`total=84`。未计入历史版本成绩。
+- [x] **严格格式校验（最新 `93d9f89`）**：五重门禁首关已改严格 `format validate`，按样例同层 `ALL.display` 补齐 `DRC`/`PROHIBITEDREGION`/`PARTITION` 和现有空串 `preferenceConfig`；`npm run verify:strict` 已通过 **8 工程 24 源文件（0 错误、19 警告）**（[`docs/reports/strict-93d9f89.json`](reports/strict-93d9f89.json)；历史 `b894c1d` 里程碑对应 141 项测试与旧报告）。
+- [x] **A2 在最新 `93d9f89` 完整通过 10 家**：预备运行因 EDA 就绪超时中断未计分（[`interrupted-preflight.log`](../benchmarks/93d9f89/attempts/interrupted-preflight.log)），正式全量调度 12/12 一次完成（无 xAI 单独重跑），小米 MiMo `Case-03` 工具异常同轮重试恢复。离线运行 `node scripts/check-release-evidence.mjs` 可核对 `revision=93d9f89`、`firstPass=70`、`complete=10`、`passed=70`、`total=84`。未混入历史 `8a63201`、`0780eaf` 或 `8b3455d` 成绩。
 - [x] **历史演示视频与旧发布包标注**：B 站演示视频 [BV1NwCbz2EjN](https://www.bilibili.com/video/BV1NwCbz2EjN/)（`02:18`，1080p）与 `v0.2.3 .eext` 发布包均已明确标注为历史版本，**当前尚未发布新版安装包或新视频**。
 - [x] README 和[视频简介](VIDEO_DESCRIPTION.txt) 已核对 #嘉立创EDA AI生态热身赛。
-- [x] 扩展 0.2.5 完成真机验证（[小窗实测](STABILITY_025.md)）；03:05 连续操作视频已在本地生成。
+- [x] 扩展 0.2.5 完成真机验证（[小窗实测](STABILITY_025.md)）；当前 0.2.5 重建 SHA-256 与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 一致，保留已生成的 03:05 连续操作视频并明确区分视频内历史 `8a63201` 字幕与最新 `93d9f89` 数据。
 - [x] M5 在 `b894c1d` 通过真机复核。原理图及 PCB 各有 5 个可见标记，Case-04 均为 0。
-- [x] 本轮全量回归 175/175，独立解包离线 164/164，零失败、零跳过。
-- [x] M1–M4 独立量化与 A1 两真实宿主复验完成，结果及限制见 [报告](QUANTITATIVE_VALIDATION.md) 与 [宿主实测](HOST_INTEGRATION_025.md)。
+- [x] 本轮全量回归 191/191，独立解包离线 180/180，零失败、零跳过。
+- [x] M1–M4 独立量化（含 M4 Case-02 `87/87`、Case-03 `98/98`、`14/14` 目标、最大 `0.0042 mm`、`4.1.123` 确认，见 [M4 专项报告](M4_MICRO_TRACE.md)）与 A1 两真实宿主 12/12 工具历史独立复验完成，结果及限制见 [报告](QUANTITATIVE_VALIDATION.md) 与 [宿主实测](HOST_INTEGRATION_025.md)。
 - [ ] 公开发布与提交仍待完成，见[终审记录](FINAL_REVIEW.md)。

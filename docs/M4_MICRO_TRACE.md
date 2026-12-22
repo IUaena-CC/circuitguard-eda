@@ -98,3 +98,4 @@
 - [长度阈值与重开探测](../benchmarks/quantitative/m4-micro-trace/native-threshold.txt)
 - [主智能体独立保存重开](../benchmarks/quantitative/m4-micro-trace/parent-save-roundtrip.json) · [单条记录删除验证](../benchmarks/quantitative/m4-micro-trace/parent-candidate-verification.json)
 - [修复后真机 M4 JSON](../benchmarks/quantitative/m4-result.json) · [原生两板数据](../benchmarks/quantitative/m4-dumps/)
+- [主智能体最新主分支真机复测](../benchmarks/quantitative/m4-micro-trace/parent-final-live-m4.json)（2026-12-22，两板严格一致，最大误差 0.0042 mm，两次自建会话全部关闭，示例源文件未变）。

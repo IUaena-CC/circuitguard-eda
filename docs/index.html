@@ -189,8 +189,8 @@
       <div class="tags">
         <span class="tag">#嘉立创EDA AI生态热身赛</span>
         <span class="tag">#嘉立创EDA CLI API AI硬件开发工具生态热身赛</span>
-        <span class="tag green">M5 修复 b894c1d · 严格校验 24/24</span>
-        <span class="tag green">A2 8a63201 同版 10 家全过 · 本地扩展 0.2.5 · 视频 03:05（未发布）</span>
+        <span class="tag green">93d9f89 严格校验 24/24 · M4 87/87 &amp; 98/98</span>
+        <span class="tag green">A2 93d9f89 同版 10 家全过 · 本地扩展 0.2.5 · 视频 03:05（未发布）</span>
       </div>
       <h1>CircuitGuard：嘉立创EDA 跨手册深度语义审查与事务级自动修复 Agent</h1>
       <p class="subtitle">
@@ -198,8 +198,9 @@
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub 开源仓库</a>
-        <a class="btn" style="border-color:#22c55e;color:#86efac;" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/8a63201/README.md" target="_blank" rel="noopener">8a63201 多模型矩阵 (12×7)</a>
-        <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/reports/strict-8a63201.json" target="_blank" rel="noopener">严格格式校验报告 (24/24)</a>
+        <a class="btn" style="border-color:#22c55e;color:#86efac;" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/93d9f89/README.md" target="_blank" rel="noopener">93d9f89 多模型矩阵 (12×7)</a>
+        <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/reports/strict-93d9f89.json" target="_blank" rel="noopener">严格格式校验报告 (24/24)</a>
+        <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/M4_MICRO_TRACE.md" target="_blank" rel="noopener">M4 微线段与严格全板对照</a>
         <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/LOCAL_SAFETY_VERIFICATION.md" target="_blank" rel="noopener">安全验证记录</a>
         <a class="btn" href="./reports/usbhub_audit.html" target="_blank" rel="noopener">单文件 HTML 体检报告示例</a>
         <a class="btn" style="border-color:#fb7299;color:#fda4af;" href="https://www.bilibili.com/video/BV1NwCbz2EjN/" target="_blank" rel="noopener">▶ B站历史演示视频 (02:18·旧版)</a>
@@ -208,11 +209,11 @@
         <a class="btn" href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/SKILL.md" target="_blank" rel="noopener">SKILL.md &amp; 12 MCP Tools</a>
       </div>
       <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-val">10 / 12</div><div class="kpi-lbl">8a63201 完整厂商（A2 历史同版达标）</div></div>
-        <div class="kpi"><div class="kpi-val">70 / 84</div><div class="kpi-lbl">完整归档 70/84（xAI 另行完整重跑）</div></div>
-        <div class="kpi"><div class="kpi-val">24 / 24</div><div class="kpi-lbl">严格校验（8工程 · 0错误19警告）</div></div>
-        <div class="kpi"><div class="kpi-val">175</div><div class="kpi-lbl">全量测试（离线 + 真机）</div></div>
-        <div class="kpi"><div class="kpi-val">15 电气 + 8 工艺</div><div class="kpi-lbl">69 类芯片 + IPC-2221 + PCB 工艺</div></div>
+        <div class="kpi"><div class="kpi-val">10 / 12</div><div class="kpi-lbl">93d9f89 完整厂商（A2 同版达标）</div></div>
+        <div class="kpi"><div class="kpi-val">70 / 84</div><div class="kpi-lbl">12/12 一次调度（预备中断未计分）</div></div>
+        <div class="kpi"><div class="kpi-val">24 / 24</div><div class="kpi-lbl">严格校验（93d9f89 · 0错误19警告）</div></div>
+        <div class="kpi"><div class="kpi-val">191</div><div class="kpi-lbl">本轮全量测试（离线 180）</div></div>
+        <div class="kpi"><div class="kpi-val">87/87 · 98/98</div><div class="kpi-lbl">M4 严控全板 ID · 最大误差 0.0042mm</div></div>
         <div class="kpi"><div class="kpi-val">12 Tools · 0 依赖</div><div class="kpi-lbl">CLI + MCP + SKILL · Node 22.18+</div></div>
       </div>
     </header>
@@ -228,13 +229,13 @@
 
     <section>
       <div class="sec-head">
-        <h2>二、<code>8a63201</code> 12 厂商 × 7 场景多模型横向实测（A2 历史同版达标）</h2>
-        <span class="sec-desc">0.2.5 引擎 <code>8a63201</code>× 7 套标准场景（<code>Case-01 / 01B / 02 / 03 / 04 / 05A / 05B</code>，共 84 场景）；xAI 首次进程异常后完整重跑，完整汇总见 <a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/8a63201/README.md" target="_blank" rel="noopener"><code>benchmarks/8a63201/README.md</code></a></span>
+        <h2>二、<code>93d9f89</code> 12 厂商 × 7 场景多模型横向实测（A2 同版达标）</h2>
+        <span class="sec-desc">0.2.5 引擎 <code>93d9f89</code> × 7 套标准场景（<code>Case-01 / 01B / 02 / 03 / 04 / 05A / 05B</code>，共 84 场景）；预备运行因 EDA 就绪超时中断未计分，正式调度 12/12 一次完整完成（无 xAI 单独重跑），完整汇总见 <a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/93d9f89/README.md" target="_blank" rel="noopener"><code>benchmarks/93d9f89/README.md</code></a></span>
       </div>
       <div class="metrics-bar" style="margin-top:0;margin-bottom:14px;">
-        <div class="metric-box"><strong>首轮全量实测</strong><code>70/84</code>，完整通过 10/12。Gemini 与 Qwen 的 14 项 HTTP 403 均保留在分母中。</div>
-        <div class="metric-box"><strong>通过厂商</strong>Anthropic、DeepSeek、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、小米 MiMo、Zhipu GLM。除 xAI 外均为首轮全过；xAI 首次进程异常，已单独完整重跑七例，完整重跑的结果计入归档 70/84，异常退出的不完整运行未计入。</div>
-        <div class="metric-box"><strong>A2 目标（≥10 家）</strong><span class="pill green">首轮达标</span> 按模型开发厂商去重。混元、StepFun、Kimi、MiniMax 和小米 MiMo 均经腾讯云 TokenHub 接入，按模型开发厂商分别计数。混元 Case-03 与 Case-05A 有工具错误，同轮恢复。Gemini 和 Qwen 的 14 项均保留在分母中。</div>
+        <div class="metric-box"><strong>首轮全量实测（<code>93d9f89</code>）</strong><code>70/84</code>，完整通过 10/12，12/12 一次调度干净完成（<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/93d9f89/attempts/scheduler-manifest.json" target="_blank" rel="noopener"><code>scheduler-manifest.json</code></a>）。此前预备运行因 EDA 超时中断（<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/93d9f89/attempts/interrupted-preflight.log" target="_blank" rel="noopener"><code>interrupted-preflight.log</code></a>）未计分；Gemini 与 Qwen 的 14 项 HTTP 403 均保留在分母中。</div>
+        <div class="metric-box"><strong>通过厂商与原始字段</strong>10 家全过：Anthropic、DeepSeek、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、小米 MiMo、Zhipu GLM。Anthropic <code>Case-03</code> 返回可验证的 <code>anthropic/claude-sonnet-5-5</code> 厂商前缀；DeepSeek 请求 <code>deepseek-chat</code> 返回 <code>deepseek-flash</code>；小米 MiMo <code>Case-03</code> 出现一次 <code>apply_atomic_autofix</code> 工具异常并于同轮重试恢复。</div>
+        <div class="metric-box"><strong>A2 目标（≥10 家）与路由口径</strong><span class="pill green">首轮达标</span> 按模型开发厂商去重。混元、StepFun、Kimi、MiniMax、小米 MiMo 经腾讯云 TokenHub 接入（小米 <code>via=direct</code> 为自定义入口默认值，非官方直连），按模型开发厂商分别计数。</div>
       </div>
       <div class="tabs" id="proto-tabs">
         <button class="tab-btn active" data-proto="all">全部厂商 (12)</button>
@@ -248,33 +249,39 @@
             <tr>
               <th>#</th>
               <th>大模型厂商</th>
-              <th>实测模型版本</th>
-              <th>接入协议</th>
+              <th>请求 / 实测返回模型</th>
+              <th>协议 / 路由</th>
               <th>首轮通过（7例）</th>
               <th>最终结果（7例）</th>
-              <th>首轮原始日志</th>
+              <th>原始与调度日志</th>
             </tr>
           </thead>
           <tbody id="vendor-tbody"></tbody>
         </table>
       </div>
       <div class="notice-box">
-        <strong>历史存档标注（历史版本记录）：</strong>
-        旧版提交 <code>8b3455d</code> 的 11 厂商 × 6 场景 <strong>66/66 PASS</strong> 记录（含已被现版安全修订否决的旧 Case-01 自动换料）保留于 <a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/multi_model_matrix.md" target="_blank" rel="noopener"><code>benchmarks/multi_model_matrix.md</code></a>；
+        <strong>历史存档与 03:05 视频区分（不与 <code>93d9f89</code> 混计）：</strong>
+        历史 <a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/8a63201/README.md" target="_blank" rel="noopener"><code>8a63201</code></a>（0.2.5 上一轮 12×7，70/84、10 家全过、含旧版 xAI 单独重跑与混元工具恢复）、<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/0780eaf/README.md" target="_blank" rel="noopener"><code>0780eaf</code></a> 与旧版 6 例 <code>8b3455d</code>（<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/multi_model_matrix.md" target="_blank" rel="noopener"><code>benchmarks/multi_model_matrix.md</code></a>）均作历史保留；
+        本地 <code>03:05</code> 演示视频展示历史 <code>8a63201</code> 同成绩字幕画面，因当前 <code>0.2.5</code> 扩展重建 SHA-256 与旧实装 <code>8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF</code> 一致，故保留该成片并明确区分历史字幕与当前 <code>93d9f89</code> 数据；
         <a href="https://www.bilibili.com/video/BV1NwCbz2EjN/" target="_blank" rel="noopener">B站 02:18 演示视频 (BV1NwCbz2EjN)</a> 与 <a href="https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3" target="_blank" rel="noopener"><code>v0.2.3 .eext</code> 发布包</a> 均属历史版本，<strong>当前尚未发布新版安装包或新演示视频</strong>。
       </div>
     </section>
 
     <section>
       <div class="sec-head">
-        <h2>三、严格首关、零误报基线 &amp; 异常边界安全护栏</h2>
-        <span class="sec-desc"><code>b894c1d</code> 已将首关切为严格 <code>format validate</code>，既抓真隐患，更守住不误改、不编造底线</span>
+        <h2>三、严格首关、M4 严格全板对照 &amp; 异常边界安全护栏</h2>
+        <span class="sec-desc"><code>93d9f89</code> 保持首关严格 <code>format validate</code> 并完成 M4 全板 ID 严格对齐，既抓真隐患，更守住不误改、不编造底线</span>
       </div>
       <div class="guard-grid">
         <div class="guard-card">
           <span class="pill green">Gate 1 · 严格格式校验</span>
           <h3>8 工程 24 源文件 0 错误 19 警告</h3>
-          <p>五重门禁首关关闭 <code>--lenient</code>；按样例同层 <code>ALL.display</code> 补齐 <code>DRC</code> / <code>PROHIBITEDREGION</code> / <code>PARTITION</code> 与现有空串 <code>preferenceConfig</code>，<code>npm run verify:strict</code> 全部通过（<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/reports/strict-8a63201.json" target="_blank" rel="noopener"><code>strict-8a63201.json</code></a>）。</p>
+          <p>五重门禁首关关闭 <code>--lenient</code>；按样例同层 <code>ALL.display</code> 补齐 <code>DRC</code> / <code>PROHIBITEDREGION</code> / <code>PARTITION</code> 与现有空串 <code>preferenceConfig</code>，<code>npm run verify:strict</code> 全部通过（<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/reports/strict-93d9f89.json" target="_blank" rel="noopener"><code>strict-93d9f89.json</code></a>）。</p>
+        </div>
+        <div class="guard-card">
+          <span class="pill green">M4 · 4.1.123 独立量化</span>
+          <h3>Case-02 87/87 · Case-03 98/98</h3>
+          <p><code>14/14</code> VBUS 违规线段与去耦目标精准定位，最大数值误差 <code>0.0042 mm</code>（&lt;0.1mm），两板全板铜线 ID 严格一致并经 <code>4.1.123</code> 实测确认（<a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/docs/M4_MICRO_TRACE.md" target="_blank" rel="noopener"><code>M4_MICRO_TRACE.md</code></a>）。</p>
         </div>
         <div class="guard-card">
           <span class="pill green">Case-04 · 零误报基线</span>
@@ -320,7 +327,7 @@
       <div class="metrics-bar" style="margin-top: 14px;">
         <div class="metric-box"><strong>真实 Type-C 隐患检出</strong><code>USB-Hub-2.0</code> 中 <code>USBC1.B5 (CC2)</code> 电阻 <code>R2</code> 缺阻值与料号，触发 <code>TYPEC_MISSING_CC_PD</code>（<a href="./reports/usbhub_audit.html" target="_blank" rel="noopener">HTML 报告</a>）</div>
         <div class="metric-box"><strong>.epro2 压缩包直读 + 消歧</strong>零解压解析立创官方 292 器件 <code>.epro2</code>（识别 <code>FUSB303BTMX</code>），并解决 SPI 复用误报</div>
-        <div class="metric-box"><strong>A1 本轮原生宿主复验</strong>Codex CLI 和 Antigravity CLI 均通过 Case-01B 隔离试修与独立门禁，真实 stdio 12/12 工具通过。<a href="./HOST_INTEGRATION_025.md">宿主证据</a>；<a href="./QUANTITATIVE_VALIDATION.md">M1–M4 独立量化</a>。旧版 Claude Code 的记录保留历史。</div>
+        <div class="metric-box"><strong>A1 历史独立宿主复验保留</strong>2026-12-20 Codex CLI 和 Antigravity CLI 两宿主均通过 Case-01B 隔离试修与独立门禁，真实 stdio 12/12 工具通过。<a href="./HOST_INTEGRATION_025.md">宿主证据</a> · <a href="./QUANTITATIVE_VALIDATION.md">M1–M4 独立量化</a> · <a href="./M4_MICRO_TRACE.md">M4 专项</a>。更早 Claude Code 记录保留历史。</div>
       </div>
     </section>
 
@@ -360,10 +367,10 @@
           <strong style="display:block;margin-bottom:10px;">CLI 快速自检 &amp; 一键安装 Skill</strong>
           <pre># 候选 ZIP（无 .git/.env）解压后进入目录；公开 main 仍是旧版，不含本候选
 cd circuitguard-eda &amp;&amp; npm ci &amp;&amp; npm run typecheck &amp;&amp; npm run preflight &amp;&amp; npm run test:offline
-node scripts/check-release-evidence.mjs   # 离线核验完整七例日志
+node scripts/check-release-evidence.mjs   # 离线核验 93d9f89 完整七例日志（历史用 --revision 8a63201）
 node scripts/bench-release.mjs   # 预览命令，追加 --run 将实际调用并产生费用
-npm run verify:strict   # 严格校验 8 工程 24 源文件 (0错误19警告)
-npm test                # 全量 175 项测试（需已启动 lceda-pro）
+npm run verify:strict   # 严格校验 8 工程 24 源文件 (0错误19警告，strict-93d9f89.json)
+npm test                # 全量测试（191 项，需已启动 lceda-pro）
 node bin/circuitguard.mjs audit examples/02_typec_i2c_power_track --pcb-craft --html tmp/r02.html
 
 # 一键安装渐进式 SKILL.md + references/
@@ -384,7 +391,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     </section>
 
     <footer>
-      CircuitGuard-EDA · Apache-2.0 License · M5 源码 <code>b894c1d</code> · 严格校验 <code>24/24</code> · 全量测试 <code>175</code> · 历史发布包 <code>v0.2.3</code> / 历史基准 <code>8b3455d</code>（未发新版） · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
+      CircuitGuard-EDA · Apache-2.0 License · 评测与严格校验源码 <code>93d9f89</code>（M5 实拍 <code>b894c1d</code>） · 严格校验 <code>24/24</code> · 全量测试 <code>191</code> · 历史归档 <code>8a63201</code> / <code>v0.2.3</code> / <code>8b3455d</code>（未发新版） · <a href="https://github.com/IUaena-CC/circuitguard-eda" target="_blank" rel="noopener">GitHub Repository</a>
     </footer>
   </div>
 
@@ -439,8 +446,9 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
   {
     "n": 1,
     "name": "Anthropic",
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-5（Case-03 返回 anthropic/claude-sonnet-5-5）",
     "proto": "anthropic",
+    "route": "custom-endpoint",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -451,6 +459,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "DeepSeek",
     "model": "deepseek-chat → deepseek-flash",
     "proto": "openai-compatible",
+    "route": "direct",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -461,6 +470,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "Google",
     "model": "gemini-4-carbon（仅请求）",
     "proto": "gemini",
+    "route": "custom-endpoint",
     "firstPass": 0,
     "passed": 0,
     "blocked": true,
@@ -471,6 +481,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "Tencent Hunyuan",
     "model": "hy4",
     "proto": "openai-compatible",
+    "route": "custom-endpoint (TokenHub)",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -481,6 +492,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "Moonshot Kimi",
     "model": "kimi-k3.1-pro-highspeed",
     "proto": "openai-compatible",
+    "route": "custom-endpoint (TokenHub)",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -491,6 +503,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "MiniMax",
     "model": "minimax-m4",
     "proto": "openai-compatible",
+    "route": "custom-endpoint (TokenHub)",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -501,6 +514,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "OpenAI",
     "model": "gpt-6.2-sol",
     "proto": "openai-compatible",
+    "route": "custom-endpoint",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -511,6 +525,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "Alibaba Qwen",
     "model": "qwen4-max（仅请求）",
     "proto": "openai-compatible",
+    "route": "custom-endpoint",
     "firstPass": 0,
     "passed": 0,
     "blocked": true,
@@ -521,6 +536,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "StepFun",
     "model": "step-5",
     "proto": "openai-compatible",
+    "route": "custom-endpoint (TokenHub)",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -531,6 +547,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "xAI Grok",
     "model": "grok-4.7",
     "proto": "openai-compatible",
+    "route": "custom-endpoint",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -541,9 +558,11 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "小米 MiMo",
     "model": "mimo-v2.6-pro",
     "proto": "openai-compatible",
+    "route": "direct (TokenHub 注入)",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
+    "note": "Case-03 同轮重试恢复",
     "log": "xiaomi.json"
   },
   {
@@ -551,6 +570,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     "name": "Zhipu GLM",
     "model": "glm-5.4",
     "proto": "openai-compatible",
+    "route": "custom-endpoint",
     "firstPass": 7,
     "passed": 7,
     "blocked": false,
@@ -634,7 +654,10 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
 
     function formatRetestBadge(v) {
       if (v.blocked) return '<span class="pill red">未复测（HTTP 403 阻断）</span>';
-      if (v.firstPass === 7) return `<span class="pill green">${esc(v.passed)}/7（完整七例通过）</span>`;
+      if (v.firstPass === 7) {
+        const extra = v.note ? ` · ${esc(v.note)}` : '';
+        return `<span class="pill green">${esc(v.passed)}/7（完整七例通过${extra}）</span>`;
+      }
       const delta = Number(v.passed) - Number(v.firstPass);
       const suffix = delta > 0 ? `（复测 +${delta}）` : '（复测未新增通过）';
       const cls = v.passed === 7 ? 'green' : 'amber';
@@ -642,7 +665,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
     }
 
     const localArchive = typeof location !== 'undefined' && location.protocol === 'file:';
-    const evidenceBase = localArchive ? '../benchmarks/8a63201/' : 'https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/8a63201/';
+    const evidenceBase = localArchive ? '../benchmarks/93d9f89/' : 'https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/93d9f89/';
     if (localArchive) {
       // file:// 本地打开时，指向仓库内文件的 GitHub 链接改为本地相对路径（Pages 下保持线上链接）
       for (const link of document.querySelectorAll('a[href*="/blob/main/"]')) {
@@ -654,7 +677,7 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
       const tbody = document.getElementById('vendor-tbody');
       const list = activeProto === 'all' ? VENDORS : VENDORS.filter(v => v.proto === activeProto);
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;">暂无匹配的厂商记录，详见 <a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/8a63201/README.md" target="_blank" rel="noopener"><code>benchmarks/8a63201/README.md</code></a></td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;">暂无匹配的厂商记录，详见 <a href="https://github.com/IUaena-CC/circuitguard-eda/blob/main/benchmarks/93d9f89/README.md" target="_blank" rel="noopener"><code>benchmarks/93d9f89/README.md</code></a></td></tr>';
         return;
       }
       tbody.innerHTML = list.map(v => `
@@ -662,10 +685,10 @@ npx skills add IUaena-CC/circuitguard-eda</pre>
           <td>${esc(v.n)}</td>
           <td><strong>${esc(v.name)}</strong></td>
           <td><code>${esc(v.model)}</code></td>
-          <td><code>${esc(v.proto)}</code></td>
+          <td><code>${esc(v.proto)}</code> / <code>${esc(v.route)}</code></td>
           <td>${formatFirstBadge(v)}</td>
           <td>${formatRetestBadge(v)}</td>
-          <td><a href="${evidenceBase}first/${encodeURIComponent(v.log)}" target="_blank" rel="noopener"><code>首轮记录</code></a>${!v.blocked && v.firstPass < 7 ? ` · <a href="${evidenceBase}retest/${encodeURIComponent(v.log)}" target="_blank" rel="noopener">复测记录</a>` : ''}</td>
+          <td><a href="${evidenceBase}first/${encodeURIComponent(v.log)}" target="_blank" rel="noopener"><code>首轮</code></a> · <a href="${evidenceBase}attempts/${encodeURIComponent(v.log)}" target="_blank" rel="noopener"><code>调度</code></a>${!v.blocked && v.firstPass < 7 ? ` · <a href="${evidenceBase}retest/${encodeURIComponent(v.log)}" target="_blank" rel="noopener">复测</a>` : ''}</td>
         </tr>
       `).join('');
     }
