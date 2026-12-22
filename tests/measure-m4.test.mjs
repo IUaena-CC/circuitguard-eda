@@ -402,8 +402,8 @@ test('Case-02 and Case-03 comparison passes with exact counts, rotated pads, par
   assert.equal(res02.strictBoardParity, true);
   assert.equal(res02.hasUnconfirmedDiscrepancies, false);
   assert.equal(res02.unitSanity.ok, true);
-  assert.equal(res02.boardSummaryCheck.liveTotalLinesAllLayers, 89);
-  assert.equal(res02.boardSummaryCheck.liveCopperLines, 88);
+  assert.equal(res02.boardSummaryCheck.liveTotalLinesAllLayers, 88);
+  assert.equal(res02.boardSummaryCheck.liveCopperLines, 87);
   assert.equal(res02.primaryCheck.segments.length, 14);
   assert.equal(res02.primaryCheck.markerCount, 10);
   assert.equal(res02.primaryCheck.offendingIdDiff.liveCount, 14);
@@ -551,11 +551,38 @@ test('validateLiveDump rejects forged sources, non-finite numbers, bad widths, a
 
 test('single non-target 0.000254mm micro-segment preserves strictBoardParity=false while passing target M4', () => {
   const MICRO_ID = '9fc03f4a8f7c0b06';
-  const audit02 = auditProject(path.join(REPO_ROOT, 'examples', CASE_SPECS['02'].folder));
+  const MICRO_TRACK = {
+    id: MICRO_ID,
+    net: 'I2C_SDA',
+    layerId: 1,
+    startXMil: 1354.9966,
+    startYMil: -257.6493,
+    endXMil: 1354.9966,
+    endYMil: -257.6393,
+    widthMil: 10,
+    widthMm: 0.254,
+    lengthMil: 0.01,
+    lengthMm: 0.0003,
+  };
+  const injectTrack = (auditObj, track) => {
+    const cloned = structuredClone(auditObj);
+    const netObj = cloned.hsg.nets[track.net];
+    netObj.tracks.push(track);
+    const listObj = cloned.hsg.netList.find((n) => n.name === track.net);
+    if (listObj && listObj.tracks !== netObj.tracks && !listObj.tracks.some((t) => t.id === track.id)) {
+      listObj.tracks.push(track);
+    }
+    cloned.hsg.summary.pcbTrackCount += 1;
+    return cloned;
+  };
+  const baseAudit02 = auditProject(path.join(REPO_ROOT, 'examples', CASE_SPECS['02'].folder));
+  const audit02 = injectTrack(baseAudit02, MICRO_TRACK);
   const dumpMicro = buildSyntheticDumpFixture('02');
-  const idx = dumpMicro.lines.findIndex((l) => l.primitiveId === MICRO_ID);
-  assert.ok(idx >= 0, 'Expected real Case-02 micro-segment ID in fixture');
-  dumpMicro.lines.splice(idx, 1);
+  assert.equal(
+    dumpMicro.lines.some((l) => l.primitiveId === MICRO_ID),
+    false,
+    'Normalized Case-02 fixture should no longer contain the degenerate 0.01mil micro-segment',
+  );
 
   // 1. Without get() probe (existing raw dump compatibility)
   const rNoProbe = compareCaseMeasurement({ spec: CASE_SPECS['02'], dump: dumpMicro, auditResult: audit02 });
@@ -700,8 +727,7 @@ test('single non-target 0.000254mm micro-segment preserves strictBoardParity=fal
   assert.equal(rNonMicro.boardSummaryCheck.onlyNonTargetMicroSegmentDiff, false);
 
   // 6. Two micro-segments missing on I2C_SDA (even both <= 0.001mm) MUST fail
-  const auditTwoMicro = structuredClone(audit02);
-  auditTwoMicro.hsg.nets.I2C_SDA.tracks.push({
+  const auditTwoMicro = injectTrack(audit02, {
     id: 'synth-micro-2',
     net: 'I2C_SDA',
     layerId: 1,
@@ -719,8 +745,7 @@ test('single non-target 0.000254mm micro-segment preserves strictBoardParity=fal
   assert.equal(rTwoMicro.strictBoardParity, false);
 
   // 7. Micro-segment missing on target net VBUS MUST fail
-  const auditVbusMicro = structuredClone(audit02);
-  auditVbusMicro.hsg.nets.VBUS.tracks.push({
+  const auditVbusMicro = injectTrack(audit02, {
     id: 'synth-vbus-micro',
     net: 'VBUS',
     layerId: 1,
@@ -735,7 +760,7 @@ test('single non-target 0.000254mm micro-segment preserves strictBoardParity=fal
   });
   const rVbusMicro = compareCaseMeasurement({
     spec: CASE_SPECS['02'],
-    dump: buildSyntheticDumpFixture('02'),
+    dump: dumpMicro,
     auditResult: auditVbusMicro,
   });
   assert.equal(rVbusMicro.ok, false);
@@ -811,7 +836,7 @@ test('runM4Measurement manages temp copies, preserves examples, cleans up create
       const dump = buildSyntheticDumpFixture(sidToCase.get(sid));
       if (omitMicro02 && sidToCase.get(sid) === '02') {
         const idx = dump.lines.findIndex((l) => l.primitiveId === '9fc03f4a8f7c0b06');
-        dump.lines.splice(idx, 1);
+        if (idx >= 0) dump.lines.splice(idx, 1);
       }
       return { ok: true, value: dump };
     },
@@ -841,9 +866,42 @@ test('runM4Measurement manages temp copies, preserves examples, cleans up create
   });
 
   const tmpDumpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-m4-test-dumps-'));
+  const tmpMicroRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-m4-test-repo-'));
   try {
+    // 1. Normalized real repo fixtures achieve strictBoardParity=true with zero probes needed.
+    const strictReport = runM4Measurement({
+      runner: makeMockRunner({ historicalClosed: true }),
+      dumpDir: tmpDumpDir,
+    });
+    assert.equal(strictReport.ok, true);
+    assert.equal(strictReport.strictBoardParity, true);
+    assert.equal(strictReport.hasUnconfirmedDiscrepancies, false);
+    assert.equal(strictReport.cases[0].strictBoardParity, true);
+    assert.equal(strictReport.cases[1].strictBoardParity, true);
+    assert.equal(invokeCalls.filter((c) => c.isProbe).length, 0, 'No probe needed when strict parity holds');
+
+    // 2. Temp fixture repo with re-injected 0.01mil micro-segment verifies automatic get(id) probe & strictBoardParity=false.
+    for (const folder of [CASE_SPECS['02'].folder, CASE_SPECS['03'].folder]) {
+      fs.cpSync(path.join(REPO_ROOT, 'examples', folder), path.join(tmpMicroRepo, 'examples', folder), {
+        recursive: true,
+      });
+    }
+    const microPcbPath = path.join(tmpMicroRepo, 'examples', CASE_SPECS['02'].folder, 'pcb', 'pcb1.epcb2');
+    const rawMicroPcb = fs.readFileSync(microPcbPath, 'utf8');
+    const eol = rawMicroPcb.includes('\r\n') ? '\r\n' : '\n';
+    const anchor =
+      '{"type":"LINE","ticket":2592,"id":"77624796c8ba4284"}||{"partitionId":"","groupId":0,"netName":"I2C_SDA","layerId":1,"startX":1457.6463,"startY":-257.6493,"endX":1354.9966,"endY":-257.6493,"width":10,"locked":false,"zIndex":-1}|';
+    const microRec =
+      '{"type":"LINE","ticket":2593,"id":"9fc03f4a8f7c0b06"}||{"partitionId":"","groupId":0,"netName":"I2C_SDA","layerId":1,"startX":1354.9966,"startY":-257.6493,"endX":1354.9966,"endY":-257.6393,"width":10,"locked":false,"zIndex":-1}|';
+    assert.ok(rawMicroPcb.includes(anchor));
+    fs.writeFileSync(microPcbPath, rawMicroPcb.replace(anchor, anchor + eol + microRec), 'utf8');
+
+    closedSessions.length = 0;
+    invokeCalls.length = 0;
+    openedDirs.length = 0;
     // Historical status=closed entries in sessionList MUST NOT fail cleanup, and MUST still be recorded.
     const okReport = runM4Measurement({
+      repoRoot: tmpMicroRepo,
       runner: makeMockRunner({ historicalClosed: true, omitMicro02: true }),
       dumpDir: tmpDumpDir,
     });
@@ -855,8 +913,8 @@ test('runM4Measurement manages temp copies, preserves examples, cleans up create
     assert.equal(okReport.sessionCleanup.ok, true);
     assert.equal(okReport.sessionCleanup.userSessionsUntouched, 1);
     assert.deepEqual(okReport.sessionCleanup.remainingCreatedSessionIds, []);
-    assert.deepEqual(okReport.sessionCleanup.closedHistoricalSessionIds, ['cli-m4-1', 'cli-m4-2']);
-    assert.deepEqual(closedSessions, ['cli-m4-1', 'cli-m4-2']);
+    assert.deepEqual(okReport.sessionCleanup.closedHistoricalSessionIds, ['cli-m4-3', 'cli-m4-4']);
+    assert.deepEqual(closedSessions, ['cli-m4-3', 'cli-m4-4']);
     assert.equal(invokeCalls.filter((c) => c.isProbe).length, 1, 'Expected automatic get(id) probe only for Case-02');
     for (const dir of openedDirs) {
       assert.ok(!dir.startsWith(path.join(REPO_ROOT, 'examples')), 'Must never open examples/ directly');
@@ -920,6 +978,7 @@ test('runM4Measurement manages temp copies, preserves examples, cleans up create
     assert.equal(listFailReport.sessionCleanup.ok, false);
   } finally {
     fs.rmSync(tmpDumpDir, { recursive: true, force: true });
+    fs.rmSync(tmpMicroRepo, { recursive: true, force: true });
   }
 });
 
@@ -933,9 +992,7 @@ test('CLI supports --help and --from-dump offline JSON output with accurate exit
   try {
     const d02 = buildSyntheticDumpFixture('02');
     const d03 = buildSyntheticDumpFixture('03');
-    // Omit the single real 0.000254mm I2C_SDA micro-segment to verify CLI reports ok=true & strictBoardParity=false.
-    const microIdx = d02.lines.findIndex((l) => l.primitiveId === '9fc03f4a8f7c0b06');
-    d02.lines.splice(microIdx, 1);
+    // Normalized Case-02 and Case-03 fixtures achieve strictBoardParity=true via CLI --from-dump.
     fs.writeFileSync(path.join(tmpDir, 'case02.dump.json'), JSON.stringify(d02), 'utf8');
     fs.writeFileSync(path.join(tmpDir, 'case03.dump.json'), JSON.stringify(d03), 'utf8');
 
@@ -944,9 +1001,10 @@ test('CLI supports --help and --from-dump offline JSON output with accurate exit
     const parsedPass = JSON.parse(pass.stdout);
     assert.equal(parsedPass.ok, true);
     assert.equal(parsedPass.mode, 'from_dump');
-    assert.equal(parsedPass.strictBoardParity, false);
-    assert.equal(parsedPass.cases[0].boardSummaryCheck.strictBoardParity, false);
-    assert.equal(parsedPass.cases[0].perNetStats.find((n) => n.net === 'I2C_SDA').ok, false);
+    assert.equal(parsedPass.strictBoardParity, true);
+    assert.equal(parsedPass.hasUnconfirmedDiscrepancies, false);
+    assert.equal(parsedPass.cases[0].boardSummaryCheck.strictBoardParity, true);
+    assert.equal(parsedPass.cases[0].perNetStats.find((n) => n.net === 'I2C_SDA').ok, true);
     assert.equal(parsedPass.cases.length, 2);
 
     // Non-micro segment missing on I2C_SDA MUST exit 1.

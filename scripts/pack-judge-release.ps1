@@ -21,6 +21,94 @@ Set-StrictMode -Version Latest
 function Fail($m) { throw "pack-judge-release: $m" }
 function Need($p) { if (-not (Test-Path -LiteralPath $p)) { Fail "missing required input: $p" } }
 
+function Test-WholeNumber($v) {
+  return ($v -is [byte] -or $v -is [int16] -or $v -is [int32] -or $v -is [int64] -or $v -is [uint16] -or $v -is [uint32] -or $v -is [uint64])
+}
+
+function Assert-StrictReport($path, $label) {
+  try {
+    $report = Get-Content -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json
+  } catch {
+    Fail "${label}: invalid JSON ($path): $_"
+  }
+  if (-not ($report.strict -is [bool]) -or -not $report.strict) { Fail "${label}: expected boolean strict=true ($path)" }
+  if (-not ($report.passed -is [bool]) -or -not $report.passed) { Fail "${label}: expected boolean passed=true ($path)" }
+}
+
+function Assert-EvidenceSummary($sum, $engineRev, $providers) {
+  if ($null -eq $sum) { Fail 'evidence summary is null' }
+  if ($sum.revision -cne $engineRev) { Fail "summary revision '$($sum.revision)' != '$engineRev'" }
+
+  $expectedCases = @($sum.expected)
+  if ($expectedCases.Count -ne 7) { Fail "summary expected cases count=$($expectedCases.Count), expected 7" }
+  $expectedUnique = @($expectedCases | Select-Object -Unique)
+  if ($expectedUnique.Count -ne $expectedCases.Count) { Fail 'summary expected cases contain duplicates' }
+
+  $rows = @($sum.results)
+  if ($rows.Count -ne $providers.Count) { Fail "summary results count=$($rows.Count), expected $($providers.Count)" }
+  $rowIds = @($rows | ForEach-Object { [string]$_.id } | Sort-Object)
+  $expectedProviderIds = @($providers | Sort-Object)
+  if (($rowIds -join ',') -cne ($expectedProviderIds -join ',')) {
+    Fail "summary results providers mismatch: $($rowIds -join ',')"
+  }
+
+  $expectedTotal = $providers.Count * $expectedCases.Count
+  if (-not (Test-WholeNumber $sum.total) -or [int64]$sum.total -ne $expectedTotal) {
+    Fail "summary total=$($sum.total), expected $expectedTotal"
+  }
+  foreach ($field in 'firstPass','passed','complete') {
+    if (-not (Test-WholeNumber $sum.$field)) { Fail "summary $field must be an integer, got '$($sum.$field)'" }
+  }
+
+  [int64]$computedFirstPass = 0
+  [int64]$computedPassed = 0
+  [int64]$computedComplete = 0
+  foreach ($row in $rows) {
+    if (-not ($row.blocked -is [bool])) { Fail "summary row '$($row.id)' blocked must be boolean" }
+    foreach ($f in 'firstPass','recovered','passed') {
+      if (-not (Test-WholeNumber $row.$f)) { Fail "summary row '$($row.id)' $f must be an integer" }
+    }
+    if ([int64]$row.firstPass -lt 0 -or [int64]$row.recovered -lt 0) {
+      Fail "summary row '$($row.id)' has negative case count"
+    }
+    if ([int64]$row.passed -ne ([int64]$row.firstPass + [int64]$row.recovered)) {
+      Fail "summary row '$($row.id)' passed=$($row.passed) != firstPass($($row.firstPass)) + recovered($($row.recovered))"
+    }
+    if ([int64]$row.passed -gt $expectedCases.Count) {
+      Fail "summary row '$($row.id)' passed=$($row.passed) exceeds $($expectedCases.Count)"
+    }
+    if ($row.blocked) {
+      if ([int64]$row.firstPass -ne 0 -or [int64]$row.recovered -ne 0 -or [int64]$row.passed -ne 0) {
+        Fail "summary row '$($row.id)' is blocked and must have 0/0/0 counts"
+      }
+    }
+    $computedFirstPass += [int64]$row.firstPass
+    $computedPassed += [int64]$row.passed
+    if (-not $row.blocked -and [int64]$row.passed -eq $expectedCases.Count) {
+      $computedComplete += 1
+    }
+  }
+
+  if ([int64]$sum.firstPass -ne $computedFirstPass) {
+    Fail "summary firstPass=$($sum.firstPass) != computed $computedFirstPass from results"
+  }
+  if ([int64]$sum.passed -ne $computedPassed) {
+    Fail "summary passed=$($sum.passed) != computed $computedPassed from results"
+  }
+  if ([int64]$sum.complete -ne $computedComplete) {
+    Fail "summary complete=$($sum.complete) != computed $computedComplete from results"
+  }
+  if ([int64]$sum.complete -lt 10) {
+    Fail "summary complete=$($sum.complete), expected at least 10 complete vendors (passed=$($sum.passed)/$($sum.total))"
+  }
+  if ([int64]$sum.passed -lt ([int64]$sum.complete * $expectedCases.Count) -or [int64]$sum.passed -gt [int64]$sum.total) {
+    Fail "summary passed=$($sum.passed) out of valid range [$($sum.complete * $expectedCases.Count), $($sum.total)]"
+  }
+}
+
+if ($EngineRev -notmatch '^[0-9a-fA-F]{7,40}$') { Fail "invalid EngineRev '$EngineRev': expected 7-40 hex git commit SHA" }
+if ($OldRev -notmatch '^[0-9a-fA-F]{7,40}$') { Fail "invalid OldRev '$OldRev': expected 7-40 hex git commit SHA" }
+
 $root = (Get-Location).Path
 Need (Join-Path $root '.git')
 Need (Join-Path $root 'scripts/check-release-evidence.mjs')
@@ -49,7 +137,22 @@ $tmpMap = [ordered]@{
 }
 foreach ($k in $tmpMap.Keys) { Need (Join-Path $judge $k) }
 $rootDocs = @('README.md')
-$docs = 'JUDGE_REVIEW.md','FINAL_REVIEW.md','VIDEO_DESCRIPTION.txt','QUANTITATIVE_VALIDATION.md','HOST_INTEGRATION_025.md','ACCEPTANCE.md','reports/cases-d189f59.json','reports/judge-agent-d189f59.json','reports/strict-8a63201.json','reports/strict-025-quant.json'
+$activeStrictRel = "reports/strict-$EngineRev.json"
+$docs = @(
+  'JUDGE_REVIEW.md',
+  'FINAL_REVIEW.md',
+  'VIDEO_DESCRIPTION.txt',
+  'QUANTITATIVE_VALIDATION.md',
+  'HOST_INTEGRATION_025.md',
+  'ACCEPTANCE.md',
+  'reports/cases-d189f59.json',
+  'reports/judge-agent-d189f59.json',
+  'reports/strict-8a63201.json',
+  'reports/strict-025-quant.json'
+)
+if ($EngineRev -ine '8a63201') {
+  $docs += $activeStrictRel
+}
 foreach ($f in $rootDocs) {
   $p = Join-Path $root $f
   Need $p
@@ -102,6 +205,15 @@ if ($quantEnv.Count -gt 0) { Fail ".env found in quantitative evidence directory
 $quantRequired = 'm1-result.json','m2-result.json','m3-result.json','m4-result.json','a1-toolset.json','a1-hosts.json'
 
 $providers = 'anthropic','deepseek','gemini','hunyuan','kimi','minimax','openai','qwen','stepfun','xai','xiaomi','zhipu'
+
+# Validate strict report for the target EngineRev and real release evidence BEFORE creating staging output.
+Assert-StrictReport (Join-Path $root "docs/$activeStrictRel") "docs/$activeStrictRel"
+$rawSummary = node scripts/check-release-evidence.mjs --root $benchDir --revision $EngineRev
+if ($LASTEXITCODE -ne 0) { Fail 'check-release-evidence failed' }
+$sum = ($rawSummary -join "`n") | ConvertFrom-Json
+Assert-EvidenceSummary -Sum $sum -EngineRev $EngineRev -Providers $providers
+$blockedVendors = @($sum.results | Where-Object { $_.blocked } | ForEach-Object { [string]$_.id })
+Write-Host "Evidence summary ($EngineRev): firstPass=$($sum.firstPass)/$($sum.total), passed=$($sum.passed)/$($sum.total), complete=$($sum.complete)/$($sum.results.Count), blocked=$($blockedVendors.Count)"
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 function ZipEntries($p) {
@@ -198,16 +310,20 @@ try {
   $ids = @($firstNames | ForEach-Object { ($_ -replace '^first/','' -replace '\.json$','') } | Sort-Object)
   if (($ids -join ',') -ne ($providers | Sort-Object | Join-String -Separator ',')) { Fail "first/*.json providers mismatch: $($ids -join ',')" }
 
-  # evidence summary (JSON) from check-release-evidence
+  # evidence summary (JSON) already verified from check-release-evidence before staging
   $summaryPath = Join-Path $outDir 'evidence-summary.json'
-  $raw = node scripts/check-release-evidence.mjs --root $benchDir --revision $EngineRev
-  if ($LASTEXITCODE -ne 0) { Fail 'check-release-evidence failed' }
-  $raw | Set-Content -LiteralPath $summaryPath -Encoding utf8
-  $sum = ($raw -join "`n") | ConvertFrom-Json
-  if ($sum.revision -ne $EngineRev) { Fail "summary revision $($sum.revision) != $EngineRev" }
-  if ($sum.complete -ne 10) { Fail "summary complete=$($sum.complete), expected 10" }
-  if ($sum.passed -ne 70)   { Fail "summary passed=$($sum.passed), expected 70" }
-  if ($sum.total -ne 84)    { Fail "summary total=$($sum.total), expected 84" }
+  $rawSummary | Set-Content -LiteralPath $summaryPath -Encoding utf8
+  $retestNames = @(ZipNames $benchZip | Where-Object { $_ -match '^retest/[^/]+\.json$' })
+  $phaseText = if ($retestNames.Count -gt 0) { "12 家 first/*.json + $($retestNames.Count) 家 retest/*.json" } else { '12 家 first/*.json（无 retest/*.json）' }
+  $blockedText = if ($blockedVendors.Count -gt 0) { "被 HTTP 403 阻断（不计为通过）：$($blockedVendors -join '、')" } else { '无 HTTP 403 阻断厂商' }
+  $benchLabel = if ($EngineRev -ieq '8a63201') { '历史多模型评测证据' } else { '本轮多模型评测证据' }
+  $strictListText = if ($EngineRev -ine '8a63201') { "strict-$EngineRev.json（本轮）、strict-8a63201.json（历史基线）、strict-025-quant.json（量化证据）" } else { 'strict-8a63201.json、strict-025-quant.json' }
+  $otherReportsText = if ($EngineRev -ine '8a63201') { "strict-$EngineRev.json、strict-8a63201.json、strict-025-quant.json" } else { 'strict-8a63201.json、strict-025-quant.json' }
+  $provenanceNote = if ($EngineRev -ieq '8a63201') {
+    "- xAI 完整重跑的结果计入 $($sum.passed)/$($sum.total) 总成绩。"
+  } else {
+    "- 本轮评测来源与重试记录以 benchmarks-$EngineRev-evidence.zip 内说明及 evidence-summary.json 为准；历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均保留未覆盖。"
+  }
 
   # test statistics (parsed from real lines, nothing hardcoded)
   $statFull = Get-TestStats (Join-Path $outDir 'final-full.log') 'final-full.log'
@@ -238,12 +354,12 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
   - ACCEPTANCE.md（对应源码 docs/ACCEPTANCE.md）
   - QUANTITATIVE_VALIDATION.md（对应源码 docs/QUANTITATIVE_VALIDATION.md）
   - HOST_INTEGRATION_025.md（对应源码 docs/HOST_INTEGRATION_025.md）
-  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、VIDEO_DESCRIPTION.txt、cases-d189f59.json、judge-agent-d189f59.json、strict-8a63201.json、strict-025-quant.json。
+  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、VIDEO_DESCRIPTION.txt、cases-d189f59.json、judge-agent-d189f59.json、$otherReportsText。
 - 本轮独立量化与多宿主复验证据：$QuantZipName（来自 benchmarks/quantitative/ 整目录，打包已校验非空且包含 m1-result.json、m2-result.json、m3-result.json、m4-result.json、a1-toolset.json、a1-hosts.json）。
 - 重要口径：本轮复验证据的实际状态、通过/未通过/阻断项及适用边界，请以 QUANTITATIVE_VALIDATION.md 与 HOST_INTEGRATION_025.md 两个新增报告为准；本说明不预设通过。
-- 历史多模型评测证据：benchmarks-$EngineRev-evidence.zip（对应提交 ${EngineRev}，12 家 first/*.json），汇总见 evidence-summary.json 与 strict-8a63201.json、strict-025-quant.json。
-- xAI 完整重跑的结果计入 70/84 总成绩。
-- Gemini、Qwen 接口返回 HTTP 403，不计为通过。
+- ${benchLabel}：benchmarks-$EngineRev-evidence.zip（对应提交 ${EngineRev}，${phaseText}），首轮 $($sum.firstPass)/$($sum.total)、总计 $($sum.passed)/$($sum.total)、完整通过 $($sum.complete)/$($sum.results.Count) 家（门禁要求总数 84 且至少 10 家完整）；汇总见 evidence-summary.json 与 ${strictListText}。
+$provenanceNote
+- ${blockedText}。
 - 独立源码 ZIP 支持预检（见 clean-preflight-after.log）。
 - 此前真机记录：$oldZipName（来自 ${OldRev}，已保留未覆盖）。
 - 测试日志：final-full.log、final-offline.log。
