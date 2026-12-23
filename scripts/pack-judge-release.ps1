@@ -469,14 +469,36 @@ try {
   } else {
     'strict-93d9f89.json、strict-8a63201.json、strict-025-quant.json'
   }
-  $provenanceNote = if ($EngineRev -ieq '8a63201') {
-    "- xAI 完整重跑的结果计入 $($sum.passed)/$($sum.total) 总成绩。"
-  } elseif ($EngineRev -ieq '93d9f89') {
-    "- 本包所选 93d9f89 评测来源与调度记录以 benchmarks-93d9f89-evidence.zip 内说明及 evidence-summary.json 为准；历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均保留未覆盖。"
+  $releaseRevProp = $committedMediaObj.PSObject.Properties['releaseRevision']
+  $demoReleaseRev = if ($null -ne $releaseRevProp -and $null -ne $releaseRevProp.Value -and -not [string]::IsNullOrWhiteSpace([string]$releaseRevProp.Value)) {
+    ([string]$releaseRevProp.Value).Trim()
   } else {
-    "- 本轮评测来源与重试记录以 benchmarks-$EngineRev-evidence.zip 内说明及 evidence-summary.json 为准；演示视频 $demoVideoLeaf 保留为 93d9f89 历史实录，历史 93d9f89（70/84、10 家完整）、历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均单独保留未覆盖、不跨版本混计。"
+    '93d9f89'
   }
-  $videoScopeNote = if (-not $isHistoricalRev) { "（93d9f89 历史真机实录；本轮模型证据另记于 $EngineRev）" } else { '' }
+  $engineEvidenceRevProp = $committedMediaObj.PSObject.Properties['engineEvidenceRevision']
+  $demoEngineEvidenceRev = if ($null -ne $engineEvidenceRevProp -and $null -ne $engineEvidenceRevProp.Value -and -not [string]::IsNullOrWhiteSpace([string]$engineEvidenceRevProp.Value)) {
+    ([string]$engineEvidenceRevProp.Value).Trim()
+  } else {
+    '93d9f89'
+  }
+  $demoDiffersFromEngineRev = ($demoEngineEvidenceRev -ine $EngineRev)
+  $demoProvenanceText = if ($demoDiffersFromEngineRev) {
+    "演示视频 $demoVideoLeaf 实录版本为 ${demoReleaseRev}（片内模型证据版本 ${demoEngineEvidenceRev}，与本包所选模型证据 ${EngineRev} 不同，不跨版本混计）"
+  } else {
+    "演示视频 $demoVideoLeaf 实录版本为 ${demoReleaseRev}（片内模型证据版本 ${demoEngineEvidenceRev}，与本包所选模型证据 ${EngineRev} 一致）"
+  }
+  $provenanceNote = if ($EngineRev -ieq '8a63201') {
+    "- xAI 完整重跑的结果计入 $($sum.passed)/$($sum.total) 总成绩；${demoProvenanceText}。"
+  } elseif ($EngineRev -ieq '93d9f89') {
+    "- 本包所选 93d9f89 评测来源与调度记录以 benchmarks-93d9f89-evidence.zip 内说明及 evidence-summary.json 为准；${demoProvenanceText}；历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均保留未覆盖。"
+  } else {
+    "- 本轮评测来源与重试记录以 benchmarks-$EngineRev-evidence.zip 内说明及 evidence-summary.json 为准；${demoProvenanceText}；历史 93d9f89（70/84、10 家完整）、历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均单独保留未覆盖、不跨版本混计。"
+  }
+  $videoScopeNote = if ($demoDiffersFromEngineRev) {
+    "（演示版本 ${demoReleaseRev}，片内模型证据 ${demoEngineEvidenceRev}；本包所选模型证据为 ${EngineRev}，两者版本不同）"
+  } else {
+    "（演示版本 ${demoReleaseRev}，片内模型证据 ${demoEngineEvidenceRev}）"
+  }
 
   # test statistics (parsed from real lines, nothing hardcoded)
   $statFull = Get-TestStats (Join-Path $outDir 'final-full.log') 'final-full.log'

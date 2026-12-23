@@ -16,7 +16,7 @@
 param(
   [string]$Root = '',
   [string]$OutputDir = '',
-  [string]$Revision = '93d9f89',
+  [string]$Revision = '89387b4',
   [double]$PauseSeconds = 2.5,
   [double]$FinalPauseSeconds = 4.0,
   [switch]$NoClear
@@ -162,6 +162,8 @@ if (-not [string]::IsNullOrWhiteSpace($OutputDir)) {
 
 $checkScript = Join-Path $Root 'scripts\check-release-evidence.mjs'
 $benchDir    = Join-Path $Root "benchmarks\$Revision"
+$selectionPath = Join-Path $benchDir 'attempts\selection.json'
+$manifestPath  = Join-Path $benchDir 'attempts\scheduler-manifest.json'
 $quantDir    = Join-Path $Root 'benchmarks\quantitative'
 $strictPath  = Join-Path $Root "docs\reports\strict-$Revision.json"
 $m1Path      = Join-Path $quantDir 'm1-result.json'
@@ -229,8 +231,40 @@ $blockedLabel = if ($blockedRows.Count -gt 0) {
   ($blockedRows | ForEach-Object { "$($_.vendor)($($_.id))" }) -join '、'
 } else { '无' }
 
+$selection = $null
+if (Test-Path -LiteralPath $selectionPath -PathType Leaf) {
+  $selection = Read-JsonStrict $selectionPath "benchmarks/$Revision/attempts/selection.json"
+}
+$schedManifest = $null
+if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
+  $schedManifest = Read-JsonStrict $manifestPath "benchmarks/$Revision/attempts/scheduler-manifest.json"
+}
+
 Write-Line -Text ("  校验状态: PASS (EXIT 0)  |  归档修订: $($ev.revision)  |  每家标准场景: $expectedCount 例 ($($ev.expected -join ', '))") -Color Green
-Write-Line -Text ("  汇总成绩: 总通过 $($ev.passed)/$($ev.total) (首轮 $($ev.firstPass)/$($ev.total))  |  完整通过: $($completeRows.Count)/$($rows.Count) 家 ($expectedCount/$expectedCount)  |  HTTP 403 阻断: $($blockedRows.Count) 家 ($blockedLabel，保留计入分母)") -Color Yellow
+if ($null -ne $selection) {
+  $initPass = [int]$selection.initialDispatch.passedCases
+  $initTot  = [int]$selection.initialDispatch.totalCases
+  $initComplete = [int]$selection.initialDispatch.completeVendors
+  $selPass  = [int]$selection.selectedFullSuitesPass
+  $finPass  = [int]$selection.totalPassed
+  $finTot   = [int]$selection.totalCases
+  $finComplete = [int]$selection.completeVendors
+  $retestAdd = [int]$selection.selectedRetestsPass
+
+  Write-Line -Text ("  三阶段真实演进: 原始12家一次调度 $initPass/$initTot ($initComplete 家完整) -> 选定首轮 $selPass/$finTot -> 最终累计 $finPass/$finTot (+$retestAdd 复测恢复)") -Color Yellow
+  Write-Line -Text ("  汇总成绩: 完整通过 $finComplete/$($rows.Count) 家 ($expectedCount/$expectedCount)  |  HTTP 403 阻断: $($blockedRows.Count) 家 ($blockedLabel，保留计入分母)") -Color Yellow
+  if ($null -ne $selection.selectedFullSuiteReplacement) {
+    $rep = $selection.selectedFullSuiteReplacement
+    Write-Line -Text ("  [智谱整套替换] $($rep.provider) ($($rep.model)): 原网关 7 次 HTTP 503 (0/7, 原日志保留) -> 腾讯云 TokenHub 整套重跑 $($rep.selectedPass)/$($rep.selectedTotal) (无跨路由拼接)") -Color Cyan
+  }
+  if ($null -ne $selection.subsetRetests) {
+    $sub = $selection.subsetRetests
+    $failedCsv = (@($sub.firstFailedCases) -join ', ')
+    Write-Line -Text ("  [Anthropic复测] 首轮 4/7 (3 例 HTTP 400: $failedCsv) -> 第1轮复测 $($sub.firstRetestPass)/3 -> 第2轮三例整体 $($sub.selectedRetestPass)/3 (累计 7/7)") -Color Cyan
+  }
+} else {
+  Write-Line -Text ("  汇总成绩: 总通过 $($ev.passed)/$($ev.total) (首轮 $($ev.firstPass)/$($ev.total))  |  完整通过: $($completeRows.Count)/$($rows.Count) 家 ($expectedCount/$expectedCount)  |  HTTP 403 阻断: $($blockedRows.Count) 家 ($blockedLabel，保留计入分母)") -Color Yellow
+}
 Write-Line ''
 
 $hdr = '  ' +
@@ -239,7 +273,7 @@ $hdr = '  ' +
   (Pad-RightDisplay 'ID' 11) +
   (Pad-RightDisplay '实际模型' 31) +
   (Pad-RightDisplay '路由' 17) +
-  (Pad-LeftDisplay '首轮' 6) +
+  (Pad-LeftDisplay '选定' 6) +
   (Pad-LeftDisplay '累计' 6) + '  ' +
   '状态'
 Write-Line -Text $hdr -Color White
@@ -258,7 +292,13 @@ foreach ($r in $rows) {
       $firstLog = Read-JsonStrict $firstJsonPath "first/$($r.id).json"
       if (-not $r.blocked -and -not [string]::IsNullOrWhiteSpace([string]$firstLog.configuredModel) -and
           ([string]$firstLog.configuredModel -cne [string]$firstLog.reportedModelVersion)) {
-        $modelDisplay = "$($firstLog.configuredModel)->$($firstLog.reportedModelVersion)"
+        $cfgM = [string]$firstLog.configuredModel
+        $repM = [string]$firstLog.reportedModelVersion
+        if ($repM.EndsWith('/' + $cfgM)) {
+          $modelDisplay = $repM
+        } else {
+          $modelDisplay = "$cfgM->$repM"
+        }
       }
     } catch {
       # Keep summary model string if optional detail read fails
@@ -268,11 +308,19 @@ foreach ($r in $rows) {
     $modelDisplay = $modelDisplay.Substring(0, 29) + '~'
   }
 
+  $routeDisplay = [string]$r.route
+  if ($null -ne $selection -and $null -ne $selection.selectedFullSuiteReplacement -and ([string]$r.id -ceq [string]$selection.selectedFullSuiteReplacement.provider)) {
+    $routeDisplay = 'TokenHub 替换'
+  }
+
   $firstStr = "$($r.firstPass)/$expectedCount"
   $passStr  = "$($r.passed)/$expectedCount"
   if ($r.blocked) {
     $statusText = 'HTTP 403 (计入分母)'
     $rowColor = [ConsoleColor]::Yellow
+  } elseif ([int]$r.passed -eq $expectedCount -and [int]$r.recovered -gt 0) {
+    $statusText = "PASS ($expectedCount/$expectedCount, +$($r.recovered)复测)"
+    $rowColor = [ConsoleColor]::Green
   } elseif ([int]$r.passed -eq $expectedCount) {
     $statusText = "PASS ($expectedCount/$expectedCount)"
     $rowColor = [ConsoleColor]::Green
@@ -286,7 +334,7 @@ foreach ($r in $rows) {
     (Pad-RightDisplay $vendorDisplay 17) +
     (Pad-RightDisplay ([string]$r.id) 11) +
     (Pad-RightDisplay $modelDisplay 31) +
-    (Pad-RightDisplay ([string]$r.route) 17) +
+    (Pad-RightDisplay $routeDisplay 17) +
     (Pad-LeftDisplay $firstStr 6) +
     (Pad-LeftDisplay $passStr 6) + '  ' +
     $statusText
@@ -294,7 +342,7 @@ foreach ($r in $rows) {
 }
 
 Write-Line -Text ('  ' + ('-' * 104)) -Color DarkGray
-Write-Line -Text ("  [口径] 12 行厂商严格去重，总计 $($ev.passed)/$($ev.total)，$($completeRows.Count) 家 $expectedCount/$expectedCount，$($blockedRows.Count) 家 HTTP 403（保留分母，不计通过）；历史 8a63201/0780eaf 独立归档不混计。") -Color DarkGray
+Write-Line -Text ("  [口径] 12 行厂商严格去重，总计 $($ev.passed)/$($ev.total)，$($completeRows.Count) 家 $expectedCount/$expectedCount，$($blockedRows.Count) 家 HTTP 403（保留分母，不计通过）；历史 93d9f89/8a63201/0780eaf 独立归档不混计。") -Color DarkGray
 Invoke-Dwell $PauseSeconds
 
 # --- 2. Quantitative M1-M4 + Strict Format ---
@@ -387,7 +435,7 @@ $m5Ok = ($m5SchMarks -eq 5) -and ($m5PcbMarks -eq 5) -and $m5SchCleanEq -and $m5
 Write-Line -Text ("  [M5] 现有基线证据 (b894c1d, Case-01 双画布实机截图与像素比对): $(if ($m5Ok) { 'PASS' } else { 'CHECK' })") -Color $(if ($m5Ok) { [ConsoleColor]::Green } else { [ConsoleColor]::Yellow })
 Write-Line -Text ("       原理图: $m5SchMarks/5 完整圆圈 ($($m5.schematic.size[0])x$($m5.schematic.size[1]), 变化像素=$($m5.schematic.changedPixels), 清除前后 SHA-256 一致=$m5SchCleanEq)") -Color DarkGray
 Write-Line -Text ("       PCB   : $m5PcbMarks/5 完整圆圈 ($($m5.pcb.size[0])x$($m5.pcb.size[1]), 变化像素=$($m5.pcb.changedPixels), 清除前后 SHA-256 一致=$m5PcbCleanEq)  |  Case-04 对照 0 标记") -Color DarkGray
-Write-Line -Text ("       说明  : 归档详见 docs/M5_VERIFICATION.md 与 docs/reports/m5-b894c1d.json（与当前 93d9f89 量化证据区分标注）") -Color DarkGray
+Write-Line -Text ("       说明  : 归档详见 docs/M5_VERIFICATION.md 与 docs/reports/m5-b894c1d.json（与当前 $Revision 量化证据及本轮 Case-01 新实录区分标注）") -Color DarkGray
 
 Invoke-Dwell $PauseSeconds
 
@@ -410,6 +458,7 @@ foreach ($h in @($a1Hosts.results)) {
 if ($null -ne $a1Hosts.attemptedClaudeCode) {
   Write-Line -Text ("    - Claude Code ($($a1Hosts.attemptedClaudeCode.version)): $($a1Hosts.attemptedClaudeCode.initialBaselineAttempt)") -Color Yellow
 }
+Write-Line -Text ("  [边界声明] 以上 2026-12-20 A1 归档为两宿主完整写入 + 独立五门禁实证；后续视频/本机纯只读三工具 MCP 实测不写入工程，不计为新五门禁闭环。") -Color DarkGray
 
 Write-Rule -Char '=' -Width 108 -Color Cyan
 
@@ -433,6 +482,17 @@ if (-not [string]::IsNullOrWhiteSpace($resolvedOutDir)) {
       blocked403Count = $blockedRows.Count
       blocked403Ids   = @($blockedRows | ForEach-Object { [string]$_.id })
       partialCount    = $partialRows.Count
+      selectionProvenance = if ($null -ne $selection) {
+        [ordered]@{
+          initialDispatchPassed   = [int]$selection.initialDispatch.passedCases
+          initialDispatchComplete = [int]$selection.initialDispatch.completeVendors
+          selectedFullSuitesPass  = [int]$selection.selectedFullSuitesPass
+          selectedRetestsPass     = [int]$selection.selectedRetestsPass
+          zhipuTokenHubReplaced   = ($null -ne $selection.selectedFullSuiteReplacement)
+          anthropicRetestRounds   = if ($null -ne $selection.subsetRetests) { "$($selection.subsetRetests.firstRetestPass)/3 -> $($selection.subsetRetests.selectedRetestPass)/3" } else { $null }
+          manifestVerified        = ($null -ne $schedManifest)
+        }
+      } else { $null }
     }
     strictFormat = [ordered]@{
       passed   = [bool]($strict.strict -and $strict.passed)

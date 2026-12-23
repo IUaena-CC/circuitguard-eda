@@ -199,6 +199,62 @@ function assertValidNonBlankPng(pngPath, label) {
   );
 }
 
+function loadSelectionRecord(revision, data) {
+  const selectionPath = path.join(repoRoot, 'benchmarks', revision, 'attempts', 'selection.json');
+  if (!fs.existsSync(selectionPath)) {
+    return null;
+  }
+  const selection = JSON.parse(fs.readFileSync(selectionPath, 'utf8'));
+  assert.equal(
+    selection.revision,
+    revision,
+    `selection.json revision mismatch: expected ${revision}, got ${selection.revision}`,
+  );
+  assert.equal(
+    typeof selection.initialDispatch?.passedCases,
+    'number',
+    'selection.json missing numeric initialDispatch.passedCases',
+  );
+  assert.equal(
+    typeof selection.initialDispatch?.totalCases,
+    'number',
+    'selection.json missing numeric initialDispatch.totalCases',
+  );
+  assert.equal(
+    selection.initialDispatch.totalCases,
+    data.total,
+    'selection.json initialDispatch.totalCases mismatch',
+  );
+  assert.equal(
+    typeof selection.selectedFullSuitesPass,
+    'number',
+    'selection.json missing numeric selectedFullSuitesPass',
+  );
+  assert.equal(
+    selection.selectedFullSuitesPass,
+    data.firstPass,
+    'selection.json selectedFullSuitesPass mismatch',
+  );
+  assert.equal(typeof selection.totalPassed, 'number', 'selection.json missing numeric totalPassed');
+  assert.equal(selection.totalPassed, data.passed, 'selection.json totalPassed mismatch');
+  assert.equal(typeof selection.totalCases, 'number', 'selection.json missing numeric totalCases');
+  assert.equal(selection.totalCases, data.total, 'selection.json totalCases mismatch');
+  assert.equal(
+    typeof selection.completeVendors,
+    'number',
+    'selection.json missing numeric completeVendors',
+  );
+  assert.equal(selection.completeVendors, data.complete, 'selection.json completeVendors mismatch');
+  if (selection.selectedRetestsPass !== undefined) {
+    assert.equal(
+      selection.selectedRetestsPass,
+      data.passed - data.firstPass,
+      'selection.json selectedRetestsPass mismatch',
+    );
+  }
+  return selection;
+}
+
 function inspectReleaseEvidence({ allowMissing }) {
   if (!fs.existsSync(releaseEvidenceScript)) {
     if (allowMissing) {
@@ -226,6 +282,7 @@ function inspectReleaseEvidence({ allowMissing }) {
   assert.ok(Array.isArray(data.results), 'Evidence missing results array');
 
   for (const r of data.results) {
+    assert.equal(typeof r.id, 'string', 'Result item missing id');
     assert.equal(typeof r.vendor, 'string', 'Result item missing vendor');
     assert.equal(typeof r.blocked, 'boolean', `${r.vendor} missing boolean blocked`);
     assert.equal(typeof r.firstPass, 'number', `${r.vendor} missing numeric firstPass`);
@@ -233,25 +290,49 @@ function inspectReleaseEvidence({ allowMissing }) {
     assert.equal(typeof r.passed, 'number', `${r.vendor} missing numeric passed`);
   }
 
+  const selection = loadSelectionRecord(data.revision, data);
   const caseCount = data.expected.length;
   const blockedVendors = data.results.filter((r) => r.blocked).map((r) => r.vendor);
   const recoveredTotal = data.passed - data.firstPass;
-  const passSummary =
+  const firstSummary = selection
+    ? `选定首轮=${selection.selectedFullSuitesPass}/${selection.totalCases} (原始首轮=${selection.initialDispatch.passedCases}/${selection.initialDispatch.totalCases})`
+    : `首轮=${data.firstPass}/${data.total}`;
+  const finalSummary =
     recoveredTotal > 0
-      ? `首轮=${data.firstPass}/${data.total} | 复测累计=${data.passed}/${data.total} (+${recoveredTotal})`
-      : `首轮=${data.firstPass}/${data.total} | 累计=${data.passed}/${data.total}`;
+      ? `最终=${data.passed}/${data.total} (复测 +${recoveredTotal})`
+      : `最终=${data.passed}/${data.total}`;
+  const passSummary = `${firstSummary} | ${finalSummary}`;
   const blockedSummary = blockedVendors.length > 0 ? blockedVendors.join(', ') : '无';
   logSafe(
     `[Evidence] revision=${data.revision} | ${passSummary} | 满分厂商=${data.complete}/${data.results.length} | 拦截厂商=${blockedSummary}`,
   );
+  const firstLabel = selection ? '选定首轮' : '首轮';
+  const replacedProvider = selection?.selectedFullSuiteReplacement?.provider ?? null;
+  const subsetRetest = selection?.subsetRetests ?? null;
   for (const r of data.results) {
+    let retestDetail = '';
+    if (
+      r.recovered > 0 &&
+      subsetRetest &&
+      subsetRetest.provider === r.id &&
+      Array.isArray(subsetRetest.firstFailedCases) &&
+      typeof subsetRetest.firstRetestPass === 'number' &&
+      typeof subsetRetest.selectedRetestPass === 'number'
+    ) {
+      const subsetTotal = subsetRetest.firstFailedCases.length;
+      retestDetail = `, 两轮 ${subsetRetest.firstRetestPass}/${subsetTotal}->${subsetRetest.selectedRetestPass}/${subsetTotal}`;
+    }
     const retryPart =
       r.recovered > 0
-        ? `, 复测累计 ${r.passed}/${caseCount} (+${r.recovered})`
-        : `, 累计 ${r.passed}/${caseCount}`;
-    const note = r.blocked ? ' | HTTP 403 blocked' : '';
+        ? `, 最终 ${r.passed}/${caseCount} (复测 +${r.recovered}${retestDetail})`
+        : `, 最终 ${r.passed}/${caseCount}`;
+    const note = r.blocked
+      ? ' | HTTP 403 blocked'
+      : replacedProvider && r.id === replacedProvider
+        ? ' | 整套换路由替换'
+        : '';
     logSafe(
-      `  - ${r.vendor} (${r.model}, ${r.protocol}/${r.route}): 首轮 ${r.firstPass}/${caseCount}${retryPart}${note}`,
+      `  - ${r.vendor} (${r.model}, ${r.protocol}/${r.route}): ${firstLabel} ${r.firstPass}/${caseCount}${retryPart}${note}`,
     );
   }
   return data;

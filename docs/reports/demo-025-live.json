@@ -1,14 +1,31 @@
 {
-  "date": "2026-12-22",
-  "releaseBaseline": "3961056",
-  "engineRevision": "93d9f89",
+  "date": "2026-12-23",
+  "releaseBaseline": "ae64a5b",
+  "engineRevision": "89387b4",
   "extensionVersion": "0.2.5",
   "edaVersion": "4.1.123",
+  "extensionPackages": {
+    "installedHistoricalSha256": "8d4722e8d4ee9aaddc068c01775797ca2507ea5226d3b3c17f07494fcf6d28af",
+    "canonicalReproducibleSha256": "7815b943bc7df09ab407c0a7d7de16de0274930b27e66358830f312ec556b301"
+  },
   "case01": {
+    "sourceDigest": "a3d9dcf2fb1074855150f6199ab85faaeac885dee17588f5dd4ba04e72ba33a7",
+    "copyDigest": "a3d9dcf2fb1074855150f6199ab85faaeac885dee17588f5dd4ba04e72ba33a7",
+    "copySameAsSource": true,
     "counts": {
       "critical": 2,
       "warning": 0,
       "info": 0
+    },
+    "hsgSummary": {
+      "componentCount": 11,
+      "netCount": 6,
+      "schematicPinCount": 57,
+      "noConnectPinCount": 30,
+      "floatingPinCount": 0,
+      "pcbTrackCount": 72,
+      "pcbViaCount": 0,
+      "pcbPourCount": 0
     },
     "findings": [
       {
@@ -27,18 +44,96 @@
     "images": [
       {
         "file": "docs/assets/demo025/schematic_annotated.png",
-        "bytes": 200868,
-        "sha256": "11c4b3cc6fafb5454e072787ec1c9675a2046bea5fcd3d64cab6a2d3721ccbcf"
+        "bytes": 133266,
+        "sha256": "4601d19879f23be1d4e72988b3fa3e78965c7dfac249fa926c095c5ef5a11507"
       },
       {
         "file": "docs/assets/demo025/pcb_annotated.png",
-        "bytes": 235726,
-        "sha256": "8c1377dde35a254edcdec69060e7ac02330f94920ac84541ba7c173634edb7c4"
+        "bytes": 157986,
+        "sha256": "d2c2ac0b42caad6f50ff217e28099bdfd68f79129bb178750317a9e0e621bebe"
       }
-    ]
+    ],
+    "reports": {
+      "html": {
+        "file": "audit_report.html",
+        "bytes": 423611,
+        "sha256": "b635cd63781d8bb70709ad31664848c9cc0e4bcbd58c5d54bafbc79cdfa4e4c5"
+      },
+      "json": {
+        "file": "audit_report.json",
+        "bytes": 5376,
+        "sha256": "71c76503f75b39ed57c8174f3977a1dfa2c6f478aeb62a043d6ba9ea0c3f69c4"
+      },
+      "markdown": {
+        "file": "audit_report.md",
+        "bytes": 2677,
+        "sha256": "9414336ad6fde7d0d17b35a08b166d712595ffe136e9fe141b4b0cd4b8919c6c"
+      }
+    }
+  },
+  "case03LiveFix": {
+    "sourceDir": "examples/03_level_mismatch_decoupling",
+    "originalDigestBefore": "d9010ec427e9c3dd3173e583ebbffd925fc07a7e83783adddfadc4b7d2e6b0d8",
+    "originalDigestAfter": "d9010ec427e9c3dd3173e583ebbffd925fc07a7e83783adddfadc4b7d2e6b0d8",
+    "originalUnchanged": true,
+    "status": "FIXED_VERIFIED",
+    "durationMs": 52516.87,
+    "preCounts": {
+      "critical": 3,
+      "warning": 0,
+      "info": 0
+    },
+    "postCounts": {
+      "critical": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "appliedFixes": [
+      {
+        "code": "IO_LEVEL_EXCEED_MAX",
+        "action": "insert_level_divider",
+        "summary": "Inserted 10kΩ/20kΩ voltage divider (R3, R4) splitting SENSOR_5V_OUT -> SENSOR_5V_OUT_3V3"
+      },
+      {
+        "code": "MOS_BODY_DIODE_REVERSE",
+        "action": "swap_pmos_source_drain",
+        "summary": "Swapped Q1 Source(2) and Drain(3) nets (VCC_5V / VIN_RAW_5V)"
+      },
+      {
+        "code": "PCB_DECOUPLING_TOO_FAR",
+        "action": "move_decoupling_cap_closer",
+        "summary": "Moved C3 to (1920, -860) mil (~2.17mm from U3.4)"
+      }
+    ],
+    "gates": {
+      "formatValidatePassed": true,
+      "schErcErrors": 0,
+      "schErcWarnings": 1,
+      "pcbDrcPassed": true,
+      "repourOk": true,
+      "pcbDrcViolations": 0,
+      "unroutedRatlines": 0,
+      "crossDomainDiffCount": 0,
+      "remainingCriticalCount": 0,
+      "unexpectedGeometryCount": 0,
+      "unexpectedChangesCount": 0,
+      "allPassed": true
+    },
+    "boundedRoutingEvidence": {
+      "sourceFile": "src/fixer/auto-fixer.ts",
+      "startLine": 1046,
+      "endLine": 1140,
+      "offlineUnitTestsPassed": true,
+      "offlineUnitTestsCount": 4,
+      "offlineUnitTestsDurationMs": 2524,
+      "liveRetryPassCounterEmitted": false,
+      "observabilityNote": "Unmodified ae64a5b AutoFixResult does not emit an internal routing pass counter (1 vs 2); this run converged FIXED_VERIFIED with 0 ratlines and does NOT claim live retry was triggered."
+    }
   },
   "m4": {
     "ok": true,
+    "strictBoardParity": true,
+    "durationSec": 29.5,
     "sessionCleanupOk": true,
     "cases": [
       {
@@ -59,23 +154,49 @@
   },
   "rollback": {
     "status": "ROLLBACK_SAFE",
+    "durationMs": 37466.59,
+    "drcViolations": 1,
+    "unroutedCount": 2,
     "byteIdenticalToInitial": true,
+    "copyRestoredExact": true,
+    "originalUnchanged": true,
     "pinNetDiffFromInitialCount": 0,
     "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
   },
   "hostReadOnly": {
+    "boundaryNote": "Both hosts executed strict read-only 3-tool stdio MCP inspection/audit/plan on isolated Case-01B copies with zero file mutation; NOT counted as new five-gate write verification (complete two-host write + five-gate proof remains the 2026-12-20 A1 archive in docs/HOST_INTEGRATION_025.md).",
     "codex": {
       "host": "Codex CLI",
-      "observedTools": [
+      "model": "account default",
+      "exitCode": 0,
+      "successfulTools": [
         "inspect_project_hsg",
-        "run_electrical_audit",
-        "plan_auto_fixes"
+        "plan_auto_fixes",
+        "run_electrical_audit"
       ],
-      "sourceUnchanged": true,
-      "inputCopyUnchanged": true,
-      "passed": true,
-      "traceSha256": "a8fbcd1dc06e8f8040a4d97fe9b66c48e4bb6b4c981765e7c4b8f2327e899f72",
-      "verificationMethod": "Structured completed MCP events with result content and no error; free-text tool-name mentions excluded."
+      "sourceAndCopyUnchanged": true,
+      "allPassed": true,
+      "toolResults": {
+        "inspect_project_hsg": {
+          "componentCount": 11,
+          "netCount": 6,
+          "schematicPinCount": 57,
+          "noConnectPinCount": 30,
+          "pcbTrackCount": 72
+        },
+        "run_electrical_audit": {
+          "critical": 1,
+          "warning": 0,
+          "info": 0
+        },
+        "plan_auto_fixes": {
+          "statusPreview": "WILL_APPLY_AND_VERIFY",
+          "dryRun": true,
+          "plannedActionCount": 1
+        }
+      },
+      "traceSha256": "263e58309a76e199f69213ddf656e3c27ee56924c207f9804098a39f876322c7",
+      "protocolSha256": "46667d9fa7ea9cbe7d0e60ee3be36ce021c2785847143b068f74152f353ece96"
     },
     "antigravity": {
       "host": "Antigravity CLI",
@@ -90,57 +211,36 @@
       "allPassed": true,
       "toolResults": {
         "inspect_project_hsg": {
-          "counts": null,
-          "summary": {
-            "componentCount": 11,
-            "netCount": 6,
-            "schematicPinCount": 57,
-            "noConnectPinCount": 30,
-            "floatingPinCount": 0,
-            "pcbTrackCount": 72,
-            "pcbViaCount": 0,
-            "pcbPourCount": 0
-          },
-          "statusPreview": null,
-          "findings": []
+          "componentCount": 11,
+          "netCount": 6,
+          "schematicPinCount": 57,
+          "noConnectPinCount": 30,
+          "pcbTrackCount": 72
         },
         "run_electrical_audit": {
-          "counts": {
-            "critical": 1,
-            "warning": 0,
-            "info": 0
-          },
-          "summary": null,
-          "statusPreview": null,
-          "findings": [
-            {
-              "code": "PWR_FB_OVER_VOLTAGE",
-              "severity": "critical"
-            }
-          ]
+          "critical": 1,
+          "warning": 0,
+          "info": 0
         },
         "plan_auto_fixes": {
-          "counts": {
-            "critical": 1,
-            "warning": 0,
-            "info": 0
-          },
-          "summary": null,
           "statusPreview": "WILL_APPLY_AND_VERIFY",
-          "findings": []
+          "dryRun": true,
+          "plannedActionCount": 1
         }
       },
-      "traceSha256": "367b7c9b814f09a1d338fe966b46c3f688ba28353508e966fc9f9c3e4d1d0118"
-    },
-    "antigravityProtocolSha256": "681a93673efd9dfd9c973fc5730981a0842dbd3435ed45f2d97613cc8c580811"
-  },
-  "blockedAttempts": {
-    "codex": "MCP tool call required approval; rerun exposed three approved read-only tools",
-    "antigravity": "First local plugin context denied MCP; registered isolated read-only stdio listener temporarily; final underlying protocol responses independently validated."
+      "traceSha256": "d03fbc016073aa43f55484df94696369b7299acebab2f94fe3cbe90c21301a0c",
+      "protocolSha256": "9fde59f1be6aaef1c196e9a25da52bbde9d86e8463f1708322b7946df59166d2"
+    }
   },
   "modelArchive": {
-    "revision": "93d9f89",
+    "revision": "89387b4",
     "vendors": 12,
+    "initialDispatchPassed": 60,
+    "initialDispatchComplete": 8,
+    "selectedFullSuitesPass": 67,
+    "zhipuTokenHubReplaced": true,
+    "anthropicRetestRounds": "2/3 -> 3/3",
+    "selectedRetestsPass": 3,
     "complete": 10,
     "passed": 70,
     "total": 84,
@@ -148,5 +248,17 @@
       "gemini",
       "qwen"
     ]
+  },
+  "strictFormat": {
+    "passed": true,
+    "projects": 8,
+    "files": 24,
+    "errors": 0,
+    "warnings": 19
+  },
+  "regressionVerified": {
+    "fullTests": "199/199",
+    "offlineSourceZip": "188/188",
+    "archiveTools": "31/31"
   }
 }

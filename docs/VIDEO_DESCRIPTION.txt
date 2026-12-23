@@ -1,20 +1,19 @@
-CircuitGuard 0.2.5｜嘉立创 EDA 原生画布高亮、MCP 只读实测与 93d9f89 证据复核
+CircuitGuard 0.2.5（ae64a5b）｜嘉立创 EDA 4.1.123 原生高亮、Case-03 五门禁修复、双宿主只读 MCP 与 89387b4 证据实录
 
 #嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛
 
-真实多窗口录屏精剪（1× 原速，总时长 03:42，等待剪辑以字幕说明），静音配合克制中文字幕，无合成旁白、无假动画。本片基于 93d9f89 真实原始录像精剪，画面和字幕保持该历史录制时点真实（视频中旧真机实装 0.2.5 扩展 SHA-256：8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF；当前可复现 0.2.5 扩展 SHA-256：7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301，两者仅文本换行不同且已独立重建验证 SHA 相同）；后续 89387b4 引擎加固后的最新 A2 实证另记于仓库归档。
+真实多窗口 1.0× 原速连续录屏精剪（总时长 04:27，静音 + 底部单行克制中文字幕，无合成旁白、无假动画；7 处静态等待共 196 秒均在字幕中逐一标秒，小窗路径框已做深色隐私遮罩）。全片基于提交 ae64a5b 与最新 89387b4 引擎实证全新实录，9 份原始录像均未复用任何旧版 93d9f89 画面。视频中真机实装历史 0.2.5 扩展包 SHA-256 为 8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF，当前可复现 LF 规范化包 SHA-256 为 7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301（两者仅文本换行不同且已独立重建 SHA 相同）。
 开源仓库 https://github.com/IUaena-CC/circuitguard-eda
 
-【本片六场实录时间轴（03:42）】
-1. 00:00 嘉立创 EDA 专业版 4.1.123 原生窗口连续录屏（Case-01，保留 69.50 秒）：实装 0.2.5 扩展悬浮小窗在线，+05.0s 触发原生 quick_audit_highlight，+17.7s 原理图问题卡呈现 2 项 Critical（DC-DC 反馈过压、输入电容 C1 耐压不足），+27.5s 切换 PCB 视图，+36.4s 关闭小窗并新导出报告，+50.2s PCB 实际导出完成，+60.0s 原理图标记复核，生成非空双画布 PNG 及 HTML/JSON/MD 报告。
-2. 01:10 本轮新生成的单文件 HTML 审查报告：现场打开展示两项 Critical 证据链与 PCB 物理定位。
-3. 01:18 M4 双板原生测量复验与 Case-05A 冲突回滚：实时调用 EDA 4.1.123 原生 PCB API 验证 Case-02 87/87（最大误差 0.0014 mm）、Case-03 98/98（最大误差 0.0042 mm），并对 Case-05A 强制 45 mil 电源线宽触发真实 DRC/飞线门禁失败，返回 ROLLBACK_SAFE，逐字节恢复且引脚网络差异为 0。
-4. 01:48 Codex CLI 原生 MCP 只读实测（不改图）：首次触发 MCP 因工具审批被拒的日志保留于本机，限定 inspect_project_hsg / run_electrical_audit / plan_auto_fixes 三个只读工具复跑成功，输出 11 器件、6 网络、1 Critical、0 Warning、预演 1 项、源工程与输入副本哈希一致。
-5. 02:28 Antigravity CLI（Gemini Neon High）原生 MCP 只读实测（不改图）：3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致。说明：本次录屏中的两宿主环节均为只读实测，不等同于新的五重门禁写入闭环；完整的两宿主隔离试修与独立五门禁归档仍为 2026-12-20 A1 独立复验（docs/HOST_INTEGRATION_025.md，12/12 工具）。
-6. 03:05 终端实测证据复核（录制时点 93d9f89 画面）：录制当时运行 node scripts/check-release-evidence.mjs 离线复核 93d9f89 同版 12 家 × 7 例实测（12/12 正式调度一次完成，70/84、10 家完整 7/7 通过、Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，小米 MiMo Case-03 同轮重试恢复；见 benchmarks/93d9f89/README.md，现核验该历史基线加 --revision 93d9f89），并回看原始 M1–M5 独立量化与真机证据（见 docs/M4_MICRO_TRACE.md 与 docs/QUANTITATIVE_VALIDATION.md）、2026-12-20 A1 两宿主归档、录制时点严格校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-93d9f89.json）及当时全量 191/191、离线 180/180 回归结果。
-
-【最新 89387b4 引擎实证同步（录屏后另记）】
-本片画面与字幕保持 93d9f89 录制时点真实；后续有界原生布线加固版本 89387b4 的最新 A2 模型实证另记于 benchmarks/89387b4/README.md 与 benchmarks/89387b4/attempts/selection.json：原始 12 家调度 60/84（8 家完整 7/7；智谱原网关 7 次 HTTP 503；Anthropic 3 例 HTTP 400；Gemini 与 Qwen 各 7 项 HTTP 403 计入分母）；智谱经已配置腾讯云 TokenHub 完整七例 7/7 整套替换后选定首轮 67/84；Anthropic 定向复测第 1 轮 2/3、第 2 轮三例整体 3/3（累计 7/7）；最终累计 70/84、10 家完整 7/7。离线执行 node scripts/check-release-evidence.mjs 默认核验最新 89387b4。最新严格格式校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-89387b4.json）；最终全量 199/199、独立源码 ZIP 离线 188/188、Case-03 连续 3/3、归档工具 31/31。
+【本片实录时间轴（04:27 · 9 份全新源 · 19 段 · 38 条字幕）】
+1. 00:00 Case-01 原生扩展 0.2.5 小窗体检、双画布 5+5 高亮与现场报告导出（嘉立创 EDA 4.1.123，保留 70.20 秒，移除末尾 9.10 秒重复 PCB 尾帧）：触发 quick_audit_highlight 检出 2 项 Critical（DC-DC 反馈分压过压、C1 耐压不足），依次核对原理图与 PCB 标记，收起小窗现场导出非空双画布 PNG 与 HTML/JSON/MD 报告，原样例未改。
+2. 01:10 现场打开本次新生成的单文件离线 HTML 审查报告（8.00 秒）：展示 2 项 Critical、Grade C 工艺评分与矢量 PCB 定位。
+3. 01:18 Case-03 隔离副本真实五门禁修复与 89387b4 有界补布证明（33.50 秒，省略 36 秒与 8 秒等待）：先直读 src/fixer/auto-fixer.ts（L1046–L1140）有界单次补布逻辑并实跑 4/4 离线状态机回归，再在隔离副本真实执行 52.52 秒事务修复返回 FIXED_VERIFIED：Critical 3→0、五重门禁全过（格式/ERC/覆铜重建 DRC/飞线=0/越界=0）、C3 移近至约 2.17 mm、原样例 SHA-256 不变（原版日志无内部轮次字段，如实说明不宣称本轮触发重试）。
+4. 01:52 Case-03 真实前后 PCB 与原理图对比（24.00 秒，无升级弹窗）：依次展示修复前/后 PCB（C3 移近 U3.4 至约 2.17 mm 并补 R3/R4 重布）及修复前/后原理图（补 10kΩ/20kΩ 分压并调换 Q1 源漏）。
+5. 02:16 M4 双板原生测量复验与 Case-05A 冲突回滚（31.00 秒，省略 24 秒与 32 秒等待）：实时调用 EDA 4.1.123 原生 PCB API 验证 Case-02 87/87（0.0014 mm）、Case-03 98/98（0.0042 mm），并对 Case-05A 强推 45 mil 触发真实 1 条 DRC 违例与 2 条未布飞线，返回 ROLLBACK_SAFE，逐字节恢复且 Pin-Net 差异为 0。
+6. 02:47 Codex CLI 原生 stdio MCP 只读实测（30.00 秒，省略 38 秒等待）：在 Case-01B 隔离副本依次完成 inspect_project_hsg、run_electrical_audit、plan_auto_fixes，3/3 底层协议成功（11 器件、6 网络、1 Critical、预演 1 项），原样与副本哈希一致。
+7. 03:17 Antigravity CLI（Gemini Neon High）原生 stdio MCP 只读实测（32.00 秒，省略 31 秒与 27 秒等待）：3/3 底层协议成功，原样与副本哈希一致。两宿主本轮均为只读边界，不计为新五门禁闭环；完整两宿主写入与五门禁复验见 2026-12-20 A1 归档（docs/HOST_INTEGRATION_025.md，12/12 工具）。
+8. 03:49 终端实跑 89387b4 模型证据核验与 M1–M5 / A1 / 回归总览（38.00 秒）：离线实跑 check-release-evidence.mjs 展示原 12 家调度 60/84（8 家完整）→ 智谱原网关 7×503 经腾讯云 TokenHub 整套 7/7 替换后选定首轮 67/84 → Anthropic 定向复测 2/3→3/3 后最终 70/84、10 家完整 7/7、Gemini 与 Qwen 各 7 项 HTTP 403 计入分母；同步核验严格格式 24/24、M1–M5 量化、2026-12-20 A1 归档及 ae64a5b 最终全量 199/199、独立源码 ZIP 离线 188/188。
 
 【历史材料区分】
-最终仅保留本次真实拼接成片；原始 05:55 初版、此前录制的 03:05 合成旁白演示视频、B 站 02:18 历史视频（BV1NwCbz2EjN）、v0.2.3 .eext 旧发布包及历史 93d9f89（录像基线）/ 8a63201 / 0780eaf / 8b3455d 模型日志均各自归档，不与最新 89387b4 混计。完整六段分镜、成片清单、实录核验与独立终审见 docs/DEMO_RECORDING_025.md、docs/DEMO_VIDEO_SCRIPT.md、docs/FINAL_JUDGE_ACCEPTANCE.md、docs/reports/demo-025-live.json 与 docs/reports/demo-025-media.json。
+此前 93d9f89 的 03:42 实录、05:55 初版、03:05 中文合成旁白视频、B 站 02:18 历史演示视频（BV1NwCbz2EjN）、v0.2.3 .eext 旧发布包及历史 93d9f89 / 8a63201 / 0780eaf / 8b3455d 模型日志均各自独立归档，不与当前 ae64a5b / 89387b4 成片及实证混计。完整分镜、媒体清单、实录核验与独立终审见 docs/DEMO_RECORDING_025.md、docs/DEMO_VIDEO_SCRIPT.md、docs/FINAL_JUDGE_ACCEPTANCE.md、docs/reports/demo-025-live.json 与 docs/reports/demo-025-media.json。

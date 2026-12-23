@@ -1,0 +1,493 @@
+{
+  "releaseRevision": "ae64a5b",
+  "engineEvidenceRevision": "89387b4",
+  "title": "CircuitGuard 0.2.5 (ae64a5b) 参赛真机连续实录成片（1.0x 原速）",
+  "rawDir": "../raw",
+  "outputFileName": "CircuitGuard-0.2.5.mp4",
+  "manifestFileName": "demo-025-media.json",
+  "width": 1920,
+  "height": 1080,
+  "fps": 20.0,
+  "crf": 18,
+  "preset": "veryfast",
+  "realTimeOnly": true,
+  "speedFactor": 1.0,
+  "audioMode": "none",
+  "pseudoAnimations": false,
+  "synthesizedNarration": false,
+  "subtitleStyle": {
+    "fontName": "Microsoft YaHei",
+    "fontSize": 30,
+    "outline": 6,
+    "marginV": 16,
+    "marginL": 48,
+    "marginR": 48
+  },
+  "clips": [
+    {
+      "id": "case01-eda-panel",
+      "label": "场景 1A｜嘉立创 EDA 4.1.123 原生扩展 0.2.5 小窗体检与双画布定位（Case-01）",
+      "sourceFile": "01-eda-live.mp4",
+      "sourceStartSeconds": 0.0,
+      "sourceEndSeconds": 37.45,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [
+        {
+          "x": 725,
+          "y": 146,
+          "w": 456,
+          "h": 36,
+          "color": "#081020",
+          "reason": "Mask local username path text inside floating panel project selector while panel is visible (0.00s-37.45s)"
+        }
+      ],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 5.0,
+          "text": "CircuitGuard 0.2.5（ae64a5b）｜嘉立创 EDA 4.1.123 打开 Case-01 副本，小窗在线。",
+          "evidenceRef": "01-eda-live.events.json +0.00s; case01-live-receipt.json"
+        },
+        {
+          "relativeStartSeconds": 5.2,
+          "relativeEndSeconds": 17.6,
+          "text": "触发原生 quick_audit_highlight：检出 2 项 Critical（反馈分压过压、C1 耐压不足）。",
+          "evidenceRef": "01-eda-live.events.json +5.00s; case01-live-receipt.json"
+        },
+        {
+          "relativeStartSeconds": 17.8,
+          "relativeEndSeconds": 27.5,
+          "text": "问题卡呈现 2 项高危，原理图与 PCB 联动定位；拓扑含 11 器件、6 网络。",
+          "evidenceRef": "01-eda-live.events.json +17.81s; case01-live-receipt.json"
+        },
+        {
+          "relativeStartSeconds": 27.7,
+          "relativeEndSeconds": 37.3,
+          "text": "在 PCB 画布对照定位，随后收起悬浮小窗并现场导出报告与截图。",
+          "evidenceRef": "01-eda-live.events.json +27.72s..+36.64s"
+        }
+      ]
+    },
+    {
+      "id": "case01-eda-export",
+      "label": "场景 1B｜收起小窗、现场导出双画布高亮 PNG 与图文报告（移除 9.10s 末尾重复 PCB）",
+      "sourceFile": "01-eda-live.mp4",
+      "sourceStartSeconds": 37.45,
+      "sourceEndSeconds": 70.2,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.2,
+          "relativeEndSeconds": 12.6,
+          "text": "小窗已收起，现场导出非空双画布高亮 PNG 与 HTML/JSON/Markdown 审查报告。",
+          "evidenceRef": "01-eda-live.events.json +36.64s..+50.47s; case01-live-receipt.json"
+        },
+        {
+          "relativeStartSeconds": 12.9,
+          "relativeEndSeconds": 22.6,
+          "text": "PCB 原生高亮导出完成（157,986 B）：5 处定位圈清晰标注涉障器件。",
+          "evidenceRef": "01-eda-live.events.json +50.47s; case01-live-receipt.json (pcb_annotated.png)"
+        },
+        {
+          "relativeStartSeconds": 22.9,
+          "relativeEndSeconds": 32.5,
+          "text": "原理图原生高亮复核（133,266 B）：5 处定位圈对应清晰，原样例哈希未变。",
+          "evidenceRef": "01-eda-live.events.json +60.36s; case01-live-receipt.json (copySameAsSource=true)"
+        }
+      ]
+    },
+    {
+      "id": "case01-report",
+      "label": "场景 1C｜现场打开本次新导出的单文件 HTML 审查报告",
+      "sourceFile": "01b-report-live-clean.mp4",
+      "sourceStartSeconds": 0.0,
+      "sourceEndSeconds": 8.0,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 7.8,
+          "text": "现场生成的单文件离线 HTML 报告：2 项 Critical、工艺评分 Grade C 与矢量 PCB 定位。",
+          "evidenceRef": "01b-report-live-clean.mp4; case01-live-receipt.json (audit_report.html)"
+        }
+      ]
+    },
+    {
+      "id": "case03-src-tests-start",
+      "label": "场景 2A｜89387b4 有界单次补布源码核验、4/4 离线回归与 Case-03 预审启动",
+      "sourceFile": "02-case03-live.mp4",
+      "sourceStartSeconds": 1.5,
+      "sourceEndSeconds": 16.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 5.5,
+          "text": "89387b4 有界补布源码（L1046–L1140）：300 ms 飞线复核、单次补布与超时取消确认。",
+          "evidenceRef": "src/fixer/auto-fixer.ts:L1046-L1140; case03-proof.json"
+        },
+        {
+          "relativeStartSeconds": 5.7,
+          "relativeEndSeconds": 10.6,
+          "text": "4 项有界补布状态机离线回归全部通过（2.52s），严守锁定铜线与授权网络范围。",
+          "evidenceRef": "tests/write-safety.test.mjs (4/4 pass); case03-proof.json"
+        },
+        {
+          "relativeStartSeconds": 10.8,
+          "relativeEndSeconds": 14.8,
+          "text": "Case-03 隔离副本预审检出 3 项 Critical，建立快照并启动无头事务修复。",
+          "evidenceRef": "case03-proof.json (preCounts.critical=3, snapshot_created)"
+        }
+      ]
+    },
+    {
+      "id": "case03-five-gates",
+      "label": "场景 2B｜Case-03 隔离副本修图布线完成并进入五重门禁（省略 36 秒静态等待）",
+      "sourceFile": "02-case03-live.mp4",
+      "sourceStartSeconds": 52.5,
+      "sourceEndSeconds": 56.5,
+      "omittedWaitBeforeSeconds": 36.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 3.8,
+          "text": "省略静态等待 36 秒，Case-03 修图重布完成，开始执行五重门禁验证。",
+          "evidenceRef": "case03-proof.json (+40.6s running_five_gates)"
+        }
+      ]
+    },
+    {
+      "id": "case03-verified-receipt",
+      "label": "场景 2C｜Case-03 五重门禁全部通过（FIXED_VERIFIED）与如实补布口径",
+      "sourceFile": "02-case03-live.mp4",
+      "sourceStartSeconds": 64.5,
+      "sourceEndSeconds": 79.0,
+      "omittedWaitBeforeSeconds": 8.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 4.2,
+          "text": "省略静态等待 8 秒，Case-03 返回 FIXED_VERIFIED（52.52 秒），Critical 3→0。",
+          "evidenceRef": "case03-proof.json (durationMs=52516.87, FIXED_VERIFIED)"
+        },
+        {
+          "relativeStartSeconds": 4.4,
+          "relativeEndSeconds": 9.8,
+          "text": "五门禁全过：格式 0 错、ERC 0 错、覆铜重建 DRC 0 违例、飞线 0、C3 移至约 2.17 mm。",
+          "evidenceRef": "case03-proof.json (gates.allPassed=true, ratlines=0, unexpectedGeometry=0)"
+        },
+        {
+          "relativeStartSeconds": 10.0,
+          "relativeEndSeconds": 14.3,
+          "text": "原样例未变；原版日志无轮次字段，不宣称本轮触发重试，源码与 4/4 测试证明兜底逻辑。",
+          "evidenceRef": "case03-proof.json (originalUnchanged=true, boundedRetryObservabilityNote)"
+        }
+      ]
+    },
+    {
+      "id": "case03-before-pcb",
+      "label": "场景 2D｜Case-03 修复前原生 PCB 实拍（C3 去耦超距）",
+      "sourceFile": "02b-case03-before-clean.mp4",
+      "sourceStartSeconds": 0.5,
+      "sourceEndSeconds": 6.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 5.8,
+          "text": "Case-03 修复前 PCB：去耦电容 C3 位于板边，距 U3.4 电源脚超过 25 mm。",
+          "evidenceRef": "02b-case03-before-clean.events.json +0.00s"
+        }
+      ]
+    },
+    {
+      "id": "case03-after-pcb",
+      "label": "场景 2E｜Case-03 修复后原生 PCB 实拍（C3 移至 ~2.17 mm 且新增 R3/R4 重布）",
+      "sourceFile": "02b-case03-after-clean.mp4",
+      "sourceStartSeconds": 0.5,
+      "sourceEndSeconds": 6.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 5.8,
+          "text": "Case-03 修复后 PCB：C3 自动移近至 U3.4 约 2.17 mm，新增 R3/R4 布局布通、0 飞线。",
+          "evidenceRef": "02b-case03-after-clean.events.json +0.00s; case03-proof.json"
+        }
+      ]
+    },
+    {
+      "id": "case03-before-sch",
+      "label": "场景 2F｜Case-03 修复前原生原理图实拍（5V→3.3V 直连与 PMOS 反接）",
+      "sourceFile": "02b-case03-before-clean.mp4",
+      "sourceStartSeconds": 9.5,
+      "sourceEndSeconds": 15.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 5.8,
+          "text": "Case-03 修复前原理图：5V 信号直连 3.3V 引脚，防反接 PMOS Q1 源漏接反。",
+          "evidenceRef": "02b-case03-before-clean.events.json +8.58s"
+        }
+      ]
+    },
+    {
+      "id": "case03-after-sch",
+      "label": "场景 2G｜Case-03 修复后原生原理图实拍（补 10k/20k 分压并调换 Q1 源漏）",
+      "sourceFile": "02b-case03-after-clean.mp4",
+      "sourceStartSeconds": 9.5,
+      "sourceEndSeconds": 15.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 5.8,
+          "text": "Case-03 修复后原理图：已插入 10kΩ/20kΩ 分压（R3/R4）并对调 Q1 源漏连线。",
+          "evidenceRef": "02b-case03-after-clean.events.json +8.58s; case03-proof.json"
+        }
+      ]
+    },
+    {
+      "id": "m4-start",
+      "label": "场景 3A｜M4 两板原生 PCB API 物理测量启动",
+      "sourceFile": "03-native-validation.mp4",
+      "sourceStartSeconds": 1.5,
+      "sourceEndSeconds": 6.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 4.8,
+          "text": "M4 真机复验：实时调用 EDA 4.1.123 原生 PCB API 对照两板铜线 ID 与物理坐标。",
+          "evidenceRef": "m4-rollback-proof.json (m4)"
+        }
+      ]
+    },
+    {
+      "id": "m4-result-and-05a-start",
+      "label": "场景 3B｜M4 全板 87/87 与 98/98 通过，启动 Case-05A 45 mil 冲突测试（省略 24 秒等待）",
+      "sourceFile": "03-native-validation.mp4",
+      "sourceStartSeconds": 30.5,
+      "sourceEndSeconds": 44.5,
+      "omittedWaitBeforeSeconds": 24.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 3.2,
+          "text": "省略静态等待 24 秒，M4 原生 PCB 物理测量结果返回。",
+          "evidenceRef": "m4-rollback-proof.json (durationSec=29.5)"
+        },
+        {
+          "relativeStartSeconds": 3.4,
+          "relativeEndSeconds": 9.0,
+          "text": "M4 通过：Case-02 87/87（0.0014 mm）、Case-03 98/98（0.0042 mm），会话零残留。",
+          "evidenceRef": "m4-rollback-proof.json (case02, case03)"
+        },
+        {
+          "relativeStartSeconds": 9.2,
+          "relativeEndSeconds": 13.8,
+          "text": "异常边界 Case-05A：强制 45 mil 电源线宽，检验真实门禁拦截与原子回滚。",
+          "evidenceRef": "m4-rollback-proof.json (case05a)"
+        }
+      ]
+    },
+    {
+      "id": "case05a-rollback",
+      "label": "场景 3C｜Case-05A 真实拦截 DRC/飞线并返回 ROLLBACK_SAFE（省略 32 秒等待）",
+      "sourceFile": "03-native-validation.mp4",
+      "sourceStartSeconds": 76.5,
+      "sourceEndSeconds": 88.5,
+      "omittedWaitBeforeSeconds": 32.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 3.2,
+          "text": "省略静态等待 32 秒，Case-05A 冲突门禁结果返回。",
+          "evidenceRef": "m4-rollback-proof.json (case05a.durationMs=37466.59)"
+        },
+        {
+          "relativeStartSeconds": 3.4,
+          "relativeEndSeconds": 11.8,
+          "text": "ROLLBACK_SAFE：真实检出 1 条 DRC 违例与 2 条未布飞线，逐字节恢复且网表差异 0。",
+          "evidenceRef": "m4-rollback-proof.json (drcViolations=1, unroutedCount=2, byteIdenticalToInitial=true)"
+        }
+      ]
+    },
+    {
+      "id": "codex-calls",
+      "label": "场景 4A｜宿主 1（Codex CLI）隔离副本三项只读 stdio MCP 实测",
+      "sourceFile": "05-codex-live.mp4",
+      "sourceStartSeconds": 1.5,
+      "sourceEndSeconds": 19.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 8.8,
+          "text": "宿主 1｜Codex CLI：通过原生 stdio MCP 对 Case-01B 隔离副本执行纯只读分析。",
+          "evidenceRef": "codex-summary.json"
+        },
+        {
+          "relativeStartSeconds": 9.2,
+          "relativeEndSeconds": 17.8,
+          "text": "依次完成 inspect_project_hsg、run_electrical_audit、plan_auto_fixes 三项只读调用。",
+          "evidenceRef": "codex-summary.json (successfulTools)"
+        }
+      ]
+    },
+    {
+      "id": "codex-result",
+      "label": "场景 4B｜Codex CLI 底层协议 3/3 回复与哈希核验（省略 38 秒等待）",
+      "sourceFile": "05-codex-live.mp4",
+      "sourceStartSeconds": 57.5,
+      "sourceEndSeconds": 69.5,
+      "omittedWaitBeforeSeconds": 38.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 3.2,
+          "text": "省略静态等待 38 秒，Codex CLI 底层协议实测回执输出。",
+          "evidenceRef": "codex-summary.json (protocolSha256)"
+        },
+        {
+          "relativeStartSeconds": 3.4,
+          "relativeEndSeconds": 11.8,
+          "text": "3/3 协议成功：11 器件、6 网络、1 Critical、预演 1 项，原样与副本哈希均未变。",
+          "evidenceRef": "codex-summary.json (allPassed=true, sourceAndCopyUnchanged=true)"
+        }
+      ]
+    },
+    {
+      "id": "agy-start",
+      "label": "场景 4C｜宿主 2（Antigravity CLI / Gemini Neon High）只读 stdio MCP 启动",
+      "sourceFile": "06-agy-live.mp4",
+      "sourceStartSeconds": 1.5,
+      "sourceEndSeconds": 6.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.1,
+          "relativeEndSeconds": 4.8,
+          "text": "宿主 2｜Antigravity CLI（Gemini Neon High）：接入同一套三项只读 stdio MCP 工具。",
+          "evidenceRef": "agy-summary.json (model=gemini-4-neon-high)"
+        }
+      ]
+    },
+    {
+      "id": "agy-calls",
+      "label": "场景 4D｜Antigravity CLI 依次完成三项只读 MCP 工具调用（省略 31 秒等待）",
+      "sourceFile": "06-agy-live.mp4",
+      "sourceStartSeconds": 37.5,
+      "sourceEndSeconds": 52.5,
+      "omittedWaitBeforeSeconds": 31.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 3.2,
+          "text": "省略静态等待 31 秒，Antigravity 开始触发隔离只读 stdio MCP 调用。",
+          "evidenceRef": "06-agy-live.mp4 +38.0s"
+        },
+        {
+          "relativeStartSeconds": 3.5,
+          "relativeEndSeconds": 14.8,
+          "text": "依次完成 inspect_project_hsg、run_electrical_audit、plan_auto_fixes，全程不写图。",
+          "evidenceRef": "agy-summary.json (successfulTools)"
+        }
+      ]
+    },
+    {
+      "id": "agy-result",
+      "label": "场景 4E｜Antigravity CLI 3/3 协议成功回复与只读边界声明（省略 27 秒等待）",
+      "sourceFile": "06-agy-live.mp4",
+      "sourceStartSeconds": 79.5,
+      "sourceEndSeconds": 91.5,
+      "omittedWaitBeforeSeconds": 27.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 3.2,
+          "text": "省略静态等待 27 秒，Antigravity 输出底层协议回执与哈希核验。",
+          "evidenceRef": "agy-summary.json (protocolSha256)"
+        },
+        {
+          "relativeStartSeconds": 3.4,
+          "relativeEndSeconds": 11.8,
+          "text": "3/3 协议成功、原样与副本未变；两宿主本轮均为只读边界，完整五门禁见 12-20 A1 归档。",
+          "evidenceRef": "agy-summary.json (allPassed=true); docs/HOST_INTEGRATION_025.md"
+        }
+      ]
+    },
+    {
+      "id": "evidence-89387b4",
+      "label": "场景 5｜终端实跑 89387b4 模型证据核验（60/84→67/84→70/84）、M1–M5、A1 与 199/188 回归",
+      "sourceFile": "04-evidence-live.mp4",
+      "sourceStartSeconds": 1.5,
+      "sourceEndSeconds": 39.5,
+      "omittedWaitBeforeSeconds": 0.0,
+      "fixedCrop": null,
+      "privacyRedactBoxes": [],
+      "subtitles": [
+        {
+          "relativeStartSeconds": 0.0,
+          "relativeEndSeconds": 7.2,
+          "text": "实跑 89387b4 校验：原 60/84 → 智谱 TokenHub 换路选定 67/84 → Anthropic 复测最终 70/84。",
+          "evidenceRef": "evidence-display-summary.json; benchmarks/89387b4/attempts/selection.json"
+        },
+        {
+          "relativeStartSeconds": 7.5,
+          "relativeEndSeconds": 14.5,
+          "text": "10 家完整 7/7 通过，Gemini 与 Qwen 两家 403 计入分母；严格格式校验 24/24 零错误。",
+          "evidenceRef": "evidence-display-summary.json (completeVendors=10, blocked403=2, strict=24/24)"
+        },
+        {
+          "relativeStartSeconds": 14.8,
+          "relativeEndSeconds": 22.0,
+          "text": "M1 241/241 · M2 46/46 与 8/8 UNKNOWN · M3 10/10 零误报 · M4 ≤0.0042 mm · M5 双画布 5+5。",
+          "evidenceRef": "evidence-display-summary.json (quantitative.m1..m5Existing)"
+        },
+        {
+          "relativeStartSeconds": 22.3,
+          "relativeEndSeconds": 37.6,
+          "text": "A1 2026-12-20 双宿主五门禁与 12/12 工具归档核验；ae64a5b 全量 199/199、独立 ZIP 离线 188/188。",
+          "evidenceRef": "evidence-display-summary.json (a1Archive); 04-evidence-live.mp4 +28s..+39s"
+        }
+      ]
+    }
+  ]
+}
