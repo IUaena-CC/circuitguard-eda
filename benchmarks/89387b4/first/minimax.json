@@ -1,0 +1,350 @@
+{
+  "timestamp": "2026-12-23T05:39:14.492Z",
+  "gitCommit": "89387b4",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider minimax --model minimax-m4 --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B",
+  "providerId": "minimax",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "MiniMax",
+  "protocol": "openai-compatible",
+  "via": "custom-endpoint",
+  "configuredModel": "minimax-m4",
+  "reportedModelVersion": "minimax-m4",
+  "allPassed": true,
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 16144,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 19.51,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 19.35,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 6417,
+        "completionTokens": 1007,
+        "totalTokens": 7424
+      },
+      "summary": "MANUAL_REVIEW_REQUIRED (original 100uF retained)"
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 136022,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 5,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 10.58,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 18.34,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 50488.23,
+          "isError": true
+        },
+        {
+          "turn": 4,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 48782.43,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 11778,
+        "completionTokens": 2214,
+        "totalTokens": 13992
+      },
+      "summary": "FIXED_VERIFIED (turns=5, tokens=13992)"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 80173,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.14,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 24.5,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 61379.06,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 20,
+      "tokenUsage": {
+        "promptTokens": 11606,
+        "completionTokens": 1097,
+        "totalTokens": 12703
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=12703)"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 64260,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "includePcbCraftFindings": true
+          },
+          "durationMs": 13.37,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 24.34,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 48886.88,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 14,
+      "tokenUsage": {
+        "promptTokens": 12323,
+        "completionTokens": 802,
+        "totalTokens": 13125
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=13125)"
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "04_clean_reference_board",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 14114,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 19.41,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 37.96,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 21.4,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 8481,
+        "completionTokens": 808,
+        "totalTokens": 9289
+      },
+      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=3)"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 53418,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "minPowerTrackWidthMil": 45,
+            "includePcbCraftFindings": true
+          },
+          "durationMs": 8.1,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 14.78,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 37984.51,
+          "isError": false,
+          "status": "ROLLBACK_SAFE",
+          "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 10765,
+        "completionTokens": 808,
+        "totalTokens": 11573
+      },
+      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=4)"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": true,
+      "durationMs": 36798,
+      "reportedModelVersion": "minimax-m4",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>",
+            "includePcbCraftFindings": true
+          },
+          "durationMs": 7.26,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>",
+            "includeFullGraph": false
+          },
+          "durationMs": 6.14,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>",
+            "includeFullGraph": true
+          },
+          "durationMs": 6.46,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 11214,
+        "completionTokens": 3170,
+        "totalTokens": 14384
+      },
+      "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
+    }
+  ]
+}

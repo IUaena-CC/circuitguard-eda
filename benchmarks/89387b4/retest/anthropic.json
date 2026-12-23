@@ -1,0 +1,162 @@
+{
+  "timestamp": "2026-12-23T05:54:48.263Z",
+  "gitCommit": "89387b4",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider anthropic --model claude-sonnet-5-5 --cases Case-03,Case-05A,Case-05B",
+  "providerId": "anthropic",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "Anthropic",
+  "protocol": "anthropic",
+  "via": "custom-endpoint",
+  "configuredModel": "claude-sonnet-5-5",
+  "reportedModelVersion": "claude-sonnet-5-5",
+  "allPassed": true,
+  "cases": [
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 75170,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "includePcbCraftFindings": true,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 24.12,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "includeFullGraph": false,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 11.35,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 29.21,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 46727.17,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 14,
+      "tokenUsage": {
+        "promptTokens": 1915,
+        "completionTokens": 975,
+        "totalTokens": 2890
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=2890)"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 69258,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 8.64,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.52,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 36599.32,
+          "isError": false,
+          "status": "ROLLBACK_SAFE",
+          "rollbackReason": "Verification failed at [Gate3:pcbDrc, Gate4:ratlines(2 unrouted)]; project restored byte-for-byte to pre-fix snapshot."
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 7786,
+        "completionTokens": 997,
+        "totalTokens": 8783
+      },
+      "summary": "ROLLBACK_SAFE (byteIdentical=true, turns=4)"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": true,
+      "durationMs": 25040,
+      "reportedModelVersion": "anthropic/claude-sonnet-5-5",
+      "turnsUsed": 2,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "includePcbCraftFindings": true,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 7,
+          "isError": false
+        },
+        {
+          "turn": 1,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 6.92,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 173,
+        "completionTokens": 1626,
+        "totalTokens": 1799
+      },
+      "summary": "AUDIT_COMPLETE (PART_SPEC_UNKNOWN preserved, byteIdentical=true)"
+    }
+  ]
+}

@@ -47,7 +47,7 @@
 
 ```sh
 npm ci
-node scripts/check-release-evidence.mjs
+node scripts/check-release-evidence.mjs --revision 93d9f89
 node scripts/check-release-evidence.mjs --revision 8a63201
 node scripts/check-release-evidence.mjs --revision 0780eaf
 node scripts/bench-release.mjs

@@ -1,0 +1,50 @@
+{
+  "id": "minimax",
+  "phase": "first",
+  "model": "minimax-m4",
+  "casesScope": [
+    "Case-01",
+    "Case-01B",
+    "Case-02",
+    "Case-03",
+    "Case-04",
+    "Case-05A",
+    "Case-05B"
+  ],
+  "status": "complete_all_passed",
+  "recoveredFromIncomplete": false,
+  "completeLog": true,
+  "allPassed": true,
+  "verifiedFullRun": true,
+  "blocked403": false,
+  "passedCases": 7,
+  "totalCases": 7,
+  "gitCommit": "89387b4",
+  "reportedModelVersion": "minimax-m4",
+  "exitClean": true,
+  "selectedLogPath": "minimax/logs/minimax.json",
+  "warnings": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "startedAt": "2026-12-23T05:32:33.337Z",
+      "durationMs": 401200,
+      "outDir": "minimax",
+      "logPath": "minimax/logs/minimax.json",
+      "exitCode": 0,
+      "signal": null,
+      "spawnError": null,
+      "complete": true,
+      "validationError": null,
+      "allPassed": true,
+      "passedCases": 7,
+      "totalCases": 7,
+      "blocked403": false,
+      "verifiedFullRun": true,
+      "gitCommit": "89387b4",
+      "reportedModelVersion": "minimax-m4",
+      "exitClean": true,
+      "warnings": []
+    }
+  ]
+}

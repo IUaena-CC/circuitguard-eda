@@ -1,0 +1,141 @@
+{
+  "timestamp": "2026-12-23T05:55:58.657Z",
+  "gitCommit": "89387b4",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider zhipu --model glm-5.4 --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B",
+  "providerId": "zhipu",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "Zhipu GLM",
+  "protocol": "openai-compatible",
+  "via": "custom-endpoint",
+  "configuredModel": "glm-5.4",
+  "reportedModelVersion": "glm-5.4",
+  "allPassed": false,
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 82016,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 84801,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 85638,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 82941,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "04_clean_reference_board",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 83341,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 81216,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": false,
+      "durationMs": 84528,
+      "reportedModelVersion": "glm-5.4",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "OpenAI-compatible API error HTTP 503: {\"error\":{\"message\":\"Service temporarily unavailable\",\"type\":\"api_error\",\"param\":\"\",\"code\":null}}\n\nfalse !== true\n"
+    }
+  ]
+}

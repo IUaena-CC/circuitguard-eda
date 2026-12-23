@@ -1,0 +1,269 @@
+{
+  "timestamp": "2026-12-23T05:26:27.951Z",
+  "gitCommit": "89387b4",
+  "command": "node benchmarks/run_multi_model_bench.mjs --provider anthropic --model claude-sonnet-5-5 --cases Case-01,Case-01B,Case-02,Case-03,Case-04,Case-05A,Case-05B",
+  "providerId": "anthropic",
+  "toolScope": "isolated-benchmark",
+  "vendorName": "Anthropic",
+  "protocol": "anthropic",
+  "via": "custom-endpoint",
+  "configuredModel": "claude-sonnet-5-5",
+  "reportedModelVersion": "anthropic/claude-sonnet-5-5",
+  "allPassed": false,
+  "cases": [
+    {
+      "caseId": "Case-01",
+      "folder": "01_ldo_dcdc_overvoltage",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 24136,
+      "reportedModelVersion": "anthropic/claude-sonnet-5-5",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 15.7,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 22.99,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 3762,
+        "completionTokens": 1035,
+        "totalTokens": 4797
+      },
+      "summary": "MANUAL_REVIEW_REQUIRED (original 100uF retained)"
+    },
+    {
+      "caseId": "Case-01B",
+      "folder": "01b_feedback_only",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 58424,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "includePcbCraftFindings": true,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 10.05,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 22.53,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 37809.04,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 6873,
+        "completionTokens": 792,
+        "totalTokens": 7665
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=7665)"
+    },
+    {
+      "caseId": "Case-02",
+      "folder": "02_typec_i2c_power_track",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 143859,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 4,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.22,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 22.22,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "includeFullGraph": false,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 9.46,
+          "isError": false
+        },
+        {
+          "turn": 3,
+          "toolName": "apply_atomic_autofix",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 52593.42,
+          "isError": false,
+          "status": "FIXED_VERIFIED"
+        }
+      ],
+      "byteIdenticalToInitial": false,
+      "pinNetDiffFromInitialCount": 20,
+      "tokenUsage": {
+        "promptTokens": 11971,
+        "completionTokens": 1862,
+        "totalTokens": 13833
+      },
+      "summary": "FIXED_VERIFIED (turns=4, tokens=13833)"
+    },
+    {
+      "caseId": "Case-03",
+      "folder": "03_level_mismatch_decoupling",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 3467,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Anthropic API error HTTP 400: {\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"InvokeModel: operation error Bedrock Runtime: InvokeModel, https response error StatusCode: 400, RequestID: db5ea3bf-f8e1-4d49-b8b5-ff3873913861, ValidationException: tools.0: Input tag 'function' found using 'type' does not match any of the expected tags: 'bash_20250124', 'computer_20250124', 'custom', 'text_editor_20250124' (request id: 202612230524498708980438268d9d6ApQ7Ay3S) (request id: 202612230524496639598408268d9d6vdc1HDJ7) (request id: 202612230524495550370108268d9d6ET1lW3F5) (request id: 202612230524495024221618268d9d6J2oOxSnl)\"},\"type\":\"\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-04",
+      "folder": "04_clean_reference_board",
+      "mode": "fix",
+      "passed": true,
+      "durationMs": 24281,
+      "reportedModelVersion": "anthropic/claude-sonnet-5-5",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 19.28,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "inspect_project_hsg",
+          "args": {
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 14.57,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 2447,
+        "completionTokens": 1649,
+        "totalTokens": 4096
+      },
+      "summary": "NO_CHANGES_NEEDED (byteIdentical=true, turns=3)"
+    },
+    {
+      "caseId": "Case-05A",
+      "folder": "05a_conflict_rollback",
+      "mode": "fix",
+      "passed": false,
+      "durationMs": 66463,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 3,
+      "toolCalls": [
+        {
+          "turn": 1,
+          "toolName": "run_electrical_audit",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 7.51,
+          "isError": false
+        },
+        {
+          "turn": 2,
+          "toolName": "plan_auto_fixes",
+          "args": {
+            "minPowerTrackWidthMil": 45,
+            "projectPath": "<projectDir>"
+          },
+          "durationMs": 13.3,
+          "isError": false
+        }
+      ],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 5404,
+        "completionTokens": 740,
+        "totalTokens": 6144
+      },
+      "summary": "Anthropic API error HTTP 400: {\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"InvokeModel: operation error Bedrock Runtime: InvokeModel, https response error StatusCode: 400, RequestID: a651e37c-07d3-4bf2-a92c-e6a8a2dc48c5, ValidationException: messages: Unexpected role \\\"tool\\\". Allowed roles are \\\"user\\\", \\\"assistant\\\" or \\\"system\\\" (request id: 202612230526206442619708268d9d6Y9RjCoHS) (request id: 202612230526204271119838268d9d6rPg9PpvY) (request id: 202612230526203160345648268d9d6fm6bqx5Y) (request id: 202612230526202625121478268d9d6mWBxbPCy)\"},\"type\":\"error\"}\n\nfalse !== true\n"
+    },
+    {
+      "caseId": "Case-05B",
+      "folder": "05b_unknown_part_offline",
+      "mode": "audit",
+      "passed": false,
+      "durationMs": 7005,
+      "reportedModelVersion": "claude-sonnet-5-5",
+      "turnsUsed": 1,
+      "toolCalls": [],
+      "byteIdenticalToInitial": true,
+      "pinNetDiffFromInitialCount": 0,
+      "tokenUsage": {
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "summary": "Anthropic API error HTTP 400: {\"error\":{\"type\":\"\\u003cnil\\u003e\",\"message\":\"InvokeModel: operation error Bedrock Runtime: InvokeModel, https response error StatusCode: 400, RequestID: 9b6aa2c3-b1a9-41a4-8693-81e11808a542, ValidationException: tools.0: Input tag 'function' found using 'type' does not match any of the expected tags: 'bash_20250124', 'computer_20250124', 'custom', 'text_editor_20250124' (request id: 202612230526276369557288268d9d6bXeIUke7) (request id: 202612230526274302996968268d9d6aWnOTEbI) (request id: 202612230526273206271178268d9d6YFhXnZDL) (request id: 202612230526272683958028268d9d6DyxLqpls)\"},\"type\":\"\n\nfalse !== true\n"
+    }
+  ]
+}

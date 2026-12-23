@@ -1,0 +1,416 @@
+{
+  "strict": true,
+  "cliExecutable": "lceda-pro",
+  "examplesDir": "examples",
+  "expectedProjects": 8,
+  "checkedProjects": 8,
+  "checkedFiles": 24,
+  "passed": true,
+  "missingProjects": [],
+  "missingFiles": [],
+  "manifestIssues": [],
+  "totals": {
+    "files": 24,
+    "passedFiles": 24,
+    "failedFiles": 0,
+    "errors": 0,
+    "warnings": 19,
+    "info": 17
+  },
+  "files": [
+    {
+      "project": "01_ldo_dcdc_overvoltage",
+      "file": "examples/01_ldo_dcdc_overvoltage/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01_ldo_dcdc_overvoltage",
+      "file": "examples/01_ldo_dcdc_overvoltage/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01_ldo_dcdc_overvoltage",
+      "file": "examples/01_ldo_dcdc_overvoltage/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01b_feedback_only",
+      "file": "examples/01b_feedback_only/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01b_feedback_only",
+      "file": "examples/01b_feedback_only/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01b_feedback_only",
+      "file": "examples/01b_feedback_only/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01c_symbol_mismatch",
+      "file": "examples/01c_symbol_mismatch/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01c_symbol_mismatch",
+      "file": "examples/01c_symbol_mismatch/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "01c_symbol_mismatch",
+      "file": "examples/01c_symbol_mismatch/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "02_typec_i2c_power_track",
+      "file": "examples/02_typec_i2c_power_track/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "02_typec_i2c_power_track",
+      "file": "examples/02_typec_i2c_power_track/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 2,
+      "byCode": {
+        "CRLF_DETECTED": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "02_typec_i2c_power_track",
+      "file": "examples/02_typec_i2c_power_track/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "03_level_mismatch_decoupling",
+      "file": "examples/03_level_mismatch_decoupling/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "03_level_mismatch_decoupling",
+      "file": "examples/03_level_mismatch_decoupling/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "03_level_mismatch_decoupling",
+      "file": "examples/03_level_mismatch_decoupling/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "04_clean_reference_board",
+      "file": "examples/04_clean_reference_board/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "04_clean_reference_board",
+      "file": "examples/04_clean_reference_board/pcb/pcb1_1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 3,
+      "info": 1,
+      "byCode": {
+        "REF_DANGLING": 3,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "04_clean_reference_board",
+      "file": "examples/04_clean_reference_board/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "05a_conflict_rollback",
+      "file": "examples/05a_conflict_rollback/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "05a_conflict_rollback",
+      "file": "examples/05a_conflict_rollback/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "05a_conflict_rollback",
+      "file": "examples/05a_conflict_rollback/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "05b_unknown_part_offline",
+      "file": "examples/05b_unknown_part_offline/sch/Schematic1/p1.esch2",
+      "ext": ".esch2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 1,
+      "byCode": {
+        "COMPANION_MISSING": 1,
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "05b_unknown_part_offline",
+      "file": "examples/05b_unknown_part_offline/pcb/pcb1.epcb2",
+      "ext": ".epcb2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "byCode": {
+        "REF_UNVERIFIABLE": 1
+      },
+      "error": null,
+      "failureSamples": []
+    },
+    {
+      "project": "05b_unknown_part_offline",
+      "file": "examples/05b_unknown_part_offline/panel/panel1.epan2",
+      "ext": ".epan2",
+      "topOk": true,
+      "nestedOk": true,
+      "ok": true,
+      "errors": 0,
+      "warnings": 1,
+      "info": 0,
+      "byCode": {
+        "COMPANION_MISSING": 1
+      },
+      "error": null,
+      "failureSamples": []
+    }
+  ]
+}

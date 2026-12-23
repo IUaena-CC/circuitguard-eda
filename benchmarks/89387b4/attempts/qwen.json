@@ -1,0 +1,50 @@
+{
+  "id": "qwen",
+  "phase": "first",
+  "model": "qwen4-max",
+  "casesScope": [
+    "Case-01",
+    "Case-01B",
+    "Case-02",
+    "Case-03",
+    "Case-04",
+    "Case-05A",
+    "Case-05B"
+  ],
+  "status": "complete_blocked_403",
+  "recoveredFromIncomplete": false,
+  "completeLog": true,
+  "allPassed": false,
+  "verifiedFullRun": false,
+  "blocked403": true,
+  "passedCases": 0,
+  "totalCases": 7,
+  "gitCommit": "89387b4",
+  "reportedModelVersion": "qwen4-max",
+  "exitClean": true,
+  "selectedLogPath": "qwen/logs/qwen.json",
+  "warnings": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "startedAt": "2026-12-23T05:39:07.418Z",
+      "durationMs": 6989,
+      "outDir": "qwen",
+      "logPath": "qwen/logs/qwen.json",
+      "exitCode": 1,
+      "signal": null,
+      "spawnError": null,
+      "complete": true,
+      "validationError": null,
+      "allPassed": false,
+      "passedCases": 0,
+      "totalCases": 7,
+      "blocked403": true,
+      "verifiedFullRun": false,
+      "gitCommit": "89387b4",
+      "reportedModelVersion": "qwen4-max",
+      "exitClean": true,
+      "warnings": []
+    }
+  ]
+}

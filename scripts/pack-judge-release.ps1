@@ -1,7 +1,7 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 <#
 Final local judge-release packer. Run from repo root with PowerShell 7:
-  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-VideoDuration <MM:SS>] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
+  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-EngineRev 89387b4] [-VideoDuration <MM:SS>] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
 Requires HEAD already committed and tracked files clean. Never overwrites outputs. Never pushes.
 
 Output:
@@ -11,7 +11,7 @@ Output:
 [CmdletBinding()]
 param(
   [string]$Version = '0.2.5',
-  [string]$EngineRev = '93d9f89',
+  [string]$EngineRev = '89387b4',
   [string]$OldRev = 'fc8e0d6',
   [string]$QuantZipName = 'benchmarks-quantitative-evidence.zip',
   [string]$VideoDuration = '',
@@ -276,10 +276,12 @@ $docs = @(
   'ACCEPTANCE.md',
   'reports/cases-d189f59.json',
   'reports/judge-agent-d189f59.json',
+  'reports/strict-93d9f89.json',
   'reports/strict-8a63201.json',
   'reports/strict-025-quant.json'
 )
-if ($EngineRev -ine '8a63201') {
+$historicalStrictRevs = @('93d9f89', '8a63201')
+if ($historicalStrictRevs -inotcontains $EngineRev) {
   $docs += $activeStrictRel
 }
 foreach ($f in $rootDocs) {
@@ -453,14 +455,28 @@ try {
   $retestNames = @(ZipNames $benchZip | Where-Object { $_ -match '^retest/[^/]+\.json$' })
   $phaseText = if ($retestNames.Count -gt 0) { "12 家 first/*.json + $($retestNames.Count) 家 retest/*.json" } else { '12 家 first/*.json（无 retest/*.json）' }
   $blockedText = if ($blockedVendors.Count -gt 0) { "被 HTTP 403 阻断（不计为通过）：$($blockedVendors -join '、')" } else { '无 HTTP 403 阻断厂商' }
-  $benchLabel = if ($EngineRev -ieq '8a63201') { '历史多模型评测证据' } else { '本轮多模型评测证据' }
-  $strictListText = if ($EngineRev -ine '8a63201') { "strict-$EngineRev.json（本轮）、strict-8a63201.json（历史基线）、strict-025-quant.json（量化证据）" } else { 'strict-8a63201.json、strict-025-quant.json' }
-  $otherReportsText = if ($EngineRev -ine '8a63201') { "strict-$EngineRev.json、strict-8a63201.json、strict-025-quant.json" } else { 'strict-8a63201.json、strict-025-quant.json' }
+  $isHistoricalRev = ($historicalStrictRevs -icontains $EngineRev)
+  $benchLabel = if ($isHistoricalRev) { '历史多模型评测证据' } else { '本轮多模型评测证据' }
+  $strictListText = if (-not $isHistoricalRev) {
+    "strict-$EngineRev.json（本轮）、strict-93d9f89.json（历史基线）、strict-8a63201.json（早期历史基线）、strict-025-quant.json（量化证据）"
+  } elseif ($EngineRev -ieq '93d9f89') {
+    'strict-93d9f89.json（所选历史基线）、strict-8a63201.json（早期历史基线）、strict-025-quant.json（量化证据）'
+  } else {
+    'strict-8a63201.json（所选历史基线）、strict-93d9f89.json（历史基线）、strict-025-quant.json（量化证据）'
+  }
+  $otherReportsText = if (-not $isHistoricalRev) {
+    "strict-$EngineRev.json、strict-93d9f89.json、strict-8a63201.json、strict-025-quant.json"
+  } else {
+    'strict-93d9f89.json、strict-8a63201.json、strict-025-quant.json'
+  }
   $provenanceNote = if ($EngineRev -ieq '8a63201') {
     "- xAI 完整重跑的结果计入 $($sum.passed)/$($sum.total) 总成绩。"
+  } elseif ($EngineRev -ieq '93d9f89') {
+    "- 本包所选 93d9f89 评测来源与调度记录以 benchmarks-93d9f89-evidence.zip 内说明及 evidence-summary.json 为准；历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均保留未覆盖。"
   } else {
-    "- 本轮评测来源与重试记录以 benchmarks-$EngineRev-evidence.zip 内说明及 evidence-summary.json 为准；历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均保留未覆盖。"
+    "- 本轮评测来源与重试记录以 benchmarks-$EngineRev-evidence.zip 内说明及 evidence-summary.json 为准；演示视频 $demoVideoLeaf 保留为 93d9f89 历史实录，历史 93d9f89（70/84、10 家完整）、历史 8a63201（70/84、10 家完整）及旧包 $oldZipName 均单独保留未覆盖、不跨版本混计。"
   }
+  $videoScopeNote = if (-not $isHistoricalRev) { "（93d9f89 历史真机实录；本轮模型证据另记于 $EngineRev）" } else { '' }
 
   # test statistics (parsed from real lines, nothing hardcoded)
   $statFull = Get-TestStats (Join-Path $outDir 'final-full.log') 'final-full.log'
@@ -488,7 +504,7 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
      node bin/circuitguard.mjs fix examples/01_ldo_dcdc_overvoltage --dry-run
    启动嘉立创 EDA 后可运行 npm run verify:strict 与 npm run verify-cases。
 4. 在源码目录运行 npm run serve。嘉立创 EDA 专业版：高级 → 扩展管理器 → 导入，选择外层根目录的 circuitguard-eda-assistant-$Version.eext（也可在源码目录运行 npm run build:ext 从源码重建），已安装 → 配置 → 允许外部交互。将 examples/ 下样例复制到临时目录（勿原位修改 examples/）并打开副本图页后，从 CircuitGuard 菜单打开小窗。模型和报价需自备凭据，详见源码 README.md。
-5. 演示视频：$demoVideoLeaf（实测时长 $resolvedVideoDuration），字幕 $demoSrtLeaf${demoManifestNote}；完整分镜与媒体清单见 DEMO_RECORDING_025.md、DEMO_VIDEO_SCRIPT.md、demo-025-live.json、demo-025-media.json。
+5. 演示视频：$demoVideoLeaf（实测时长 $resolvedVideoDuration）${videoScopeNote}，字幕 $demoSrtLeaf${demoManifestNote}；完整分镜与媒体清单见 DEMO_RECORDING_025.md、DEMO_VIDEO_SCRIPT.md、demo-025-live.json、demo-025-media.json。
 
 【版本与证据说明】
 - 版本 ${Version}，视频 ${resolvedVideoDuration}${demoManifestNote}。

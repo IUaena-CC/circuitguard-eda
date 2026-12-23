@@ -1,0 +1,43 @@
+{
+  "revision": "89387b4",
+  "initialDispatch": {
+    "completeProviders": 12,
+    "passedCases": 60,
+    "totalCases": 84,
+    "completeVendors": 8,
+    "blocked403Vendors": [
+      "gemini",
+      "qwen"
+    ],
+    "manifest": "attempts/scheduler-manifest.json"
+  },
+  "selectedFullSuiteReplacement": {
+    "provider": "zhipu",
+    "model": "glm-5.4",
+    "reason": "Original configured gateway returned HTTP 503 for all 7 cases; full same-engine 7-case rerun on configured Tencent TokenHub route",
+    "originalRawLog": "attempts/raw-original/zhipu.json",
+    "originalAttempt": "attempts/zhipu-original.json",
+    "selectedRawLog": "first/zhipu.json",
+    "selectedAttempt": "attempts/zhipu-tokenhub.json",
+    "selectedPass": 7,
+    "selectedTotal": 7
+  },
+  "subsetRetests": {
+    "provider": "anthropic",
+    "firstFailedCases": [
+      "Case-03",
+      "Case-05A",
+      "Case-05B"
+    ],
+    "firstRetestRawLog": "attempts/raw-retest/anthropic-1.json",
+    "firstRetestPass": 2,
+    "selectedRetestRawLog": "retest/anthropic.json",
+    "selectedRetestPass": 3,
+    "selectedAttempt": "attempts/anthropic-retest2.json"
+  },
+  "selectedFullSuitesPass": 67,
+  "selectedRetestsPass": 3,
+  "totalPassed": 70,
+  "totalCases": 84,
+  "completeVendors": 10
+}

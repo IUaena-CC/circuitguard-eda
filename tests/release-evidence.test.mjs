@@ -34,7 +34,9 @@ const LEGACY_BASE_PROVIDER_IDS = Object.freeze([
 ]);
 const HISTORICAL_B894C1D_REVISION = 'b894c1d';
 const HISTORICAL_B894C1D_ARCHIVE_DIR = path.join(REPO_ROOT, 'benchmarks', HISTORICAL_B894C1D_REVISION);
-const PREVIOUS_REVISION = '8a63201';
+const HISTORICAL_8A63201_REVISION = '8a63201';
+const HISTORICAL_8A63201_ARCHIVE_DIR = path.join(REPO_ROOT, 'benchmarks', HISTORICAL_8A63201_REVISION);
+const PREVIOUS_REVISION = '93d9f89';
 const PREVIOUS_ARCHIVE_DIR = path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION);
 const LEGACY_FIRST_DIR = path.join(REPO_ROOT, 'benchmarks', LEGACY_REVISION, 'first');
 const LEGACY_RETEST_DIR = path.join(REPO_ROOT, 'benchmarks', LEGACY_REVISION, 'retest');
@@ -1086,13 +1088,13 @@ test('verifies real legacy 0780eaf repository archive and 11-vendor historical b
   assert.deepEqual(JSON.parse(cliOut), realSummary);
 });
 
-test('enforces 12-vendor requirement and supports clean first-pass archives on default revision 93d9f89', () => {
-  assert.equal(DEFAULT_REVISION, '93d9f89');
+test('enforces 12-vendor requirement and supports clean first-pass archives on default revision 89387b4', () => {
+  assert.equal(DEFAULT_REVISION, '89387b4');
   assert.equal(DEFAULT_PROVIDER_IDS.length, 12);
   assert.ok(DEFAULT_PROVIDER_IDS.includes('xiaomi'));
   assert.deepEqual([...OPTIONAL_PROVIDER_IDS], []);
 
-  // 1. Complete 12-vendor archive at default 93d9f89 with all 12 passing 7/7 in first round (no retest dir, no 403)
+  // 1. Complete 12-vendor archive at default 89387b4 with all 12 passing 7/7 in first round (no retest dir, no 403)
   {
     const { firstLogs, retestLogs } = buildAllPassTwelveVendorFixture();
     deepFreeze(firstLogs);
@@ -1119,10 +1121,10 @@ test('enforces 12-vendor requirement and supports clean first-pass archives on d
       });
       assert.deepEqual(JSON.parse(cliOut), summary);
 
-      // Reverse cross-revision check: 93d9f89 logs must be rejected against historical revisions
+      // Reverse cross-revision check: 89387b4 logs must be rejected against historical revisions
       assert.throws(
         () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
-        /gitCommit mismatch: expected "8a63201", got "93d9f89"/,
+        /gitCommit mismatch: expected "93d9f89", got "89387b4"/,
       );
       assert.throws(
         () =>
@@ -1133,22 +1135,26 @@ test('enforces 12-vendor requirement and supports clean first-pass archives on d
           ),
         (err) => {
           assert.equal(err.status, 1);
-          assert.match(err.stderr, /gitCommit mismatch: expected "8a63201", got "93d9f89"/);
+          assert.match(err.stderr, /gitCommit mismatch: expected "93d9f89", got "89387b4"/);
           return true;
         },
       );
       assert.throws(
+        () => verifyReleaseEvidence({ root: tmpDir, revision: HISTORICAL_8A63201_REVISION }),
+        /gitCommit mismatch: expected "8a63201", got "89387b4"/,
+      );
+      assert.throws(
         () => verifyReleaseEvidence({ root: tmpDir, revision: HISTORICAL_B894C1D_REVISION }),
-        /gitCommit mismatch: expected "b894c1d", got "93d9f89"/,
+        /gitCommit mismatch: expected "b894c1d", got "89387b4"/,
       );
       assert.throws(
         () => verifyReleaseEvidence({ root: tmpDir, revision: LEGACY_REVISION }),
-        /gitCommit mismatch: expected "0780eaf", got "93d9f89"/,
+        /gitCommit mismatch: expected "0780eaf", got "89387b4"/,
       );
     });
   }
 
-  // 2. Default 93d9f89 MUST reject archives missing xiaomi (only 11 vendors)
+  // 2. Default 89387b4 MUST reject archives missing xiaomi (only 11 vendors)
   {
     const { firstLogs } = buildAllPassTwelveVendorFixture();
     delete firstLogs.xiaomi;
@@ -1172,7 +1178,7 @@ test('enforces 12-vendor requirement and supports clean first-pass archives on d
     });
   }
 
-  // 3. Default 93d9f89 MUST reject 0780eaf, b894c1d, and 8a63201 logs (cross-revision splicing forbidden)
+  // 3. Default 89387b4 MUST reject 0780eaf, b894c1d, 8a63201, and 93d9f89 logs (cross-revision splicing forbidden)
   {
     const legacy12 = loadRealHistoricalBaseline(DEFAULT_PROVIDER_IDS);
     assert.throws(
@@ -1181,15 +1187,19 @@ test('enforces 12-vendor requirement and supports clean first-pass archives on d
           firstLogs: legacy12.firstLogs,
           retestLogs: legacy12.retestLogs,
         }),
-      /gitCommit mismatch: expected "93d9f89", got "0780eaf"/,
+      /gitCommit mismatch: expected "89387b4", got "0780eaf"/,
     );
     assert.throws(
       () => verifyReleaseEvidence({ root: HISTORICAL_B894C1D_ARCHIVE_DIR }),
-      /gitCommit mismatch: expected "93d9f89", got "b894c1d"/,
+      /gitCommit mismatch: expected "89387b4", got "b894c1d"/,
+    );
+    assert.throws(
+      () => verifyReleaseEvidence({ root: HISTORICAL_8A63201_ARCHIVE_DIR }),
+      /gitCommit mismatch: expected "89387b4", got "8a63201"/,
     );
     assert.throws(
       () => verifyReleaseEvidence({ root: PREVIOUS_ARCHIVE_DIR }),
-      /gitCommit mismatch: expected "93d9f89", got "8a63201"/,
+      /gitCommit mismatch: expected "89387b4", got "93d9f89"/,
     );
     assert.throws(
       () =>
@@ -1199,13 +1209,23 @@ test('enforces 12-vendor requirement and supports clean first-pass archives on d
         }),
       (err) => {
         assert.equal(err.status, 1);
-        assert.match(err.stderr, /gitCommit mismatch: expected "93d9f89", got "8a63201"/);
+        assert.match(err.stderr, /gitCommit mismatch: expected "89387b4", got "93d9f89"/);
         return true;
       },
     );
+
+    // Partial cross-revision splice: 11 logs at 89387b4 + 1 real 93d9f89 log must be rejected
+    const { firstLogs } = buildAllPassTwelveVendorFixture();
+    firstLogs.deepseek = JSON.parse(
+      fs.readFileSync(path.join(PREVIOUS_ARCHIVE_DIR, 'first', 'deepseek.json'), 'utf8'),
+    );
+    assert.throws(
+      () => verifyReleaseEvidenceRecords({ firstLogs }),
+      /\[deepseek\/first\] gitCommit mismatch: expected "89387b4", got "93d9f89"/,
+    );
   }
 
-  // 4. Default 93d9f89 MUST reject tampered passes, mixed vendors, and dirty versions
+  // 4. Default 89387b4 MUST reject tampered passes, mixed vendors, and dirty versions
   {
     const { firstLogs } = buildAllPassTwelveVendorFixture();
     firstLogs.deepseek.cases[0].toolCalls = [];
@@ -1233,7 +1253,7 @@ test('enforces 12-vendor requirement and supports clean first-pass archives on d
     );
   }
 
-  // 5. Default 93d9f89 supports optional retest recovery when a non-403 failure occurs, and rejects missing retest
+  // 5. Default 89387b4 supports optional retest recovery when a non-403 failure occurs, and rejects missing retest
   {
     const { firstLogs } = buildAllPassTwelveVendorFixture();
     const { first, retest } = buildXiaomiLogs(firstLogs, {
@@ -1290,8 +1310,8 @@ test('verifies real historical b894c1d repository archive via explicit --revisio
 });
 
 test('verifies real historical 8a63201 repository archive via explicit --revision 8a63201', () => {
-  const realSummary = verifyReleaseEvidence({ revision: PREVIOUS_REVISION });
-  assert.equal(realSummary.revision, PREVIOUS_REVISION);
+  const realSummary = verifyReleaseEvidence({ revision: HISTORICAL_8A63201_REVISION });
+  assert.equal(realSummary.revision, HISTORICAL_8A63201_REVISION);
   assert.deepEqual(realSummary.expected, [...DEFAULT_EXPECTED_CASES]);
   assert.deepEqual(
     realSummary.results.map((r) => r.id),
@@ -1315,13 +1335,123 @@ test('verifies real historical 8a63201 repository archive via explicit --revisio
 
   const cliOut = execFileSync(
     process.execPath,
-    [CHECK_SCRIPT, '--revision', PREVIOUS_REVISION],
+    [CHECK_SCRIPT, '--revision', HISTORICAL_8A63201_REVISION],
     { encoding: 'utf8' },
   );
   assert.deepEqual(JSON.parse(cliOut), realSummary);
 });
 
-test('verifies real 93d9f89 repository archive without hardcoded failure or retest assumptions', () => {
+test('verifies real historical 93d9f89 repository archive via explicit --revision 93d9f89 and rejects tampering or cross-revision splicing', () => {
+  const realSummary = verifyReleaseEvidence({ revision: PREVIOUS_REVISION });
+  assert.equal(realSummary.revision, PREVIOUS_REVISION);
+  assert.deepEqual(realSummary.expected, [...DEFAULT_EXPECTED_CASES]);
+  assert.deepEqual(
+    realSummary.results.map((r) => r.id),
+    [...DEFAULT_PROVIDER_IDS],
+  );
+  assert.equal(realSummary.results.length, 12);
+  assert.equal(realSummary.total, 84);
+  assert.equal(
+    realSummary.firstPass,
+    realSummary.results.reduce((sum, r) => sum + r.firstPass, 0),
+  );
+  assert.equal(
+    realSummary.passed,
+    realSummary.results.reduce((sum, r) => sum + r.passed, 0),
+  );
+  assert.equal(
+    realSummary.complete,
+    realSummary.results.filter((r) => !r.blocked && r.passed === realSummary.expected.length).length,
+  );
+  assert.ok(
+    realSummary.complete >= 10,
+    `Expected >=10 complete vendors in ${PREVIOUS_REVISION}, got ${realSummary.complete}`,
+  );
+
+  const cliOut = execFileSync(
+    process.execPath,
+    [CHECK_SCRIPT, '--revision', PREVIOUS_REVISION],
+    { encoding: 'utf8' },
+  );
+  assert.deepEqual(JSON.parse(cliOut), realSummary);
+
+  const withCopiedHistoricalArchive = (fn) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-real-93d9f89-'));
+    try {
+      fs.cpSync(PREVIOUS_ARCHIVE_DIR, tmpDir, { recursive: true });
+      return fn(tmpDir);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  };
+
+  // Reject missing vendor log
+  withCopiedHistoricalArchive((tmpDir) => {
+    fs.rmSync(path.join(tmpDir, 'first', 'openai.json'));
+    assert.throws(
+      () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
+      /Missing first-round log for provider "openai"/,
+    );
+  });
+
+  // Reject tampered passed case (stripped toolCalls)
+  const passingProvider = realSummary.results.find((r) => r.firstPass > 0);
+  assert.ok(passingProvider, 'Expected at least one provider with a first-round pass');
+  withCopiedHistoricalArchive((tmpDir) => {
+    const logPath = path.join(tmpDir, 'first', `${passingProvider.id}.json`);
+    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'));
+    const passedCase = log.cases.find((c) => c.passed === true);
+    assert.ok(passedCase, `Expected at least one passed case in ${passingProvider.id}`);
+    passedCase.toolCalls = [];
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
+      /Missing real tool evidence/,
+    );
+  });
+
+  // Reject mixed vendor / model impersonation
+  withCopiedHistoricalArchive((tmpDir) => {
+    const logPath = path.join(tmpDir, 'first', 'deepseek.json');
+    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'));
+    log.configuredModel = 'gpt-6.2-sol';
+    log.reportedModelVersion = 'gpt-6.2-sol';
+    for (const c of log.cases) c.reportedModelVersion = 'gpt-6.2-sol';
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
+      /does not match provider "deepseek"/,
+    );
+  });
+
+  // Reject dirty gitCommit and cross-revision splicing (both 89387b4 and 8a63201)
+  withCopiedHistoricalArchive((tmpDir) => {
+    const logPath = path.join(tmpDir, 'first', 'deepseek.json');
+    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'));
+    log.gitCommit = 'dirty';
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
+      /Invalid gitCommit/,
+    );
+
+    log.gitCommit = DEFAULT_REVISION;
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
+      /gitCommit mismatch: expected "93d9f89", got "89387b4"/,
+    );
+
+    log.gitCommit = HISTORICAL_8A63201_REVISION;
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => verifyReleaseEvidence({ root: tmpDir, revision: PREVIOUS_REVISION }),
+      /gitCommit mismatch: expected "93d9f89", got "8a63201"/,
+    );
+  });
+});
+
+test('verifies real 89387b4 repository archive without hardcoded failure or retest assumptions', () => {
   const realSummary = verifyReleaseEvidence();
   assert.equal(realSummary.revision, DEFAULT_REVISION);
   assert.deepEqual(realSummary.expected, [...DEFAULT_EXPECTED_CASES]);
@@ -1411,7 +1541,7 @@ test('verifies real 93d9f89 repository archive without hardcoded failure or rete
     fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
     assert.throws(
       () => verifyReleaseEvidence({ root: tmpDir }),
-      /gitCommit mismatch: expected "93d9f89", got "8a63201"/,
+      /gitCommit mismatch: expected "89387b4", got "93d9f89"/,
     );
   });
 });
@@ -1709,7 +1839,7 @@ test('allows exact vendor path-prefix alias of the same model while preserving r
     );
   }
 
-  // 2. End-to-end 93d9f89 fixture: Anthropic top=claude-sonnet-5-5 with Case-03 returning anthropic/claude-sonnet-5-5
+  // 2. End-to-end 89387b4 fixture: Anthropic top=claude-sonnet-5-5 with Case-03 returning anthropic/claude-sonnet-5-5
   {
     const { firstLogs } = buildAllPassTwelveVendorFixture({ revision: DEFAULT_REVISION });
     firstLogs.anthropic.reportedModelVersion = 'claude-sonnet-5-5';

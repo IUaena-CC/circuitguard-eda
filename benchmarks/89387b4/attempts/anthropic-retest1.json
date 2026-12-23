@@ -1,0 +1,46 @@
+{
+  "id": "anthropic",
+  "phase": "retest",
+  "model": "claude-sonnet-5-5",
+  "casesScope": [
+    "Case-03",
+    "Case-05A",
+    "Case-05B"
+  ],
+  "status": "complete_partial",
+  "recoveredFromIncomplete": false,
+  "completeLog": true,
+  "allPassed": false,
+  "verifiedFullRun": false,
+  "blocked403": false,
+  "passedCases": 2,
+  "totalCases": 3,
+  "gitCommit": "89387b4",
+  "reportedModelVersion": "anthropic/claude-sonnet-5-5",
+  "exitClean": true,
+  "selectedLogPath": "anthropic/subsets/Case-03_Case-05A_Case-05B/logs/anthropic.json",
+  "warnings": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "startedAt": "2026-12-23T05:50:13.358Z",
+      "durationMs": 95417,
+      "outDir": "anthropic",
+      "logPath": "anthropic/subsets/Case-03_Case-05A_Case-05B/logs/anthropic.json",
+      "exitCode": 1,
+      "signal": null,
+      "spawnError": null,
+      "complete": true,
+      "validationError": null,
+      "allPassed": false,
+      "passedCases": 2,
+      "totalCases": 3,
+      "blocked403": false,
+      "verifiedFullRun": false,
+      "gitCommit": "89387b4",
+      "reportedModelVersion": "anthropic/claude-sonnet-5-5",
+      "exitClean": true,
+      "warnings": []
+    }
+  ]
+}

@@ -43,7 +43,7 @@ xAI 的首次进程以 3221226505 退出且无完整日志；重新完整运行�
 
 ```sh
 npm ci
-node scripts/check-release-evidence.mjs
+node scripts/check-release-evidence.mjs --revision 8a63201
 node scripts/check-release-evidence.mjs --revision 0780eaf
 node scripts/bench-release.mjs
 ```

@@ -5,7 +5,7 @@ import { isVerifiedRun } from '../benchmarks/evidence.mjs';
 
 // Verify an immutable release-evidence archive. A partial rerun never counts as a complete first run.
 
-export const DEFAULT_REVISION = '93d9f89';
+export const DEFAULT_REVISION = '89387b4';
 export const LEGACY_REVISION = '0780eaf';
 export const DEFAULT_PROVIDER_IDS = Object.freeze([
   'anthropic',

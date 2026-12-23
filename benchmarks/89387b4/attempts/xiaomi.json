@@ -1,0 +1,50 @@
+{
+  "id": "xiaomi",
+  "phase": "first",
+  "model": "mimo-v2.6-pro",
+  "casesScope": [
+    "Case-01",
+    "Case-01B",
+    "Case-02",
+    "Case-03",
+    "Case-04",
+    "Case-05A",
+    "Case-05B"
+  ],
+  "status": "complete_all_passed",
+  "recoveredFromIncomplete": false,
+  "completeLog": true,
+  "allPassed": true,
+  "verifiedFullRun": true,
+  "blocked403": false,
+  "passedCases": 7,
+  "totalCases": 7,
+  "gitCommit": "89387b4",
+  "reportedModelVersion": "mimo-v2.6-pro",
+  "exitClean": true,
+  "selectedLogPath": "xiaomi/logs/xiaomi.json",
+  "warnings": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "startedAt": "2026-12-23T05:43:58.450Z",
+      "durationMs": 335819,
+      "outDir": "xiaomi",
+      "logPath": "xiaomi/logs/xiaomi.json",
+      "exitCode": 0,
+      "signal": null,
+      "spawnError": null,
+      "complete": true,
+      "validationError": null,
+      "allPassed": true,
+      "passedCases": 7,
+      "totalCases": 7,
+      "blocked403": false,
+      "verifiedFullRun": true,
+      "gitCommit": "89387b4",
+      "reportedModelVersion": "mimo-v2.6-pro",
+      "exitClean": true,
+      "warnings": []
+    }
+  ]
+}

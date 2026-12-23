@@ -11,10 +11,16 @@ import {
   listArchiveFiles,
 } from '../scripts/preflight-check.mjs';
 import { validateStrictReport } from '../scripts/preflight-check.mjs';
-import { DEFAULT_REVISION, LEGACY_REVISION } from '../scripts/check-release-evidence.mjs';
+import {
+  DEFAULT_EXPECTED_CASES,
+  DEFAULT_PROVIDER_IDS,
+  DEFAULT_REVISION,
+  LEGACY_REVISION,
+} from '../scripts/check-release-evidence.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
-const HISTORICAL_REVISION = '8a63201';
+const PREVIOUS_REVISION = '93d9f89';
+const HISTORICAL_8A63201_REVISION = '8a63201';
 // Built at runtime so this test file itself never matches the secret patterns.
 const FAKE_KEY = ['sk', 'abcdefghijklmnopqrstuv'].join('-');
 const FAKE_HOME = ['', 'home', 'someone', 'secret'].join('/');
@@ -118,39 +124,172 @@ test('real Git root keeps tracked-file checks', (t) => {
   assert.throws(() => checkSecretHygiene(root), /ignored-untracked\.md \(API key pattern\)/);
 });
 
-test('historical 8a63201 and 0780eaf evidence still pass with explicit revision and fail when missing or tampered', () => {
-  const prev = checkCurrentEvidence(REPO_ROOT, HISTORICAL_REVISION);
-  assert.equal(prev.summary.revision, HISTORICAL_REVISION);
-  assert.match(prev.detail, new RegExp(HISTORICAL_REVISION));
-  assert.equal(prev.summary.results.length, 12);
-  assert.equal(prev.summary.total, 84);
-  assert.ok(prev.summary.complete >= 10);
+function buildTempArchiveForRevision(revision = DEFAULT_REVISION) {
+  const copy = mkTmp();
+  const strictBody = fs.readFileSync(
+    path.join(REPO_ROOT, 'docs/reports', `strict-${PREVIOUS_REVISION}.json`),
+    'utf8',
+  );
+  write(copy, `docs/reports/strict-${revision}.json`, strictBody);
+  const templateDir = path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION, 'first');
+  const deepseekTemplate = JSON.parse(fs.readFileSync(path.join(templateDir, 'deepseek.json'), 'utf8'));
+  const passedByCase = Object.fromEntries(deepseekTemplate.cases.map((c) => [c.caseId, c]));
+  for (const id of DEFAULT_PROVIDER_IDS) {
+    const src = JSON.parse(fs.readFileSync(path.join(templateDir, `${id}.json`), 'utf8'));
+    const model = src.reportedModelVersion;
+    const log = {
+      timestamp: '2026-12-23T06:00:00.000Z',
+      gitCommit: revision,
+      command: `node benchmarks/run_multi_model_bench.mjs --provider ${id} --model ${src.configuredModel} --cases ${DEFAULT_EXPECTED_CASES.join(',')}`,
+      providerId: src.providerId,
+      toolScope: src.toolScope,
+      vendorName: src.vendorName,
+      protocol: src.protocol,
+      via: src.via,
+      configuredModel: src.configuredModel,
+      reportedModelVersion: model,
+      allPassed: true,
+      cases: DEFAULT_EXPECTED_CASES.map((caseId) => {
+        const clone = structuredClone(passedByCase[caseId]);
+        clone.reportedModelVersion = model;
+        return clone;
+      }),
+    };
+    write(copy, `benchmarks/${revision}/first/${id}.json`, `${JSON.stringify(log, null, 2)}\n`);
+  }
+  return copy;
+}
+
+test('historical 93d9f89, 8a63201, and 0780eaf evidence still pass with explicit revision and fail when missing or tampered', () => {
+  const prev93 = checkCurrentEvidence(REPO_ROOT, PREVIOUS_REVISION);
+  assert.equal(prev93.summary.revision, PREVIOUS_REVISION);
+  assert.match(prev93.detail, new RegExp(PREVIOUS_REVISION));
+  assert.equal(prev93.summary.results.length, 12);
+  assert.equal(prev93.summary.total, 84);
+  assert.ok(prev93.summary.complete >= 10);
+
+  const prev8a = checkCurrentEvidence(REPO_ROOT, HISTORICAL_8A63201_REVISION);
+  assert.equal(prev8a.summary.revision, HISTORICAL_8A63201_REVISION);
+  assert.match(prev8a.detail, new RegExp(HISTORICAL_8A63201_REVISION));
+  assert.equal(prev8a.summary.results.length, 12);
+  assert.equal(prev8a.summary.total, 84);
+  assert.ok(prev8a.summary.complete >= 10);
 
   const legacy = checkCurrentEvidence(REPO_ROOT, LEGACY_REVISION);
   assert.equal(legacy.summary.revision, LEGACY_REVISION);
   assert.match(legacy.detail, new RegExp(LEGACY_REVISION));
   assert.ok(legacy.summary.complete > 0);
 
-  const copy = mkTmp();
-  fs.cpSync(path.join(REPO_ROOT, 'benchmarks', HISTORICAL_REVISION), path.join(copy, 'benchmarks', HISTORICAL_REVISION), { recursive: true });
-  const strictRel = `docs/reports/strict-${HISTORICAL_REVISION}.json`;
-  write(copy, strictRel, fs.readFileSync(path.join(REPO_ROOT, strictRel), 'utf8'));
-  assert.ok(checkCurrentEvidence(copy, HISTORICAL_REVISION).summary.complete >= 10);
-  fs.rmSync(path.join(copy, 'benchmarks', HISTORICAL_REVISION, 'first', 'openai.json'));
-  assert.throws(() => checkCurrentEvidence(copy, HISTORICAL_REVISION), /Missing first-round log/);
+  // Isolated copy of 93d9f89 passes explicitly, rejects default 89387b4, missing vendor, and cross-revision splice
+  {
+    const copy = mkTmp();
+    fs.cpSync(path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION), path.join(copy, 'benchmarks', PREVIOUS_REVISION), { recursive: true });
+    const strictRel = `docs/reports/strict-${PREVIOUS_REVISION}.json`;
+    write(copy, strictRel, fs.readFileSync(path.join(REPO_ROOT, strictRel), 'utf8'));
+    assert.ok(checkCurrentEvidence(copy, PREVIOUS_REVISION).summary.complete >= 10);
+    assert.throws(() => checkCurrentEvidence(copy), /strict report/);
+
+    const logPath = path.join(copy, 'benchmarks', PREVIOUS_REVISION, 'first', 'deepseek.json');
+    const orig = fs.readFileSync(logPath, 'utf8');
+    const tampered = JSON.parse(orig);
+    tampered.gitCommit = DEFAULT_REVISION;
+    fs.writeFileSync(logPath, `${JSON.stringify(tampered, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => checkCurrentEvidence(copy, PREVIOUS_REVISION),
+      /gitCommit mismatch: expected "93d9f89", got "89387b4"/,
+    );
+    fs.writeFileSync(logPath, orig, 'utf8');
+
+    fs.rmSync(path.join(copy, 'benchmarks', PREVIOUS_REVISION, 'first', 'openai.json'));
+    assert.throws(() => checkCurrentEvidence(copy, PREVIOUS_REVISION), /Missing first-round log/);
+  }
+
+  // Isolated copy of 8a63201 passes explicitly and fails when a vendor log is missing
+  {
+    const copy = mkTmp();
+    fs.cpSync(path.join(REPO_ROOT, 'benchmarks', HISTORICAL_8A63201_REVISION), path.join(copy, 'benchmarks', HISTORICAL_8A63201_REVISION), { recursive: true });
+    const strictRel = `docs/reports/strict-${HISTORICAL_8A63201_REVISION}.json`;
+    write(copy, strictRel, fs.readFileSync(path.join(REPO_ROOT, strictRel), 'utf8'));
+    assert.ok(checkCurrentEvidence(copy, HISTORICAL_8A63201_REVISION).summary.complete >= 10);
+    fs.rmSync(path.join(copy, 'benchmarks', HISTORICAL_8A63201_REVISION, 'first', 'openai.json'));
+    assert.throws(() => checkCurrentEvidence(copy, HISTORICAL_8A63201_REVISION), /Missing first-round log/);
+  }
 });
 
-test('current 93d9f89 evidence passes from source tree, fails when missing, tampered, mixed-vendor, or dirty', () => {
-  assert.equal(DEFAULT_REVISION, '93d9f89');
+test('default 89387b4 checkCurrentEvidence passes on valid temp archive and fails when missing, tampered, mixed-vendor, dirty, or cross-revision', () => {
+  assert.equal(DEFAULT_REVISION, '89387b4');
+
+  const empty = mkTmp();
+  assert.throws(() => checkCurrentEvidence(empty), /strict report/);
+
+  // Clean synthetic temp archive passes; missing vendor log fails
+  {
+    const copy = buildTempArchiveForRevision(DEFAULT_REVISION);
+    const res = checkCurrentEvidence(copy);
+    assert.equal(res.summary.revision, DEFAULT_REVISION);
+    assert.match(res.detail, new RegExp(DEFAULT_REVISION));
+    assert.equal(res.summary.results.length, 12);
+    assert.equal(res.summary.total, 84);
+    assert.equal(res.summary.complete, 12);
+    fs.rmSync(path.join(copy, 'benchmarks', DEFAULT_REVISION, 'first', 'openai.json'));
+    assert.throws(() => checkCurrentEvidence(copy), /Missing first-round log/);
+  }
+
+  // Tampered passed case fails
+  {
+    const copy = buildTempArchiveForRevision(DEFAULT_REVISION);
+    const logPath = path.join(copy, 'benchmarks', DEFAULT_REVISION, 'first', 'deepseek.json');
+    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'));
+    log.cases[0].toolCalls = [];
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(() => checkCurrentEvidence(copy), /Missing real tool evidence/);
+  }
+
+  // Mixed vendor fails
+  {
+    const copy = buildTempArchiveForRevision(DEFAULT_REVISION);
+    const logPath = path.join(copy, 'benchmarks', DEFAULT_REVISION, 'first', 'deepseek.json');
+    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'));
+    log.configuredModel = 'gpt-6.2-sol';
+    log.reportedModelVersion = 'gpt-6.2-sol';
+    for (const c of log.cases) c.reportedModelVersion = 'gpt-6.2-sol';
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(() => checkCurrentEvidence(copy), /does not match provider "deepseek"/);
+  }
+
+  // Dirty gitCommit and historical revision splices (93d9f89 / 8a63201) fail
+  {
+    const copy = buildTempArchiveForRevision(DEFAULT_REVISION);
+    const logPath = path.join(copy, 'benchmarks', DEFAULT_REVISION, 'first', 'deepseek.json');
+    const log = JSON.parse(fs.readFileSync(logPath, 'utf8'));
+    log.gitCommit = 'dirty';
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(() => checkCurrentEvidence(copy), /Invalid gitCommit/);
+
+    log.gitCommit = PREVIOUS_REVISION;
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => checkCurrentEvidence(copy),
+      /gitCommit mismatch: expected "89387b4", got "93d9f89"/,
+    );
+
+    log.gitCommit = HISTORICAL_8A63201_REVISION;
+    fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
+    assert.throws(
+      () => checkCurrentEvidence(copy),
+      /gitCommit mismatch: expected "89387b4", got "8a63201"/,
+    );
+  }
+});
+
+test('real 89387b4 repository evidence passes from source tree without hardcoded counts and rejects tampering', () => {
+  assert.equal(DEFAULT_REVISION, '89387b4');
   const ok = checkCurrentEvidence(REPO_ROOT);
   assert.equal(ok.summary.revision, DEFAULT_REVISION);
   assert.match(ok.detail, new RegExp(DEFAULT_REVISION));
   assert.equal(ok.summary.results.length, 12);
   assert.equal(ok.summary.total, 84);
   assert.ok(ok.summary.complete >= 10);
-
-  const empty = mkTmp();
-  assert.throws(() => checkCurrentEvidence(empty), /strict report/);
 
   const strictRel = `docs/reports/strict-${DEFAULT_REVISION}.json`;
   const makeCopy = () => {
@@ -206,23 +345,31 @@ test('current 93d9f89 evidence passes from source tree, fails when missing, tamp
     fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
     assert.throws(() => checkCurrentEvidence(copy), /Invalid gitCommit/);
 
-    log.gitCommit = HISTORICAL_REVISION;
+    log.gitCommit = PREVIOUS_REVISION;
     fs.writeFileSync(logPath, `${JSON.stringify(log, null, 2)}\n`, 'utf8');
-    assert.throws(() => checkCurrentEvidence(copy), /gitCommit mismatch/);
+    assert.throws(
+      () => checkCurrentEvidence(copy),
+      /gitCommit mismatch: expected "89387b4", got "93d9f89"/,
+    );
   }
 });
 
-test('only legacy or historical logs (no current 93d9f89 archive) is not enough', () => {
+test('only legacy or historical logs (no current 89387b4 archive) is not enough', () => {
   const root = mkTmp();
   const validStrictBody = fs.readFileSync(
-    path.join(REPO_ROOT, 'docs/reports', `strict-${HISTORICAL_REVISION}.json`),
+    path.join(REPO_ROOT, 'docs/reports', `strict-${PREVIOUS_REVISION}.json`),
     'utf8',
   );
   write(root, `docs/reports/strict-${DEFAULT_REVISION}.json`, validStrictBody);
   write(root, 'benchmarks/logs/openai.json', '{}');
   fs.cpSync(
-    path.join(REPO_ROOT, 'benchmarks', HISTORICAL_REVISION),
-    path.join(root, 'benchmarks', HISTORICAL_REVISION),
+    path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION),
+    path.join(root, 'benchmarks', PREVIOUS_REVISION),
+    { recursive: true },
+  );
+  fs.cpSync(
+    path.join(REPO_ROOT, 'benchmarks', HISTORICAL_8A63201_REVISION),
+    path.join(root, 'benchmarks', HISTORICAL_8A63201_REVISION),
     { recursive: true },
   );
   assert.throws(() => checkCurrentEvidence(root), /Missing release evidence archive directory/);
@@ -230,7 +377,7 @@ test('only legacy or historical logs (no current 93d9f89 archive) is not enough'
 
 test('strict report validation rejects {} and every tampered field', () => {
   const real = JSON.parse(
-    fs.readFileSync(path.join(REPO_ROOT, 'docs/reports', `strict-${HISTORICAL_REVISION}.json`), 'utf8'),
+    fs.readFileSync(path.join(REPO_ROOT, 'docs/reports', `strict-${PREVIOUS_REVISION}.json`), 'utf8'),
   );
   const clone = () => structuredClone(real);
   assert.equal(validateStrictReport(clone()).files, 24);
@@ -267,15 +414,17 @@ test('checkCurrentEvidence rejects tampered or empty-object strict report', () =
   write(root, rel, '{not json');
   assert.throws(() => checkCurrentEvidence(root), /Invalid JSON in strict report/);
 
-  const histRoot = mkTmp();
-  const histRel = `docs/reports/strict-${HISTORICAL_REVISION}.json`;
-  fs.cpSync(
-    path.join(REPO_ROOT, 'benchmarks', HISTORICAL_REVISION),
-    path.join(histRoot, 'benchmarks', HISTORICAL_REVISION),
-    { recursive: true },
-  );
-  write(histRoot, histRel, '{}');
-  assert.throws(() => checkCurrentEvidence(histRoot, HISTORICAL_REVISION), /Invalid strict-8a63201\.json/);
-  write(histRoot, histRel, '{not json');
-  assert.throws(() => checkCurrentEvidence(histRoot, HISTORICAL_REVISION), /Invalid JSON in strict report/);
+  for (const rev of [PREVIOUS_REVISION, HISTORICAL_8A63201_REVISION]) {
+    const histRoot = mkTmp();
+    const histRel = `docs/reports/strict-${rev}.json`;
+    fs.cpSync(
+      path.join(REPO_ROOT, 'benchmarks', rev),
+      path.join(histRoot, 'benchmarks', rev),
+      { recursive: true },
+    );
+    write(histRoot, histRel, '{}');
+    assert.throws(() => checkCurrentEvidence(histRoot, rev), new RegExp(`Invalid strict-${rev}\\.json`));
+    write(histRoot, histRel, '{not json');
+    assert.throws(() => checkCurrentEvidence(histRoot, rev), /Invalid JSON in strict report/);
+  }
 });
