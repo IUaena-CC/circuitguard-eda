@@ -17,4 +17,4 @@
 
 全量回归 126/126。离线回归 115/115（另在独立系统临时目录解压 ZIP，无 `.git`/`.env`，`npm ci`、类型检查、3 例离线审计、离线 115、严格 24/24 通过；预检已支持 ZIP 并在独立解压目录通过）。严格格式校验 8 个工程 24 个文件，0 错误、19 警告。
 
-后续独立解包评审修订新增预检、Sidecar 安全和无模型提示测试，141/141 全量、130/130 离线通过，详见 [JUDGE_REVIEW.md](JUDGE_REVIEW.md)；后续 2026-12-20/22 独立量化（M1–M4）、A1 多宿主闭环与最新 `93d9f89` 同版 12 家实测及 191/191（离线 180/180）回归见 [ACCEPTANCE.md](ACCEPTANCE.md) 与 [`benchmarks/93d9f89/README.md`](../benchmarks/93d9f89/README.md)。
+后续独立解包评审修订新增预检、Sidecar 安全和无模型提示测试，141/141 全量、130/130 离线通过，详见 [JUDGE_REVIEW.md](JUDGE_REVIEW.md)；2026-12-20/22 独立量化（M1–M4）、A1 多宿主闭环与录像基线 `93d9f89` 实测（阶段性全量 191/191、离线 180/180）见 [`benchmarks/93d9f89/README.md`](../benchmarks/93d9f89/README.md)；2026-12-23 最新有界原生布线加固版本 `89387b4` 的 12 家模型实测、严格校验（[`strict-89387b4.json`](reports/strict-89387b4.json)）、最终回归（全量 199/199、独立源码 ZIP 离线 188/188、归档工具 31/31）及可复现扩展说明见 [ACCEPTANCE.md](ACCEPTANCE.md)、[FINAL_JUDGE_ACCEPTANCE.md](FINAL_JUDGE_ACCEPTANCE.md) 与 [`benchmarks/89387b4/README.md`](../benchmarks/89387b4/README.md)。

@@ -1,6 +1,6 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
-> 本地候选版包含扩展 **0.2.5** 与最新真实多窗口连续录屏成片（总时长 `03:42`，静音配克制中文字幕，无合成旁白/假动画；多宿主只读实测状态：`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`），尚未发布。CLI、Sidecar、MCP 与扩展统一为 0.2.5。[最新实录记录](docs/DEMO_RECORDING_025.md) · [成片分镜](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md) · [独立终审记录](docs/FINAL_JUDGE_ACCEPTANCE.md)
+> 本地候选版包含扩展 **0.2.5**（可复现打包与旧真机实装仅换行不同，已独立重建 SHA 相同）与真实多窗口连续录屏成片（总时长 `03:42`，基于 `93d9f89` 真实原始录像精剪、画面和字幕保持历史时点真实；静音配克制中文字幕，无合成旁白/假动画；多宿主只读实测状态：`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`），最新 A2 引擎实证另记于 [`89387b4`](benchmarks/89387b4/README.md)，**当前尚未推送，公开发布待用户**。CLI、Sidecar、MCP 与扩展统一为 0.2.5。[最新实录记录](docs/DEMO_RECORDING_025.md) · [成片分镜](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md) · [独立终审记录](docs/FINAL_JUDGE_ACCEPTANCE.md)
 
 ## 从候选 ZIP 开始
 
@@ -8,19 +8,19 @@
 
 > 公开 GitHub `main` 仍是旧版；本地候选 `0.2.5`（CLI、Sidecar、MCP、扩展）尚未推送或发布。候选 ZIP 不含 `.git`、`.env`。
 
-1. **解压并离线自检**：先解压 RC 外层包，再解压其中的 `CircuitGuard-<提交号>-source.zip`，进入其中的 `circuitguard-eda` 源码目录（外层根目录所附 Markdown 为快速预览副本，点击文内相对链接与附图请在解压后的 `circuitguard-eda/` 内打开）。需 Node.js `22.18+`（22.x）或 `23.6+`，推荐 24 LTS。依次运行 `npm ci`、`npm run typecheck`、`npm run preflight`（预检已支持 ZIP 并在独立解压目录通过）、`node scripts/check-release-evidence.mjs`、`npm run test:offline`。2026-12-22 上一候选版独立源码 ZIP 解包实测：`npm ci`、类型检查、无 Git 预检与 180/180 离线测试通过；当前工作区严格校验 24/24 通过（[`strict-93d9f89.json`](docs/reports/strict-93d9f89.json)）。
+1. **解压并离线自检**：先解压 RC 外层包，再解压其中的 `CircuitGuard-<提交号>-source.zip`，进入其中的 `circuitguard-eda` 源码目录（外层根目录所附 Markdown 为快速预览副本，点击文内相对链接与附图请在解压后的 `circuitguard-eda/` 内打开）。需 Node.js `22.18+`（22.x）或 `23.6+`，推荐 24 LTS。依次运行 `npm ci`、`npm run typecheck`、`npm run preflight`（预检已支持 ZIP 并在独立解压目录通过）、`node scripts/check-release-evidence.mjs`（默认核验 `89387b4`；核验录像历史基线 `93d9f89` 加 `--revision 93d9f89`）、`npm run test:offline`。最终回归全量 `199/199`、独立源码 ZIP 离线 `188/188`，零失败、零跳过；Case-03 连续 `3/3`，归档工具专项 `31/31`；当前 `89387b4` 严格校验 8 工程 24 文件 0 错误 19 警告（[`strict-89387b4.json`](docs/reports/strict-89387b4.json)）。
 2. **无密钥可演示**：离线审计（Case-01、04、05B）、报告与 `fix --dry-run` 预演。确定性修复与五重门禁需本机嘉立创 EDA 专业版 `4.1.118+` 及其 `lceda-pro` CLI；先运行 `node bin/circuitguard.mjs doctor` 确认。
 3. **模型与报价需自备凭据**：`agent`、小窗 AI 对话、模型横向实测和嘉立创开放平台报价需在本地 `.env` 复制 `.env.example` 为 `.env`，按需填入自己的凭据，重新启动 Sidecar 后刷新小窗。模型调用可能产生费用，报价仅查询；密钥不随 ZIP 或 `.eext` 发布。
-4. **扩展**：`npm run build:ext` 生成 `circuitguard-eda-assistant-0.2.5.eext` 后导入，见[插件手册](extensions/circuitguard-jlc-ext/README.md)。当前 0.2.5 扩展采用 LF 规范化可复现打包，SHA-256 为 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`；旧真机实装包 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 的全部条目规范化后与当前包相同（见[复现证据](docs/reports/eext-repro-evidence.json)）。
-5. **指标口径**：已完成 [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md)（含 [M4 微线段根因与严格全板对照](docs/M4_MICRO_TRACE.md)）、[`93d9f89` 最新 12 家 × 7 例多模型同版全量重跑](benchmarks/93d9f89/README.md)（12/12 完整调度、10 家全过、70/84）与 [A1 历史独立复验](docs/HOST_INTEGRATION_025.md)（2026-12-20，12/12 工具、两宿主闭环）。样本统计、适用边界与原始 JSON 均可复核；历史 `8a63201`、`0780eaf`、`8b3455d` 单独归档不混计。
+4. **扩展**：`npm run build:ext` 生成 `circuitguard-eda-assistant-0.2.5.eext` 后导入，见[插件手册](extensions/circuitguard-jlc-ext/README.md)。当前 0.2.5 扩展采用 LF 规范化可复现打包，SHA-256 为 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`；与旧真机实装包 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 仅文本换行格式不同，五项归档条目规范化后完全一致且已在独立源码解包环境中独立重建得到相同 SHA-256（见[复现证据](docs/reports/eext-repro-evidence.json)）。
+5. **指标口径**：已完成 [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md)（含 [M4 微线段根因与严格全板对照](docs/M4_MICRO_TRACE.md)）、[`89387b4` 最新 12 家 × 7 例多模型同版实测](benchmarks/89387b4/README.md)（原始 12 家调度 `60/84` / 8 家完整；智谱经已配置 TokenHub 整套 `7/7` 替换后选定首轮 `67/84`；Anthropic 定向复测两轮 2/3 → 3/3 后最终 `70/84` / 10 家完整；Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，详见[证据选择记录](benchmarks/89387b4/attempts/selection.json)）与 [A1 历史独立复验](docs/HOST_INTEGRATION_025.md)（2026-12-20，12/12 工具、两宿主闭环）。样本统计、适用边界与原始 JSON 均可复核；录像基线 `93d9f89` 及历史 `8a63201`、`0780eaf`、`8b3455d` 各自单独归档不混计。
 
 > **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **最新 A2 评测源码**：`93d9f89` ｜ **多模型实测**：[`93d9f89` 12×7 汇总（10 家完成全部七例）](benchmarks/93d9f89/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-93d9f89.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[`8a63201` 历史 12×7 归档](benchmarks/8a63201/README.md) · [旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 独立宿主报告](docs/HOST_INTEGRATION_025.md) · [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md) · [M4 微线段专项](docs/M4_MICRO_TRACE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
+> **参赛赛道**：AI Agent 赛道 ｜ **最新 A2 评测源码**：`89387b4` ｜ **多模型实测**：[`89387b4` 12×7 汇总（选定首轮 67/84 · 原始 60/84 · 最终 70/84 · 10 家完整）](benchmarks/89387b4/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-89387b4.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[`93d9f89` 录像基线归档](benchmarks/93d9f89/README.md) · [`8a63201` 历史 12×7 归档](benchmarks/8a63201/README.md) · [旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[独立终审记录](docs/FINAL_JUDGE_ACCEPTANCE.md) · [安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 独立宿主报告](docs/HOST_INTEGRATION_025.md) · [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md) · [M4 微线段专项](docs/M4_MICRO_TRACE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
 [![JLCEDA Extension Historical](https://img.shields.io/badge/Historical%20Release-v0.2.3%20.eext%20(%E6%9C%AA%E5%8F%91%E6%96%B0%E7%89%88)-64748b)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
 [![Bilibili Historical Demo](https://img.shields.io/badge/Bilibili-%E5%8E%86%E5%8F%B2%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
-[七例模型实测（93d9f89）](benchmarks/93d9f89/README.md) · [历史归档（8a63201）](benchmarks/8a63201/README.md) · [历史模型矩阵（8b3455d）](benchmarks/multi_model_matrix.md)
+[最新七例模型实测（89387b4）](benchmarks/89387b4/README.md) · [录像基线归档（93d9f89）](benchmarks/93d9f89/README.md) · [历史归档（8a63201）](benchmarks/8a63201/README.md) · [历史模型矩阵（8b3455d）](benchmarks/multi_model_matrix.md)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
 [严格校验与安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
@@ -30,11 +30,14 @@
 
 **当前版本状态与修图边界**
 - **修图边界**：默认在小窗隔离副本中试修；只允许写入板、原理图、图页与 PCB 一一对应的单板工程；原始 `Case-01` 必须保留 `100 µF` 的 `C1` 并返回 `MANUAL_REVIEW_REQUIRED` 提示人工复核。
-- **独立量化**：M1 241/241 已连接引脚－网络对；M2 46/46 参数检查、8/8 UNKNOWN；M3 10/10 去除完全重复项的高危实例（9 个严格根场景），Case-04 零误报；M4 14/14 VBUS 目标线段与去耦目标定位，最大数值误差 `0.0042 mm`，两板全板 ID 严格一致（Case-02 `87/87`、Case-03 `98/98`，已在 `4.1.123` 实测确认微线段阈值与等价性）。[微线段根因与修复](docs/M4_MICRO_TRACE.md) · [严格校验 `strict-93d9f89.json`](docs/reports/strict-93d9f89.json) · [报告与原始数据](docs/QUANTITATIVE_VALIDATION.md)。
+- **独立量化**：M1 241/241 已连接引脚－网络对；M2 46/46 参数检查、8/8 UNKNOWN；M3 10/10 去除完全重复项的高危实例（9 个严格根场景），Case-04 零误报；M4 14/14 VBUS 目标线段与去耦目标定位，最大数值误差 `0.0042 mm`，两板全板 ID 严格一致（Case-02 `87/87`、Case-03 `98/98`，已在 `4.1.123` 实测确认微线段阈值与等价性）。[微线段根因与修复](docs/M4_MICRO_TRACE.md) · [最新严格校验 `strict-89387b4.json`](docs/reports/strict-89387b4.json) · [报告与原始数据](docs/QUANTITATIVE_VALIDATION.md)。
 - **A1 多宿主独立复验（2026-12-20 保留）**：本机 Antigravity CLI（Gemini Helium Extra High）和 Codex CLI 均完成审查、预演、隔离试修及独立五门禁复检，原始工程哈希一致；真实 stdio `12/12` 工具调用通过。[宿主报告](docs/HOST_INTEGRATION_025.md)。
-- **严格校验与测试**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（证据：[`docs/reports/strict-93d9f89.json`](docs/reports/strict-93d9f89.json)）；上一候选全量 `191/191`、独立解包离线 `180/180`；本次原生补布修复后全量 `197/197`，零失败、零跳过。
-- **A2 最新同版实测（`93d9f89`）**：0.2.5 引擎在最新同版引擎 `93d9f89` 上完成 12 家 × 7 例全量重跑。正式调度前一次预备运行因 EDA 就绪超时中断，保留于 [`interrupted-preflight.log`](benchmarks/93d9f89/attempts/interrupted-preflight.log) 且未计分；正式运行 12/12 厂商一次完成（无 xAI 单独重跑），完整归档 70/84、10 家厂商首轮各通过全部 7 例，Gemini 和 Qwen 各有 7 项 HTTP 403 计入分母（Anthropic `Case-03` 返回可验证的 `anthropic/claude-sonnet-5-5` 厂商前缀；DeepSeek 请求 `deepseek-chat`、实际返回 `deepseek-flash`；小米 MiMo `Case-03` 出现一次 `apply_atomic_autofix` 工具异常并于同轮重试恢复）。[逐厂商日志、实测型号和复现步骤](benchmarks/93d9f89/README.md)；历史 [`8a63201`](benchmarks/8a63201/README.md) 单独归档不混计。
-- **最新真机实录与历史材料区分**：最新参赛实录（总时长 `03:42`，静音 + 克制中文字幕，无合成旁白/假动画）由 6 个真实录屏场次按序精剪而成：① `00:00` 嘉立创 EDA 专业版 `4.1.123` Case-01 原生窗口录屏保留 69.5 秒（实装 `0.2.5` 扩展小窗在线、原生 `quick_audit_highlight`、2 项 Critical 反馈过压与 `C1` 耐压不足，新导出非空双画布 PNG 及 HTML/JSON/MD）；② `01:10` 现场打开新生成的单文件 HTML 报告；③ `01:18` M4 双板真机复验（`Case-02` 87/87、`Case-03` 98/98，最大误差 `0.0042 mm`）及 Case-05A 45 mil 冲突回滚（`ROLLBACK_SAFE`，逐字节恢复、引脚网络差异 0）；④ `01:48` Codex CLI 只读 MCP 实测（首次审批被拒日志保留，限定 `inspect_project_hsg` / `run_electrical_audit` / `plan_auto_fixes` 复跑成功：11 器件、6 网络、1 Critical、0 Warning、预演 1 项、不改图）；⑤ `02:28` Antigravity CLI / Gemini Neon High 只读 MCP 实测（`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`——片段 ④⑤ 均为纯只读实测，不得称为新的五门禁闭环，完整五门禁两宿主闭环仍为 2026-12-20 A1 归档）；⑥ `03:05` 终端实跑 `check-release-evidence` 复核 `93d9f89`（70/84、10 家 7/7、两家 403）并回看原始 M1–M5 / A1 归档（见[最新实录记录](docs/DEMO_RECORDING_025.md)与[视频简介](docs/VIDEO_DESCRIPTION.txt)）。最终交付仅保留本次实际成片；此前录制的 `03:05` 合成旁白演示视频、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）、`v0.2.3` `.eext` 发布包、`8b3455d` 的 `66/66` 日志与 `8a63201` 实测归档均保留为历史版本记录，**不代表当前 `93d9f89` 最新数据或当前成片，且尚未发布新版安装包或新视频**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
+- **严格校验与最终测试计数**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（最新证据：[`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）。最终全量 `199/199`、独立源码 ZIP 离线 `188/188`（零失败、零跳过）；Case-03 连续 `3/3` 五门禁通过，归档工具专项 `31/31`。
+- **A2 最新同版实测（`89387b4`）**：0.2.5 含有界原生布线重试引擎 `89387b4` 已完成 12 家 × 7 例实测并入库，严格区分原始首轮与选定首轮（不将 `67/84` 称为原始一次性首轮）：
+  - **原始首轮（12 家调度）**：`60/84`、8 家完整 `7/7`（[`scheduler-manifest.json`](benchmarks/89387b4/attempts/scheduler-manifest.json)）；智谱原网关 7 次 HTTP 503（`0/7`，原日志保留于 [`attempts/raw-original/zhipu.json`](benchmarks/89387b4/attempts/raw-original/zhipu.json)），Anthropic 3 例 HTTP 400（`4/7`），Gemini 与 Qwen 各 7 项 HTTP 403 计入分母；
+  - **选定首轮**：智谱 `glm-5.4` 经已配置的腾讯云 TokenHub 完整七例重跑 `7/7` 整套替换（同厂商同引擎、无跨路由拼接，见 [`attempts/zhipu-tokenhub.json`](benchmarks/89387b4/attempts/zhipu-tokenhub.json) 与 [`first/zhipu.json`](benchmarks/89387b4/first/zhipu.json)），选定首轮 `67/84`；
+  - **定向复测与最终累计**：Anthropic 针对首轮失败的 3 例（`Case-03`、`Case-05A`、`Case-05B`）第 1 轮定向复测 `2/3`（[`attempts/raw-retest/anthropic-1.json`](benchmarks/89387b4/attempts/raw-retest/anthropic-1.json)）、第 2 轮三例整体 `3/3`（[`retest/anthropic.json`](benchmarks/89387b4/retest/anthropic.json)），累计 `7/7`；最终累计 **`70/84`、10 家完整 `7/7`**，Gemini 和 Qwen 各 7 项 HTTP 403 计入分母。[逐厂商日志、实测型号和复现步骤](benchmarks/89387b4/README.md) · [证据选择记录](benchmarks/89387b4/attempts/selection.json)；录像基线 [`93d9f89`](benchmarks/93d9f89/README.md) 与更早 [`8a63201`](benchmarks/8a63201/README.md) 单独归档不混计。
+- **最新真机实录与历史材料区分**：当前参赛实录（总时长 `03:42`，静音 + 克制中文字幕，无合成旁白/假动画）是 **`93d9f89` 真实原始录像** 6 个场次按序精剪而成，画面和字幕保持 `93d9f89` 历史时点真实，最新 A2 引擎实证另记于 `89387b4`：① `00:00` 嘉立创 EDA 专业版 `4.1.123` Case-01 原生窗口录屏保留 69.5 秒（实装 `0.2.5` 扩展小窗在线、原生 `quick_audit_highlight`、2 项 Critical 反馈过压与 `C1` 耐压不足，新导出非空双画布 PNG 及 HTML/JSON/MD）；② `01:10` 现场打开新生成的单文件 HTML 报告；③ `01:18` M4 双板真机复验（`Case-02` 87/87、`Case-03` 98/98，最大误差 `0.0042 mm`）及 Case-05A 45 mil 冲突回滚（`ROLLBACK_SAFE`，逐字节恢复、引脚网络差异 0）；④ `01:48` Codex CLI 只读 MCP 实测（首次审批被拒日志保留，限定 `inspect_project_hsg` / `run_electrical_audit` / `plan_auto_fixes` 复跑成功：11 器件、6 网络、1 Critical、0 Warning、预演 1 项、不改图）；⑤ `02:28` Antigravity CLI / Gemini Neon High 只读 MCP 实测（`3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`——片段 ④⑤ 均为纯只读实测，不得称为新的五门禁闭环，完整五门禁两宿主闭环仍为 2026-12-20 A1 归档）；⑥ `03:05` 终端实跑 `check-release-evidence` 复核录制时点 `93d9f89`（70/84、10 家 7/7、两家 403）并回看原始 M1–M5 / A1 归档（见[最新实录记录](docs/DEMO_RECORDING_025.md)与[视频简介](docs/VIDEO_DESCRIPTION.txt)）。最终交付仅保留本次实际成片；此前录制的 `03:05` 合成旁白演示视频、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）、`v0.2.3` `.eext` 发布包、`8b3455d` 的 `66/66` 日志、`8a63201` 与录像基线 `93d9f89` 归档均各自独立保留，**不与最新 `89387b4` 混计，且当前尚未推送或发布新版安装包与新视频**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
 
 **`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
 常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
@@ -193,19 +196,24 @@ npm run verify-cases
 
 ## 五、多模型横向实测与历史存档
 
-### 1. 0.2.5 最新实测 `93d9f89` · 12 家厂商 × 7 个场景
+### 1. 0.2.5 最新实测 `89387b4` · 12 家厂商 × 7 个场景
 
-0.2.5 引擎在最新同版引擎 `93d9f89` 上完成 12 家 × 7 例全量重跑。正式调度前的一次预备运行因 EDA 渲染就绪超时中断（[`interrupted-preflight.log`](benchmarks/93d9f89/attempts/interrupted-preflight.log)），未计入成绩；正式全量调度 12/12 厂商一次完整完成（无 xAI 单独重跑；见[`scheduler-manifest.json`](benchmarks/93d9f89/attempts/scheduler-manifest.json)），完整归档 70/84，10 家厂商在首轮通过全部 7 例。Gemini 和 Qwen 各有 7 项 HTTP 403，仍计入分母。
+0.2.5 含有界原生布线重试引擎 `89387b4` 完成 12 家 × 7 例同版实测，严格区分**原始首轮**、**选定首轮**与**定向复测后累计**（不将 `67/84` 称为原始一次性首轮）：
+- **原始 12 家调度（原始首轮）**：全部 12 家完成（[`scheduler-manifest.json`](benchmarks/89387b4/attempts/scheduler-manifest.json)），通过 `60/84`、**8 家完整 `7/7`**（DeepSeek、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、小米 MiMo）；智谱 `glm-5.4` 原网关 7 例全部 HTTP 503（`0/7`，原失败日志 [`attempts/raw-original/zhipu.json`](benchmarks/89387b4/attempts/raw-original/zhipu.json)）；Anthropic 首轮 `4/7`（`Case-03`、`Case-05A`、`Case-05B` 出现 3 例 HTTP 400）；Gemini 和 Qwen 各 7 项 HTTP 403 均计入分母。
+- **选定首轮（整套换路由复跑）**：智谱 `glm-5.4` 经已配置的腾讯云 TokenHub 路由完整重跑七例 `7/7`，整套替换同厂商同引擎结果（无跨路由拼接，保留原失败日志、[`attempts/zhipu-original.json`](benchmarks/89387b4/attempts/zhipu-original.json)、[`attempts/zhipu-tokenhub.json`](benchmarks/89387b4/attempts/zhipu-tokenhub.json) 与 [`first/zhipu.json`](benchmarks/89387b4/first/zhipu.json)），选定首轮 `67/84`。
+- **Anthropic 定向复测与最终累计**：对 Anthropic 首轮失败的 3 例执行定向复测，第 1 轮 `2/3`（[`attempts/raw-retest/anthropic-1.json`](benchmarks/89387b4/attempts/raw-retest/anthropic-1.json)），第 2 轮三例整体 `3/3`（[`attempts/raw-retest/anthropic-2.json`](benchmarks/89387b4/attempts/raw-retest/anthropic-2.json) 与最终选定复测 [`retest/anthropic.json`](benchmarks/89387b4/retest/anthropic.json)），累计 `7/7`。最终累计 **`70/84`、10 家完整 `7/7`**，Gemini 和 Qwen 各 7 项 HTTP 403 计入分母。
 
-通过厂商包括 Anthropic、DeepSeek、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、小米 MiMo、Zhipu GLM。其中 Anthropic `Case-03` 响应带可验证的厂商前缀 `anthropic/claude-sonnet-5-5`（其余 6 例返回 `claude-sonnet-5-5`）；DeepSeek 请求 `deepseek-chat`、实际返回 `deepseek-flash`；混元、StepFun、Kimi、MiniMax 和小米 MiMo 经腾讯云 TokenHub 接入（小米 `via=direct` 为自定义入口默认值，非官方直连），按模型开发厂商分别计数；**小米 MiMo `Case-03`** 第 3 轮 `apply_atomic_autofix` 出现工具异常（`isError: true`），第 4 轮在同一次任务内自动重试并恢复为 `FIXED_VERIFIED`。`Case-01C` 仅用于本地回滚验收。
+通过厂商包括 Anthropic、DeepSeek、Tencent Hunyuan、Moonshot Kimi、MiniMax、OpenAI、StepFun、xAI Grok、小米 MiMo、Zhipu GLM。其中 DeepSeek 请求 `deepseek-chat`、实际返回 `deepseek-flash`（`Case-03` 有一次 `apply_atomic_autofix` 工具异常同轮重试恢复）；Kimi `Case-02`、MiniMax `Case-01B` 各有一次 `apply_atomic_autofix` 工具异常同轮重试恢复；Anthropic 返回 `anthropic/claude-sonnet-5-5` / `claude-sonnet-5-5`。`Case-01C` 仅用于本地回滚验收。
 
 | 阶段 | 通过场景 | 完整通过厂商 | 证据 |
 | --- | ---: | ---: | --- |
-| 首轮（`93d9f89`，12/12 一次调度完成） | 70/84 | 10/12 | [12 份首轮日志](benchmarks/93d9f89/first/) · [调度记录与中断预检](benchmarks/93d9f89/attempts/) |
+| 原始首轮（`89387b4`，12 家原始一次调度） | 60/84 | 8/12 | [原始调度清单](benchmarks/89387b4/attempts/scheduler-manifest.json) · [智谱原 503 日志](benchmarks/89387b4/attempts/raw-original/zhipu.json) |
+| 选定首轮（智谱经已配置 TokenHub 整套 7/7 替换） | 67/84 | 9/12 | [12 份选定首轮日志](benchmarks/89387b4/first/) · [TokenHub 重跑调度](benchmarks/89387b4/attempts/zhipu-tokenhub.json) |
+| 定向复测后最终累计（Anthropic 第 1 轮 2/3、第 2 轮 3/3） | 70/84 | 10/12 | [Anthropic 最终复测](benchmarks/89387b4/retest/anthropic.json) · [证据选择记录](benchmarks/89387b4/attempts/selection.json) |
 
-运行 `node scripts/check-release-evidence.mjs` 可离线核验最新 `93d9f89` 归档。运行 `node scripts/bench-release.mjs` 可预览 12 条复现命令。加 `--run` 才会请求模型并可能计费。[逐厂商日志、实测型号和复现步骤](benchmarks/93d9f89/README.md)。
+运行 `node scripts/check-release-evidence.mjs` 可离线核验最新 `89387b4` 归档（`firstPass=67`、`passed=70/84`、`complete=10`）。运行 `node scripts/bench-release.mjs` 可预览 12 条复现命令。加 `--run` 才会请求模型并可能计费。[逐厂商日志、实测型号和复现步骤](benchmarks/89387b4/README.md)。
 
-历史 [8a63201 归档](benchmarks/8a63201/README.md)（含旧版 xAI 进程异常后单独重跑与混元工具恢复）、[b894c1d 归档](benchmarks/b894c1d/README.md) 及 [0780eaf 归档](benchmarks/0780eaf/README.md) 可分别通过 `node scripts/check-release-evidence.mjs --revision 8a63201` 与 `--revision 0780eaf` 单独核验，各轮结果严格隔离、未合并。
+录像基线 [93d9f89 归档](benchmarks/93d9f89/README.md) 以及更早的 [8a63201 归档](benchmarks/8a63201/README.md)、[b894c1d 归档](benchmarks/b894c1d/README.md) 与 [0780eaf 归档](benchmarks/0780eaf/README.md) 可分别通过 `node scripts/check-release-evidence.mjs --revision 93d9f89`、`--revision 8a63201` 与 `--revision 0780eaf` 单独核验，各轮结果严格隔离、未合并。
 
 ### 2. 历史存档：`8b3455d` 旧版 6 例多模型评测（不代表当前版本）
 
@@ -244,7 +252,7 @@ flowchart TD
 
 ## 八、8 套标准可运行测试工程与定量验收
 
-> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，报告见 [`docs/reports/strict-93d9f89.json`](docs/reports/strict-93d9f89.json)）；本次原生补布修复后全量 `197/197` 通过。
+> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，最新报告见 [`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）；最终全量 `199/199`、独立源码 ZIP 离线 `188/188`，Case-03 连续 `3/3`，归档工具专项 `31/31`。
 
 | 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
 | --- | --- | --- | --- | --- |
@@ -329,7 +337,7 @@ node bin/circuitguard.mjs quote examples/02_typec_i2c_power_track --qty 5 --html
 npm run serve
 npm run build:ext
 
-# 全量测试（191 项）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
+# 全量测试（最终 199 项通过；归档工具 31 项通过）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
 npm run typecheck
 npm run verify:strict
 npm run verify:eprj3
@@ -368,12 +376,13 @@ circuitguard-eda/
 ├── docs/
 │   ├── index.html                  # GitHub Pages 零依赖在线交互展厅
 │   ├── assets/                     # Case-01~03 真机对比 PNG + 最新实录 (demo025/，2 张) + 0.2.5 小窗截图 (v025/，13 张) + 评委验收 (judge025/，8 张) + 开源板 SVG
-│   ├── reports/                    # 严格格式校验 (strict-93d9f89.json 及历史 strict-8a63201.json) + 最新实录核验/媒体清单 (demo-025-live.json / demo-025-media.json) + HTML 体检报告 (usbhub_audit.html)
+│   ├── reports/                    # 严格格式校验 (strict-89387b4.json 及历史 strict-93d9f89.json / strict-8a63201.json) + 扩展复现证据 (eext-repro-evidence.json) + 实录核验/媒体清单 (demo-025-live.json / demo-025-media.json) + HTML 体检报告 (usbhub_audit.html)
 │   ├── PROPOSAL.md                 # 立项申报书与系统架构设计
 │   ├── ACCEPTANCE.md               # 量化目标验收表与 8 个标准测试案例
 │   ├── QUANTITATIVE_VALIDATION.md  # M1–M4 独立量化复验报告
 │   ├── M4_MICRO_TRACE.md           # M4 Case-02 微线段根因、4.1.123 阈值实测与生成器窄化守卫报告
 │   ├── HOST_INTEGRATION_025.md     # A1 2026-12-20 两宿主与 12 工具独立复验报告
+│   ├── FINAL_JUDGE_ACCEPTANCE.md   # 0.2.5 评委视角独立终审记录（含 eext 复现与 89387b4 同步）
 │   ├── FINAL_REVIEW.md             # AI Agent 赛道终审记录与已知限制
 │   ├── JUDGE_REVIEW.md             # 0.2.5 候选包评委视角模拟验收与同步记录
 │   ├── LOCAL_SAFETY_VERIFICATION.md # 0780eaf 严格首关、本地安全修订与真机复测记录
@@ -398,8 +407,9 @@ circuitguard-eda/
 │   └── cli/                        # circuitguard CLI 主入口
 ├── benchmarks/
 │   ├── run_multi_model_bench.mjs   # 同版本同用例多厂商自动化横向评测 Runner
-│   ├── 93d9f89/                    # 当前 0.2.5 引擎 12 家同版实测 (README.md、first/、attempts/ 与 interrupted-preflight.log)
-│   ├── 8a63201/                    # 历史 0.2.5 引擎 12 家实测归档（不与 93d9f89 混计）
+│   ├── 89387b4/                    # 当前 0.2.5 含有界原生布线重试引擎 12 家同版实测 (README.md、first/、retest/、attempts/ 与 selection.json)
+│   ├── 93d9f89/                    # 录像基线 0.2.5 引擎 12 家同版实测归档（03:42 录像画面对应基线，不与 89387b4 混计）
+│   ├── 8a63201/                    # 历史 0.2.5 引擎 12 家实测归档（不与 89387b4 混计）
 │   ├── b894c1d/                    # 历史 M5 修复后的 12 家同版模型实测与日志
 │   ├── 0780eaf/                    # 历史归档基线 0780eaf 的 12×7 实测汇总 (README.md) 与首轮日志 (first/)
 │   ├── multi_model_matrix.md       # 历史 8b3455d 11 家 66/66 存档 + 16 家适配总览表
@@ -431,10 +441,10 @@ circuitguard-eda/
 - [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，历史 Claude Code / Antigravity 记录保留；本轮使用 Codex CLI 与 Antigravity CLI 复验见 [A1 本轮报告](docs/HOST_INTEGRATION_025.md)，旧版 Case-01 自动换料已被现版安全修订调整为人工复核）及本版演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
 - [x] **历史参赛演示视频与 `v0.2.3 .eext` 发布包**：已完成 1080p 演示视频并发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)、发布 `v0.2.3 .eext` 悬浮小窗与 `open.jlc.com` 计价/库存核验（上述发布包与视频均属历史版本，**尚未发布新版**）
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
-- [x] **安全边界修订与严格首关升级（历史 `b894c1d` 里程碑 → 最新 `93d9f89`）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate`；最新 `93d9f89` 8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-93d9f89.json`](docs/reports/strict-93d9f89.json)），并完成 M4 Case-02 `87/87`、Case-03 `98/98` 全板 ID 严格一致复验（[`docs/M4_MICRO_TRACE.md`](docs/M4_MICRO_TRACE.md)）
-- [x] **A2 最新同版实测达标（`93d9f89`）**：12 家 × 7 例在 `93d9f89` 上全量重跑，预备运行超时中断未计分，正式调度 12/12 一次完整完成（无 xAI 单独重跑），归档 70/84、10 家首轮各通过全部 7 例，Gemini/Qwen 的 HTTP 403 计入分母，小米 MiMo `Case-03` 工具异常同轮重试恢复。[93d9f89 逐厂商日志、实测型号和复现步骤](benchmarks/93d9f89/README.md)（历史 [`8a63201`](benchmarks/8a63201/README.md) 单独归档）
-- [x] 本地封装扩展 0.2.5（重建采用 LF 规范化、SHA-256 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`，与旧实装条目规范化后一致），并完成最新真实多窗口连续录屏成片（总时长 `03:42`、静音克制中文字幕、无合成旁白/假动画；宿主只读实测状态 `3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`，详见 [`docs/DEMO_RECORDING_025.md`](docs/DEMO_RECORDING_025.md)；旧 `03:05` 合成旁白视频退为历史存档）。
-- [ ] 同步公开仓库、发布新版扩展与最新成片视频并完成赛事提交。
+- [x] **安全边界修订、严格首关与有界原生布线加固（历史 `b894c1d` → `93d9f89` → 最新 `89387b4`）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate` 并完成 M4 Case-02 `87/87`、Case-03 `98/98` 全板 ID 严格一致复验（[`docs/M4_MICRO_TRACE.md`](docs/M4_MICRO_TRACE.md)）；`89387b4` 新增有界原生布线重试，Case-03 连续 `3/3` 五门禁全过，8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）
+- [x] **A2 最新同版实测达标（`89387b4`）**：12 家 × 7 例在 `89387b4` 引擎上完成归档，原始 12 家调度 `60/84`（8 家完整；智谱原网关 7 次 HTTP 503；Anthropic 3 例 HTTP 400；Gemini/Qwen 各 7 项 HTTP 403 计入分母）；智谱经已配置 TokenHub 完整七例 `7/7` 整套替换后选定首轮 `67/84`；Anthropic 定向复测第 1 轮 `2/3`、第 2 轮 `3/3` 累计 `7/7`；最终 `70/84`、10 家完整 `7/7`。[89387b4 逐厂商日志、实测型号和复现步骤](benchmarks/89387b4/README.md) · [selection.json](benchmarks/89387b4/attempts/selection.json)（录像基线 [`93d9f89`](benchmarks/93d9f89/README.md) 与历史 [`8a63201`](benchmarks/8a63201/README.md) 各自单独归档）
+- [x] 本地封装扩展 0.2.5（可复现打包采用 LF 规范化、SHA-256 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`，与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 仅换行不同且已独立重建 SHA 相同），并完成 `93d9f89` 真实多窗口连续录屏精剪成片（总时长 `03:42`、静音克制中文字幕、无合成旁白/假动画，画面和字幕保持 `93d9f89` 历史时点真实；宿主只读实测状态 `3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`，详见 [`docs/DEMO_RECORDING_025.md`](docs/DEMO_RECORDING_025.md)；旧 `03:05` 合成旁白视频退为历史存档）。
+- [ ] 推送公开仓库、发布新版扩展与最新成片视频并完成赛事提交（当前未推送，发布待用户）。
 
 
 本机 Sidecar 默认绑定回环地址。若经非回环地址使用，或由 file/null 等不透明浏览器来源访问，请配置 `CIRCUITGUARD_SIDECAR_TOKEN`，在小窗设置中填同一令牌，并重启服务后刷新。本机原生 EDA 通常无需令牌。不要向公网暴露未经保护的服务。

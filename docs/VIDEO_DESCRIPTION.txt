@@ -2,7 +2,7 @@ CircuitGuard 0.2.5｜嘉立创 EDA 原生画布高亮、MCP 只读实测与 93d9
 
 #嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛
 
-真实多窗口录屏精剪（1× 原速，总时长 03:42，等待剪辑以字幕说明），静音配合克制中文字幕，无合成旁白、无假动画。基于最新 0.2.5 候选版（实证源码基线 93d9f89，旧真机实装 SHA-256：8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF；当前可复现扩展 SHA-256：7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301）。
+真实多窗口录屏精剪（1× 原速，总时长 03:42，等待剪辑以字幕说明），静音配合克制中文字幕，无合成旁白、无假动画。本片基于 93d9f89 真实原始录像精剪，画面和字幕保持该历史录制时点真实（视频中旧真机实装 0.2.5 扩展 SHA-256：8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF；当前可复现 0.2.5 扩展 SHA-256：7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301，两者仅文本换行不同且已独立重建验证 SHA 相同）；后续 89387b4 引擎加固后的最新 A2 实证另记于仓库归档。
 开源仓库 https://github.com/IUaena-CC/circuitguard-eda
 
 【本片六场实录时间轴（03:42）】
@@ -11,7 +11,10 @@ CircuitGuard 0.2.5｜嘉立创 EDA 原生画布高亮、MCP 只读实测与 93d9
 3. 01:18 M4 双板原生测量复验与 Case-05A 冲突回滚：实时调用 EDA 4.1.123 原生 PCB API 验证 Case-02 87/87（最大误差 0.0014 mm）、Case-03 98/98（最大误差 0.0042 mm），并对 Case-05A 强制 45 mil 电源线宽触发真实 DRC/飞线门禁失败，返回 ROLLBACK_SAFE，逐字节恢复且引脚网络差异为 0。
 4. 01:48 Codex CLI 原生 MCP 只读实测（不改图）：首次触发 MCP 因工具审批被拒的日志保留于本机，限定 inspect_project_hsg / run_electrical_audit / plan_auto_fixes 三个只读工具复跑成功，输出 11 器件、6 网络、1 Critical、0 Warning、预演 1 项、源工程与输入副本哈希一致。
 5. 02:28 Antigravity CLI（Gemini Neon High）原生 MCP 只读实测（不改图）：3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致。说明：本次录屏中的两宿主环节均为只读实测，不等同于新的五重门禁写入闭环；完整的两宿主隔离试修与独立五门禁归档仍为 2026-12-20 A1 独立复验（docs/HOST_INTEGRATION_025.md，12/12 工具）。
-6. 03:05 终端实测证据复核：实际运行 node scripts/check-release-evidence.mjs 离线复核最新 93d9f89 同版 12 家 × 7 例实测（12/12 正式调度一次完成，70/84、10 家完整 7/7 通过、Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，小米 MiMo Case-03 同轮重试恢复；见 benchmarks/93d9f89/README.md），并回看原始 M1–M5 独立量化与真机证据（见 docs/M4_MICRO_TRACE.md 与 docs/QUANTITATIVE_VALIDATION.md）、2026-12-20 A1 两宿主归档、严格格式校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-93d9f89.json）及全量 191/191、离线 180/180 回归结果。
+6. 03:05 终端实测证据复核（录制时点 93d9f89 画面）：录制当时运行 node scripts/check-release-evidence.mjs 离线复核 93d9f89 同版 12 家 × 7 例实测（12/12 正式调度一次完成，70/84、10 家完整 7/7 通过、Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，小米 MiMo Case-03 同轮重试恢复；见 benchmarks/93d9f89/README.md，现核验该历史基线加 --revision 93d9f89），并回看原始 M1–M5 独立量化与真机证据（见 docs/M4_MICRO_TRACE.md 与 docs/QUANTITATIVE_VALIDATION.md）、2026-12-20 A1 两宿主归档、录制时点严格校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-93d9f89.json）及当时全量 191/191、离线 180/180 回归结果。
+
+【最新 89387b4 引擎实证同步（录屏后另记）】
+本片画面与字幕保持 93d9f89 录制时点真实；后续有界原生布线加固版本 89387b4 的最新 A2 模型实证另记于 benchmarks/89387b4/README.md 与 benchmarks/89387b4/attempts/selection.json：原始 12 家调度 60/84（8 家完整 7/7；智谱原网关 7 次 HTTP 503；Anthropic 3 例 HTTP 400；Gemini 与 Qwen 各 7 项 HTTP 403 计入分母）；智谱经已配置腾讯云 TokenHub 完整七例 7/7 整套替换后选定首轮 67/84；Anthropic 定向复测第 1 轮 2/3、第 2 轮三例整体 3/3（累计 7/7）；最终累计 70/84、10 家完整 7/7。离线执行 node scripts/check-release-evidence.mjs 默认核验最新 89387b4。最新严格格式校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-89387b4.json）；最终全量 199/199、独立源码 ZIP 离线 188/188、Case-03 连续 3/3、归档工具 31/31。
 
 【历史材料区分】
-最终仅保留本次真实拼接成片；原始 05:55 初版、此前录制的 03:05 合成旁白演示视频、B 站 02:18 历史视频（BV1NwCbz2EjN）、v0.2.3 .eext 旧发布包及历史 8a63201 / 0780eaf / 8b3455d 模型日志均保留为历史归档，不与当前版本混计。完整六段分镜、成片清单与实录核验见 docs/DEMO_RECORDING_025.md、docs/DEMO_VIDEO_SCRIPT.md、docs/reports/demo-025-live.json 与 docs/reports/demo-025-media.json。
+最终仅保留本次真实拼接成片；原始 05:55 初版、此前录制的 03:05 合成旁白演示视频、B 站 02:18 历史视频（BV1NwCbz2EjN）、v0.2.3 .eext 旧发布包及历史 93d9f89（录像基线）/ 8a63201 / 0780eaf / 8b3455d 模型日志均各自归档，不与最新 89387b4 混计。完整六段分镜、成片清单、实录核验与独立终审见 docs/DEMO_RECORDING_025.md、docs/DEMO_VIDEO_SCRIPT.md、docs/FINAL_JUDGE_ACCEPTANCE.md、docs/reports/demo-025-live.json 与 docs/reports/demo-025-media.json。
