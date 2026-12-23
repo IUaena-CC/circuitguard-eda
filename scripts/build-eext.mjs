@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -6,7 +7,10 @@ import zlib from 'node:zlib';
 import { readZipEntries } from '../src/parser/zip-reader.ts';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
-const EXT_DIR = path.join(REPO_ROOT, 'extensions', 'circuitguard-jlc-ext');
+
+export function normalizeLineEndings(text) {
+  return String(text).replace(/\r\n?/g, '\n');
+}
 
 // Standard IEEE 802.3 CRC32 table
 const CRC_TABLE = (() => {
@@ -144,9 +148,10 @@ function generateShieldLogoPng(size = 128) {
   ]);
 }
 
-function buildIifeBundle(srcCode) {
+export function buildIifeBundle(srcCode) {
+  const normalizedSrc = normalizeLineEndings(srcCode);
   const exportNames = [];
-  const transformed = srcCode.replace(
+  const transformed = normalizedSrc.replace(
     /^export\s+(async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/gm,
     (_m, asyncKw, fnName) => {
       exportNames.push(fnName);
@@ -229,14 +234,21 @@ function createZipArchive(entries) {
 }
 
 export function buildEextPackage(options = {}) {
-  const manifestPath = path.join(EXT_DIR, 'extension.json');
-  const srcPath = path.join(EXT_DIR, 'src', 'index.js');
-  const iframePath = path.join(EXT_DIR, 'iframe', 'index.html');
-  const logoPath = path.join(EXT_DIR, 'images', 'logo.png');
-  const distPath = path.join(EXT_DIR, 'dist', 'index.js');
-  const licensePath = path.join(REPO_ROOT, 'LICENSE');
+  const repoRoot = options.repoRoot ? path.resolve(options.repoRoot) : REPO_ROOT;
+  const extDir = options.extDir
+    ? path.resolve(options.extDir)
+    : path.join(repoRoot, 'extensions', 'circuitguard-jlc-ext');
+  const manifestPath = path.join(extDir, 'extension.json');
+  const srcPath = path.join(extDir, 'src', 'index.js');
+  const iframePath = path.join(extDir, 'iframe', 'index.html');
+  const logoPath = path.join(extDir, 'images', 'logo.png');
+  const distPath = path.join(extDir, 'dist', 'index.js');
+  const licensePath = options.licensePath
+    ? path.resolve(options.licensePath)
+    : path.join(repoRoot, 'LICENSE');
 
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const manifestText = normalizeLineEndings(fs.readFileSync(manifestPath, 'utf8'));
+  const manifest = JSON.parse(manifestText);
   assert.match(manifest.uuid, /^[0-9a-f]{32}$/i, 'extension.json uuid must be 32 hex chars');
   assert.equal(manifest.entry, './dist/index', 'extension.json entry must be ./dist/index');
   assert.ok(manifest.engines?.eda, 'extension.json must declare engines.eda');
@@ -274,28 +286,36 @@ export function buildEextPackage(options = {}) {
     }
   }
 
-  const iframeHtml = fs.readFileSync(iframePath, 'utf8');
+  const iframeHtml = normalizeLineEndings(fs.readFileSync(iframePath, 'utf8'));
   assert.equal(/<(?:script|link)\b[^>]*(?:src|href)=["']https?:\/\//i.test(iframeHtml), false, 'iframe/index.html must not reference external CDN URLs');
 
+  const licenseText = normalizeLineEndings(fs.readFileSync(licensePath, 'utf8'));
+
   const archiveEntries = [
-    { name: 'extension.json', data: fs.readFileSync(manifestPath) },
-    { name: 'dist/index.js', data: fs.readFileSync(distPath) },
-    { name: 'iframe/index.html', data: fs.readFileSync(iframePath) },
-    { name: 'images/logo.png', data: fs.readFileSync(logoPath) },
-    { name: 'LICENSE', data: fs.readFileSync(licensePath) },
+    { name: 'extension.json', data: Buffer.from(manifestText, 'utf8') },
+    { name: 'dist/index.js', data: Buffer.from(bundleCode, 'utf8') },
+    { name: 'iframe/index.html', data: Buffer.from(iframeHtml, 'utf8') },
+    { name: 'images/logo.png', data: logoBuf },
+    { name: 'LICENSE', data: Buffer.from(licenseText, 'utf8') },
   ];
 
   const zipBuf = createZipArchive(archiveEntries);
+  const sha256 = crypto.createHash('sha256').update(zipBuf).digest('hex');
   const outName = `${manifest.name}-${manifest.version}.eext`;
-  const buildDir = path.join(EXT_DIR, 'build');
-  fs.mkdirSync(buildDir, { recursive: true });
-  const outPath = path.join(buildDir, outName);
+  const buildDir = options.outDir ? path.resolve(options.outDir) : path.join(extDir, 'build');
+  const outPath = options.outPath ? path.resolve(options.outPath) : path.join(buildDir, outName);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, zipBuf);
 
   // Round-trip verify with CircuitGuard's ZIP reader
   const parsed = readZipEntries(outPath);
   for (const expected of archiveEntries) {
     assert.ok(parsed.has(expected.name), `.eext missing archive entry: ${expected.name}`);
+    assert.equal(
+      parsed.get(expected.name).equals(expected.data),
+      true,
+      `.eext entry bytes mismatch after round-trip: ${expected.name}`,
+    );
   }
 
   if (options.copyTo) {
@@ -307,6 +327,7 @@ export function buildEextPackage(options = {}) {
   return {
     outPath,
     bytes: zipBuf.length,
+    sha256,
     entries: Array.from(parsed.keys()),
     uuid: manifest.uuid,
     version: manifest.version,

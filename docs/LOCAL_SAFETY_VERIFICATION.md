@@ -50,4 +50,4 @@ M5 修复后在同一测试源码 `b894c1d` 上重跑 12 家 × 7 例。首轮 7
 - 立创在线器件库版本变化仍可能影响 `Case-01C` 的具体拒绝原因。
 
 
-0.2.5 最新结果见 [稳定性真机验收](STABILITY_025.md) 与 [12 家模型实测](../benchmarks/8a63201/README.md)。
+0.2.5 最新结果见 [稳定性真机验收](STABILITY_025.md) 与 [12 家模型实测（93d9f89）](../benchmarks/93d9f89/README.md)（历史 `8a63201` 单独保留于 [`benchmarks/8a63201/README.md`](../benchmarks/8a63201/README.md)）。

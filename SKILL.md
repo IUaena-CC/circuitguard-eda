@@ -64,7 +64,7 @@ description: >-
 |---|---|---|
 | 1 | `check_eda_environment` | 检测本机 `lceda-pro` CLI、运行模式与活跃会话 |
 | 2 | `inspect_project_hsg` | 纯离线解析 `.eprj3`/`.epro2` 为 HSG 语义图与网表差异 |
-| 3 | `query_lcsc_specs` | 68 类芯片规格匹配、在线 LCSC 查询与 `open.jlc.com` SMT/报价 |
+| 3 | `query_lcsc_specs` | 69 类芯片规格匹配、在线 LCSC 查询与 `open.jlc.com` SMT/报价 |
 | 4 | `extract_datasheet_constraints` | 从文本或 `.pdf` 手册无幻觉提取电气极限与带页码布局准则 |
 | 5 | `run_electrical_audit` | 5 大类防烧板语义规则 + 可选 PCB 几何工艺评分（`includePcbCraftFindings`） |
 | 6 | `highlight_eda_markers` | 原理图（`0.01inch`）与 PCB（`mil`）双画布红框高亮标记 |

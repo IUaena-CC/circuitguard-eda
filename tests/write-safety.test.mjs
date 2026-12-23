@@ -305,3 +305,304 @@ test('Headless startup waits for readiness and cleans up failed sessions only', 
   assert.equal(runner.open(clean, false).ok, true);
   assert.equal(closed.length, 1);
 });
+
+async function captureRoutingBlock(t, exampleName = '03_level_mismatch_decoupling') {
+  const dir = sandbox(t);
+  fs.cpSync(path.join(root, 'examples', exampleName), dir, { recursive: true });
+  let script = '';
+  const runner = {
+    open: () => ({ ok: true, value: { sessionId: 'test' } }),
+    closeSession: () => ({ ok: true }),
+    invoke: (_sid, code) => {
+      script = code;
+      return { ok: true, value: { groupId: 'g', routeStatus: { state: 'running' } } };
+    },
+  };
+  await autoFixProject(dir, { runner });
+  assert.doesNotMatch(script, /deleteBoard|deleteSchematic|deletePcb|\.REMOVE\b/);
+  const start = script.indexOf('let routeStatus = null;');
+  const end = script.indexOf('if (!(await eda.pcb_Document.commitCommandGroup');
+  assert.ok(start > 0 && end > start);
+  const runRoute = new Function('eda', 'plan', 'sleep',
+    'return (async () => {' + script.slice(start, end) + '; return routeStatus; })();');
+  const planMatch = script.match(/const plan = (\{[\s\S]*?\});/);
+  assert.ok(planMatch);
+  return { script, plan: JSON.parse(planMatch[1]), runRoute };
+}
+
+test('Bounded routing retry skips retry on 0 ratlines and after 300ms settle clears', async (t) => {
+  const { runRoute } = await captureRoutingBlock(t);
+  const makeMock = (ratlineSeq) => {
+    const calls = [];
+    const ratlineArgs = [];
+    const sleeps = [];
+    let rlIdx = 0;
+    const eda = {
+      pcb_PrimitiveLine: { getAll: () => [], delete: () => true },
+      pcb_PrimitiveVia: { getAll: () => [], delete: () => true },
+      pcb_Document: {
+        startAutoRouting: (opts) => { calls.push(opts); return { jobId: `job-${calls.length}` }; },
+        getAutoJobStatus: () => ({ state: 'completed' }),
+        cancelAutoJob: () => true,
+        getRatlines: (args) => {
+          ratlineArgs.push(args);
+          return ratlineSeq[Math.min(rlIdx++, ratlineSeq.length - 1)];
+        },
+      },
+    };
+    const sleep = async (ms) => { sleeps.push(ms); };
+    return { eda, calls, ratlineArgs, sleeps, sleep };
+  };
+
+  // Immediate 0 ratlines -> single routing pass, no 300ms settle sleep
+  {
+    const m = makeMock([{ total: 0, items: [], hasMore: false }]);
+    const st = await runRoute(m.eda, { routeNets: ['VDD_3V3', 'GND'], pcbRuleOps: [] }, m.sleep);
+    assert.equal(st.state, 'completed');
+    assert.equal(m.calls.length, 1);
+    assert.deepEqual(m.ratlineArgs, [{ limit: 200 }]);
+    assert.ok(!m.sleeps.includes(300));
+  }
+
+  // Transient 1 ratline settles to 0 after 300ms -> still single routing pass
+  {
+    const m = makeMock([
+      { total: 1, items: [{ net: 'VDD_3V3' }], hasMore: false },
+      { total: 0, items: [], hasMore: false },
+    ]);
+    const st = await runRoute(m.eda, { routeNets: ['VDD_3V3', 'GND'], pcbRuleOps: [] }, m.sleep);
+    assert.equal(st.state, 'completed');
+    assert.equal(m.calls.length, 1);
+    assert.deepEqual(m.ratlineArgs, [{ limit: 200 }, { limit: 200 }]);
+    assert.ok(m.sleeps.includes(300));
+  }
+});
+
+test('Bounded routing retry retries at most once on residual ratlines within shared time budget', async (t) => {
+  const { plan, runRoute } = await captureRoutingBlock(t);
+  assert.equal(plan.invokeTimeoutMs, 240_000);
+  assert.ok(plan.invokeReserveMs >= 45_000);
+  assert.ok(plan.routeBudgetMs <= plan.invokeTimeoutMs - plan.invokeReserveMs);
+
+  // Residual ratline triggers exactly one KEEP retry after 300ms re-check
+  {
+    const calls = [];
+    const sleeps = [];
+    const ratlineSeq = [
+      { total: 1, items: [{ net: 'VDD_3V3' }], hasMore: false },
+      { total: 1, items: [{ net: 'VDD_3V3' }], hasMore: false },
+    ];
+    let rlIdx = 0;
+    const eda = {
+      pcb_PrimitiveLine: { getAll: () => [], delete: () => true },
+      pcb_PrimitiveVia: { getAll: () => [], delete: () => true },
+      pcb_Document: {
+        startAutoRouting: (opts) => { calls.push(opts); return { jobId: `job-${calls.length}` }; },
+        getAutoJobStatus: () => ({ state: 'completed' }),
+        cancelAutoJob: () => true,
+        getRatlines: () => ratlineSeq[Math.min(rlIdx++, ratlineSeq.length - 1)],
+      },
+    };
+    const st = await runRoute(
+      eda,
+      { routeNets: ['VDD_3V3', 'GND'], pcbRuleOps: [] },
+      async (ms) => { sleeps.push(ms); },
+    );
+    assert.equal(st.state, 'completed');
+    assert.equal(calls.length, 2);
+    assert.ok(sleeps.includes(300));
+    for (const c of calls) {
+      assert.equal(c.existingPrimitiveMode, 'keep');
+      assert.deepEqual(c.RoutingNets, ['VDD_3V3', 'GND']);
+    }
+  }
+
+  // Shared absolute time budget caps Pass 2 and confirms cancel on deadline
+  {
+    const calls = [];
+    const sleeps = [];
+    let cancelledId = null;
+    let pass1Polls = 0;
+    let pass2Polls = 0;
+    const eda = {
+      pcb_PrimitiveLine: { getAll: () => [], delete: () => true },
+      pcb_PrimitiveVia: { getAll: () => [], delete: () => true },
+      pcb_Document: {
+        startAutoRouting: (opts) => { calls.push(opts); return { jobId: `job-${calls.length}` }; },
+        getAutoJobStatus: (id) => {
+          if (id === 'job-1') return { state: ++pass1Polls >= 3 ? 'completed' : 'running' };
+          if (cancelledId === id) return { state: 'cancelled' };
+          pass2Polls++;
+          return { state: 'running' };
+        },
+        cancelAutoJob: (id) => { cancelledId = id; return true; },
+        getRatlines: () => ({ total: 1, items: [{ net: 'VDD_3V3' }], hasMore: false }),
+      },
+    };
+    await assert.rejects(
+      runRoute(
+        eda,
+        { routeNets: ['VDD_3V3'], pcbRuleOps: [], routeBudgetMs: 10_000 },
+        async (ms) => { sleeps.push(ms); },
+      ),
+      /deadline/,
+    );
+    assert.equal(calls.length, 2);
+    assert.equal(cancelledId, 'job-2');
+    // Pass 1 used 3*2000=6000ms + 300ms settle -> Pass 2 only got 3700ms (2 polls: 2000 + 1700), not 120s
+    assert.equal(pass2Polls, 2);
+    assert.deepEqual(sleeps, [2000, 2000, 2000, 300, 2000, 1700]);
+  }
+
+  // Exhausted shared budget skips retry without clearing tracks again
+  {
+    const calls = [];
+    const deleted = [];
+    let pass1Polls = 0;
+    const seg = {
+      getState_PrimitiveId: () => 'l-vdd',
+      getState_Net: () => 'VDD_3V3',
+      getState_PrimitiveLock: () => false,
+      getState_Layer: () => 1,
+    };
+    const eda = {
+      pcb_PrimitiveLine: {
+        getAll: () => [seg],
+        delete: (ids) => { deleted.push(...ids); return true; },
+      },
+      pcb_PrimitiveVia: { getAll: () => [], delete: () => true },
+      pcb_Document: {
+        startAutoRouting: (opts) => { calls.push(opts); return { jobId: `job-${calls.length}` }; },
+        getAutoJobStatus: () => ({ state: ++pass1Polls >= 2 ? 'completed' : 'running' }),
+        cancelAutoJob: () => true,
+        getRatlines: () => ({ total: 1, items: [{ net: 'VDD_3V3' }], hasMore: false }),
+      },
+    };
+    const st = await runRoute(
+      eda,
+      { routeNets: ['VDD_3V3'], pcbRuleOps: [], routeBudgetMs: 4000 },
+      async () => {},
+    );
+    assert.equal(st.state, 'completed');
+    assert.equal(calls.length, 1);
+    assert.deepEqual(deleted, ['l-vdd']);
+  }
+});
+
+test('Bounded routing retry refuses permanently unroutable boards at five-gate verification', async (t) => {
+  const { runRoute } = await captureRoutingBlock(t, '05a_conflict_rollback');
+  let routeCalls = 0;
+  const mockEda = {
+    pcb_PrimitiveLine: { getAll: () => [], delete: () => true },
+    pcb_PrimitiveVia: { getAll: () => [], delete: () => true },
+    pcb_Document: {
+      startAutoRouting: () => ({ jobId: `job-${++routeCalls}` }),
+      getAutoJobStatus: () => ({ state: 'completed' }),
+      cancelAutoJob: () => true,
+      getRatlines: () => ({ total: 2, items: [{ net: 'VBUS' }, { net: 'VBUS' }], hasMore: false }),
+    },
+  };
+  await runRoute(mockEda, { routeNets: ['VBUS'], pcbRuleOps: [] }, async () => {});
+  assert.equal(routeCalls, 2);
+
+  // Five-gate verification still blocks when unrouted ratlines persist after bounded retry
+  const dir = sandbox(t);
+  fs.cpSync(path.join(root, 'examples', '05a_conflict_rollback'), dir, { recursive: true });
+  const before = computeProjectDigest(dir);
+  let invokeCount = 0;
+  const runner = {
+    open: () => ({ ok: true, value: { sessionId: 'perm-unroutable' } }),
+    closeSession: () => ({ ok: true }),
+    formatValidate: () => ({ ok: true, value: { ok: true, summary: { error: 0 } } }),
+    invoke: () => {
+      invokeCount++;
+      if (invokeCount === 1) {
+        fs.appendFileSync(resolveEprj3Project(dir).pcbs[0].filePath, '\n');
+        return { ok: true, value: { groupId: 'g1', routeStatus: { state: 'completed' } } };
+      }
+      return {
+        ok: true,
+        value: {
+          schItems: [],
+          repourOk: true,
+          repourError: null,
+          pcbPassed: false,
+          pcbViolations: [{ type: 'Unrouted', net: 'VBUS' }],
+          unroutedCount: 2,
+        },
+      };
+    },
+  };
+  const res = await autoFixProject(dir, { runner });
+  assert.equal(res.status, 'ROLLBACK_SAFE');
+  assert.equal(res.gates?.allPassed, false);
+  assert.equal(res.gates?.ratlines.passed, false);
+  assert.equal(res.gates?.ratlines.unroutedCount, 2);
+  assert.deepEqual(res.appliedFixes, []);
+  assert.deepEqual(computeProjectDigest(dir), before);
+});
+
+test('Bounded routing retry protects locked copper, inner layers, and unauthorized nets', async (t) => {
+  const { runRoute } = await captureRoutingBlock(t);
+  const line = (id, net, locked, layer) => ({
+    getState_PrimitiveId: () => id,
+    getState_Net: () => net,
+    getState_PrimitiveLock: () => locked,
+    getState_Layer: () => layer,
+  });
+  const via = (id, net, locked) => ({
+    getState_PrimitiveId: () => id,
+    getState_Net: () => net,
+    getState_PrimitiveLock: () => locked,
+  });
+
+  const deletedLines = [];
+  const deletedVias = [];
+  const routeCalls = [];
+  const eda = {
+    pcb_PrimitiveLine: {
+      getAll: () => [
+        line('vdd-top', 'VDD_3V3', false, 1),
+        line('vdd-bot', 'VDD_3V3', false, 2),
+        line('vdd-inner', 'VDD_3V3', false, 3),
+        line('vdd-lock-top', 'VDD_3V3', true, 1),
+        line('vdd-lock-bot', 'VDD_3V3', true, 2),
+        line('gnd-bot', 'GND', false, 2),
+        line('i2c-top', 'I2C_SDA', false, 1),
+        line('i2c-bot', 'I2C_SDA', false, 2),
+      ],
+      delete: (ids) => { deletedLines.push(...ids); return true; },
+    },
+    pcb_PrimitiveVia: {
+      getAll: () => [
+        via('vdd-via', 'VDD_3V3', false),
+        via('vdd-via-lock', 'VDD_3V3', true),
+        via('gnd-via', 'GND', false),
+        via('i2c-via', 'I2C_SDA', false),
+      ],
+      delete: (ids) => { deletedVias.push(...ids); return true; },
+    },
+    pcb_Document: {
+      startAutoRouting: (opts) => { routeCalls.push(opts); return { jobId: `job-${routeCalls.length}` }; },
+      getAutoJobStatus: () => ({ state: 'completed' }),
+      cancelAutoJob: () => true,
+      getRatlines: () => ({ total: 1, items: [{ net: 'VDD_3V3' }], hasMore: false }),
+    },
+  };
+
+  await runRoute(eda, { routeNets: ['VDD_3V3', 'GND'], pcbRuleOps: [] }, async () => {});
+
+  assert.equal(routeCalls.length, 2);
+  for (const call of routeCalls) {
+    assert.equal(call.existingPrimitiveMode, 'keep');
+    assert.deepEqual(call.RoutingNets, ['VDD_3V3', 'GND']);
+  }
+  assert.deepEqual(deletedLines, [
+    'vdd-top', 'vdd-bot', 'gnd-bot',
+    'vdd-top', 'vdd-bot', 'gnd-bot',
+  ]);
+  assert.deepEqual(deletedVias, [
+    'vdd-via', 'gnd-via',
+    'vdd-via', 'gnd-via',
+  ]);
+});

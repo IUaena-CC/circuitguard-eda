@@ -69,13 +69,13 @@
       "observedTools": [
         "inspect_project_hsg",
         "run_electrical_audit",
-        "plan_auto_fixes",
-        "apply_atomic_autofix"
+        "plan_auto_fixes"
       ],
       "sourceUnchanged": true,
       "inputCopyUnchanged": true,
       "passed": true,
-      "traceSha256": "a8fbcd1dc06e8f8040a4d97fe9b66c48e4bb6b4c981765e7c4b8f2327e899f72"
+      "traceSha256": "a8fbcd1dc06e8f8040a4d97fe9b66c48e4bb6b4c981765e7c4b8f2327e899f72",
+      "verificationMethod": "Structured completed MCP events with result content and no error; free-text tool-name mentions excluded."
     },
     "antigravity": {
       "host": "Antigravity CLI",

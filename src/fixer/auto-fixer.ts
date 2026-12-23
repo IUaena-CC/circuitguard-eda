@@ -705,7 +705,11 @@ export async function autoFixProject(
   );
 
   try {
+    const invokeTimeoutMs = options.timeoutMs ?? 240_000;
+    const invokeReserveMs = Math.min(45_000, Math.floor(invokeTimeoutMs * 0.25));
+    const routeBudgetMs = Math.min(160_000, Math.max(0, invokeTimeoutMs - invokeReserveMs));
     const mutateCode = `
+const mutateStartedAt = Date.now();
 const plan = ${JSON.stringify({
       lcscNeeded: Array.from(lcscNeeded),
       schOps,
@@ -714,6 +718,9 @@ const plan = ${JSON.stringify({
       newPcbSlots,
       existingPcbDesignators,
       routeNets: [...scope.routes],
+      invokeTimeoutMs,
+      invokeReserveMs,
+      routeBudgetMs,
     })};
 
 const sleep = (ms) => new Promise((r) => eda.sys_Timer.setTimeoutTimer('fx-' + Math.random(), ms, r));
@@ -1035,54 +1042,100 @@ if (plan.pcbRuleOps.length > 0) {
 let routeStatus = null;
 if (plan.routeNets.length) {
   const optComp = typeof EPCB_AutoRoutingOptimization !== 'undefined' ? EPCB_AutoRoutingOptimization.COMPLETION : 1;
-  // REMOVE also tears up unrelated nets on 4.1.123, even with RoutingNets.
-  for (const net of plan.routeNets) {
-    for (const kind of ['Line', 'Via']) {
-      const api = eda['pcb_Primitive' + kind];
-      const items = kind === 'Line' ? await api.getAll(net, undefined, false) : await api.getAll(net, false);
-      if (!Array.isArray(items)) throw new Error('Failed to enumerate tracks: ' + net);
-      const ids = items.filter(p => p.getState_Net() === net && p.getState_PrimitiveLock() === false &&
-        (kind !== 'Line' || [1, 2].includes(p.getState_Layer()))).map(p => p.getState_PrimitiveId());
-      if (ids.length && !(await api.delete(ids))) throw new Error('Cannot clear ' + kind + ' on ' + net);
-    }
-  }
   const modeKeep = typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' ? EPCB_AutoRoutingExistingPrimitiveMode.KEEP : 'keep';
-  const job = await eda.pcb_Document.startAutoRouting({
-    RoutingNets: plan.routeNets,
-    optimization: optComp,
-    existingPrimitiveMode: modeKeep,
-  });
-  if (!job?.jobId) throw new Error('ROUTING_STOP_UNCONFIRMED: missing routing job ID');
-  try {
-    for (let i = 0; i < 60; i++) {
-      await sleep(2000);
-      routeStatus = await eda.pcb_Document.getAutoJobStatus(job.jobId);
-      if (routeStatus?.state === 'completed') break;
-      if (!routeStatus || ['failed','error','cancelled','canceled'].includes(routeStatus.state)) {
-        throw new Error('Routing failed: ' + JSON.stringify(routeStatus));
+  const perPassLimitMs = 120000;
+  const pollIntervalMs = 2000;
+  const invokeReserveMs = Number.isFinite(plan.invokeReserveMs) && plan.invokeReserveMs >= 0 ? plan.invokeReserveMs : 45000;
+  const configuredBudgetMs = Number.isFinite(plan.routeBudgetMs) && plan.routeBudgetMs > 0 ? plan.routeBudgetMs : 160000;
+  const routeStartedAt = Date.now();
+  const invokeRemainingMs =
+    typeof mutateStartedAt === 'number' && Number.isFinite(plan.invokeTimeoutMs) && plan.invokeTimeoutMs > 0
+      ? Math.max(0, plan.invokeTimeoutMs - invokeReserveMs - (routeStartedAt - mutateStartedAt))
+      : Infinity;
+  const totalRouteBudgetMs = Math.min(configuredBudgetMs, invokeRemainingMs);
+  let virtualElapsedMs = 0;
+  const routeElapsedMs = () => Math.max(Date.now() - routeStartedAt, virtualElapsedMs);
+  const waitMs = async (ms) => {
+    await sleep(ms);
+    virtualElapsedMs += ms;
+  };
+
+  // REMOVE also tears up unrelated nets on 4.1.123, even with RoutingNets.
+  const clearRouteNets = async () => {
+    for (const net of plan.routeNets) {
+      for (const kind of ['Line', 'Via']) {
+        const api = eda['pcb_Primitive' + kind];
+        const items = kind === 'Line' ? await api.getAll(net, undefined, false) : await api.getAll(net, false);
+        if (!Array.isArray(items)) throw new Error('Failed to enumerate tracks: ' + net);
+        const ids = items.filter(p => p.getState_Net() === net && p.getState_PrimitiveLock() === false &&
+          (kind !== 'Line' || [1, 2].includes(p.getState_Layer()))).map(p => p.getState_PrimitiveId());
+        if (ids.length && !(await api.delete(ids))) throw new Error('Cannot clear ' + kind + ' on ' + net);
       }
     }
-    if (routeStatus?.state !== 'completed') throw new Error('Routing deadline exceeded');
-  } catch (err) {
-    if (!['failed','error','cancelled','canceled'].includes(routeStatus?.state)) {
-      try {
-        await eda.pcb_Document.cancelAutoJob(job.jobId);
-      } catch {
-        throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
+  };
+
+  const runRoutingPass = async () => {
+    const passStartElapsed = routeElapsedMs();
+    const passBudgetMs = Math.min(perPassLimitMs, totalRouteBudgetMs - passStartElapsed);
+    if (passBudgetMs < pollIntervalMs) throw new Error('Routing deadline exceeded');
+    let status = null;
+    const job = await eda.pcb_Document.startAutoRouting({
+      RoutingNets: plan.routeNets,
+      optimization: optComp,
+      existingPrimitiveMode: modeKeep,
+    });
+    if (!job?.jobId) throw new Error('ROUTING_STOP_UNCONFIRMED: missing routing job ID');
+    try {
+      while (true) {
+        const remainingPassMs = passBudgetMs - (routeElapsedMs() - passStartElapsed);
+        if (remainingPassMs <= 0) break;
+        await waitMs(Math.min(pollIntervalMs, remainingPassMs));
+        status = await eda.pcb_Document.getAutoJobStatus(job.jobId);
+        if (status?.state === 'completed') break;
+        if (!status || ['failed','error','cancelled','canceled'].includes(status.state)) {
+          throw new Error('Routing failed: ' + JSON.stringify(status));
+        }
       }
-      for (let attempt = 0; attempt < 20; attempt++) {
-        let status;
+      if (status?.state !== 'completed') throw new Error('Routing deadline exceeded');
+      return status;
+    } catch (err) {
+      if (!['failed','error','cancelled','canceled'].includes(status?.state)) {
         try {
-          status = await eda.pcb_Document.getAutoJobStatus(job.jobId);
+          await eda.pcb_Document.cancelAutoJob(job.jobId);
         } catch {
           throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
         }
-        if (['completed','failed','error','cancelled','canceled'].includes(status?.state)) throw err;
-        await sleep(500);
+        for (let attempt = 0; attempt < 20; attempt++) {
+          let cancelStatus;
+          try {
+            cancelStatus = await eda.pcb_Document.getAutoJobStatus(job.jobId);
+          } catch {
+            throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
+          }
+          if (['completed','failed','error','cancelled','canceled'].includes(cancelStatus?.state)) throw err;
+          await sleep(500);
+        }
+        throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
       }
-      throw new Error('ROUTING_STOP_UNCONFIRMED: ' + job.jobId);
+      throw err;
     }
-    throw err;
+  };
+
+  const hasRemainingRatlines = async () => {
+    if (typeof eda.pcb_Document.getRatlines !== 'function') return false;
+    let res = await eda.pcb_Document.getRatlines({ limit: 200 });
+    if (Number.isSafeInteger(res?.total) && res.total > 0) {
+      await waitMs(300);
+      res = await eda.pcb_Document.getRatlines({ limit: 200 });
+    }
+    return Number.isSafeInteger(res?.total) && res.total > 0;
+  };
+
+  await clearRouteNets();
+  routeStatus = await runRoutingPass();
+  if ((await hasRemainingRatlines()) && totalRouteBudgetMs - routeElapsedMs() >= pollIntervalMs) {
+    await clearRouteNets();
+    routeStatus = await runRoutingPass();
   }
 
   // Ensure any power track rule width is also applied uniformly across segments
@@ -1116,7 +1169,7 @@ return { groupId, routeStatus };
     const mutRes = runner.invoke<{ groupId: string; routeStatus: unknown }>(
       sid,
       mutateCode,
-      options.timeoutMs ?? 240_000,
+      invokeTimeoutMs,
     );
 
     if (!mutRes.ok || !mutRes.value?.groupId) {

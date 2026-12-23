@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 Final local judge-release packer. Run from repo root with PowerShell 7:
-  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-VideoDuration 03:05] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
+  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-VideoDuration <MM:SS>] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
 Requires HEAD already committed and tracked files clean. Never overwrites outputs. Never pushes.
 
 Output:
@@ -14,7 +14,7 @@ param(
   [string]$EngineRev = '93d9f89',
   [string]$OldRev = 'fc8e0d6',
   [string]$QuantZipName = 'benchmarks-quantitative-evidence.zip',
-  [string]$VideoDuration = '03:05',
+  [string]$VideoDuration = '',
   [string]$DemoVideoPath = '',
   [string]$DemoSrtPath = '',
   [string]$DemoManifestPath = ''
@@ -212,47 +212,64 @@ if (-not (Test-Path -LiteralPath $demoSrtSrc -PathType Leaf) -or (Get-Item -Lite
   Fail "demo subtitle missing or empty: $demoSrtSrc"
 }
 
-$demoManifestSrc = ''
-$demoManifestObj = $null
-$defaultManifestCandidate = Join-Path $judge 'demo-manifest.json'
-if (-not [string]::IsNullOrWhiteSpace($DemoManifestPath)) {
-  Need $DemoManifestPath
-  $demoManifestSrc = $DemoManifestPath
-} elseif (Test-Path -LiteralPath $defaultManifestCandidate -PathType Leaf) {
-  $demoManifestSrc = $defaultManifestCandidate
-}
-if (-not [string]::IsNullOrWhiteSpace($demoManifestSrc)) {
-  if (-not (Test-Path -LiteralPath $demoManifestSrc -PathType Leaf) -or (Get-Item -LiteralPath $demoManifestSrc).Length -le 0) {
-    Fail "demo manifest missing or empty: $demoManifestSrc"
-  }
-  try {
-    $demoManifestObj = Get-Content -LiteralPath $demoManifestSrc -Raw -Encoding utf8 | ConvertFrom-Json
-  } catch {
-    Fail "demo manifest is not valid JSON ($demoManifestSrc): $_"
-  }
+$committedMediaPath = Join-Path $root 'docs/reports/demo-025-media.json'
+Need $committedMediaPath
+$demoManifestSrc = if ([string]::IsNullOrWhiteSpace($DemoManifestPath)) { $committedMediaPath } else { $DemoManifestPath }
+Need $demoManifestSrc
+try {
+  $demoManifestObj = Get-Content -LiteralPath $demoManifestSrc -Raw -Encoding utf8 | ConvertFrom-Json
+  $committedMediaObj = Get-Content -LiteralPath $committedMediaPath -Raw -Encoding utf8 | ConvertFrom-Json
+} catch {
+  Fail "invalid media manifest: $_"
 }
 
-$videoDurationExplicit = $PSBoundParameters.ContainsKey('VideoDuration')
-if ($videoDurationExplicit) {
-  $resolvedVideoDuration = Assert-VideoDurationFormat $VideoDuration '-VideoDuration'
-} else {
-  $manifestDuration = Resolve-ManifestDuration $demoManifestObj $demoManifestSrc
-  if (-not [string]::IsNullOrWhiteSpace($manifestDuration)) {
-    $resolvedVideoDuration = $manifestDuration
-  } else {
-    $resolvedVideoDuration = Assert-VideoDurationFormat $VideoDuration 'default -VideoDuration'
+$resolvedVideoDuration = Resolve-ManifestDuration $demoManifestObj $demoManifestSrc
+if ([string]::IsNullOrWhiteSpace($resolvedVideoDuration)) { Fail 'demo manifest requires the measured duration' }
+$committedDuration = Resolve-ManifestDuration $committedMediaObj $committedMediaPath
+if ($resolvedVideoDuration -cne $committedDuration) { Fail 'demo manifest duration differs from committed media evidence' }
+if ($PSBoundParameters.ContainsKey('VideoDuration')) {
+  $explicitDuration = Assert-VideoDurationFormat $VideoDuration '-VideoDuration'
+  if ($explicitDuration -cne $resolvedVideoDuration) { Fail 'explicit video duration differs from the measured manifest duration' }
+}
+
+foreach ($artifact in @(
+  @{ Label = 'video'; Path = $demoVideoSrc; Actual = $demoManifestObj.output.video; Committed = $committedMediaObj.output.video },
+  @{ Label = 'subtitle'; Path = $demoSrtSrc; Actual = $demoManifestObj.output.subtitlesSrt; Committed = $committedMediaObj.output.subtitlesSrt }
+)) {
+  $hash = (Get-FileHash -LiteralPath $artifact.Path -Algorithm SHA256).Hash.ToLowerInvariant()
+  $size = (Get-Item -LiteralPath $artifact.Path).Length
+  if ($hash -cne $artifact.Actual.sha256 -or $size -ne $artifact.Actual.bytes) {
+    Fail "demo $($artifact.Label) does not match the supplied media manifest"
+  }
+  if ($artifact.Actual.sha256 -cne $artifact.Committed.sha256 -or $artifact.Actual.bytes -ne $artifact.Committed.bytes) {
+    Fail "demo $($artifact.Label) does not match the committed media evidence"
   }
 }
+if ($demoManifestObj.verification.outputDecodeVerified -ne $true -or $demoManifestObj.verification.blackScreenCheck.passed -ne $true) {
+  Fail 'demo manifest must record successful decode and black-screen verification'
+}
+
+$extensionEvidencePath = Join-Path $root 'docs/reports/eext-repro-evidence.json'
+Need $extensionEvidencePath
+$extensionEvidence = Get-Content -LiteralPath $extensionEvidencePath -Raw -Encoding utf8 | ConvertFrom-Json
+$extensionHash = (Get-FileHash -LiteralPath (Join-Path $judge 'final-025.eext') -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($extensionHash -cne $extensionEvidence.canonicalSha256 -or $extensionEvidence.canonicalEqualsIndependentUnpacked -ne $true) {
+  Fail 'packaged extension does not match the reproducible-build evidence'
+}
+
 Write-Host "Demo media: video=$demoVideoLeaf, srt=$demoSrtLeaf, duration=$resolvedVideoDuration, manifest=$(if ($demoManifestSrc) { $demoManifestLeaf } else { 'none' })"
 $rootDocs = @('README.md')
 $activeStrictRel = "reports/strict-$EngineRev.json"
 $docs = @(
   'JUDGE_REVIEW.md',
   'FINAL_REVIEW.md',
+  'FINAL_JUDGE_ACCEPTANCE.md',
   'VIDEO_DESCRIPTION.txt',
   'DEMO_VIDEO_SCRIPT.md',
   'DEMO_RECORDING_025.md',
   'reports/demo-025-live.json',
+  'reports/demo-025-media.json',
+  'reports/eext-repro-evidence.json',
   'QUANTITATIVE_VALIDATION.md',
   'M4_MICRO_TRACE.md',
   'HOST_INTEGRATION_025.md',
@@ -459,25 +476,31 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
 【安装 / 使用顺序】
 1. 先解压最外层的 CircuitGuard-$rev-RC.zip，得到本说明和各项材料。
 2. 再解压里面的 CircuitGuard-$rev-source.zip，会得到 circuitguard-eda 文件夹。
-3. 进入 circuitguard-eda 目录，执行：
+3. 进入 circuitguard-eda 目录，执行纯离线自检与三例无密钥审计（无需 EDA 或模型密钥；PowerShell 5.1 / cmd / bash 均请逐行执行）：
      npm ci
      npm run typecheck
      npm run preflight
      node scripts/check-release-evidence.mjs
      npm run test:offline
+     node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --json
+     node bin/circuitguard.mjs audit examples/04_clean_reference_board --json
+     node bin/circuitguard.mjs audit examples/05b_unknown_part_offline --json
+     node bin/circuitguard.mjs fix examples/01_ldo_dcdc_overvoltage --dry-run
    启动嘉立创 EDA 后可运行 npm run verify:strict 与 npm run verify-cases。
-4. 在源码目录运行 npm run serve。嘉立创 EDA 专业版：高级 → 扩展管理器 → 导入，选择 circuitguard-eda-assistant-$Version.eext，已安装 → 配置 → 允许外部交互。打开样例副本图页后从 CircuitGuard 菜单打开小窗。模型和报价需自备凭据，详见源码 README.md。
-5. 演示视频：$demoVideoLeaf（实测时长 $resolvedVideoDuration），字幕 $demoSrtLeaf${demoManifestNote}。
+4. 在源码目录运行 npm run serve。嘉立创 EDA 专业版：高级 → 扩展管理器 → 导入，选择外层根目录的 circuitguard-eda-assistant-$Version.eext（也可在源码目录运行 npm run build:ext 从源码重建），已安装 → 配置 → 允许外部交互。将 examples/ 下样例复制到临时目录（勿原位修改 examples/）并打开副本图页后，从 CircuitGuard 菜单打开小窗。模型和报价需自备凭据，详见源码 README.md。
+5. 演示视频：$demoVideoLeaf（实测时长 $resolvedVideoDuration），字幕 $demoSrtLeaf${demoManifestNote}；完整分镜与媒体清单见 DEMO_RECORDING_025.md、DEMO_VIDEO_SCRIPT.md、demo-025-live.json、demo-025-media.json。
 
 【版本与证据说明】
 - 版本 ${Version}，视频 ${resolvedVideoDuration}${demoManifestNote}。
-- 核心文档与验收报告（源码包与外层根目录均已包含，可直接查看）：
-  - README.md（对应源码根目录 README.md）
-  - ACCEPTANCE.md（对应源码 docs/ACCEPTANCE.md）
-  - QUANTITATIVE_VALIDATION.md（对应源码 docs/QUANTITATIVE_VALIDATION.md）
-  - M4_MICRO_TRACE.md（对应源码 docs/M4_MICRO_TRACE.md）
-  - HOST_INTEGRATION_025.md（对应源码 docs/HOST_INTEGRATION_025.md）
-  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、VIDEO_DESCRIPTION.txt、cases-d189f59.json、judge-agent-d189f59.json、$otherReportsText。
+- 核心文档与验收报告（外层根目录所附 Markdown 为平铺快速预览副本；如需点击文内相对链接、查看附图或跳转原始 JSON/基准日志，请打开已解压源码目录 circuitguard-eda/ 下的对应文件）：
+  - README.md（对应源码根目录 circuitguard-eda/README.md）
+  - ACCEPTANCE.md（对应源码 circuitguard-eda/docs/ACCEPTANCE.md）
+  - DEMO_RECORDING_025.md、DEMO_VIDEO_SCRIPT.md、VIDEO_DESCRIPTION.txt、demo-025-live.json、demo-025-media.json（对应源码 circuitguard-eda/docs/ 及 docs/reports/）
+  - eext-repro-evidence.json（本次规范换行后可复现扩展 SHA-256 与旧实装逐条等价对照）
+  - QUANTITATIVE_VALIDATION.md（对应源码 circuitguard-eda/docs/QUANTITATIVE_VALIDATION.md）
+  - M4_MICRO_TRACE.md（对应源码 circuitguard-eda/docs/M4_MICRO_TRACE.md）
+  - HOST_INTEGRATION_025.md（对应源码 circuitguard-eda/docs/HOST_INTEGRATION_025.md）
+  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、cases-d189f59.json、judge-agent-d189f59.json、$otherReportsText。
 - 本轮独立量化与多宿主复验证据：$QuantZipName（来自 benchmarks/quantitative/ 整目录，打包已校验非空且包含 m1-result.json、m2-result.json、m3-result.json、m4-result.json、a1-toolset.json、a1-hosts.json）。
 - 重要口径：本轮复验证据的实际状态、通过/未通过/阻断项及适用边界，请以 QUANTITATIVE_VALIDATION.md 与 HOST_INTEGRATION_025.md 两个新增报告为准；本说明不预设通过。
 - ${benchLabel}：benchmarks-$EngineRev-evidence.zip（对应提交 ${EngineRev}，${phaseText}），首轮 $($sum.firstPass)/$($sum.total)、总计 $($sum.passed)/$($sum.total)、完整通过 $($sum.complete)/$($sum.results.Count) 家（门禁要求总数 84 且至少 10 家完整）；汇总见 evidence-summary.json 与 ${strictListText}。
@@ -486,7 +509,7 @@ $provenanceNote
 - 独立源码 ZIP 支持预检（见 clean-preflight-after.log）。
 - 此前真机记录：$oldZipName（来自 ${OldRev}，已保留未覆盖）。
 - 测试日志：final-full.log、final-offline.log。
-- 截图：judge025-screenshots.zip。
+- 截图：judge025-screenshots.zip（d189f59 0.2.5 小窗验收截图）；最新实录双画布 PNG 位于源码包 circuitguard-eda/docs/assets/demo025/。
 - 本包仅为本地打包，未推送到远程。
 - 完整性校验：SHA256SUMS.txt。
 "@ | Set-Content -LiteralPath (Join-Path $outDir '说明.txt') -Encoding utf8BOM

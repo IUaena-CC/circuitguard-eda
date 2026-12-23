@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-22",
+  "version": "0.2.5",
+  "historicalInstalledSha256": "8d4722e8d4ee9aaddc068c01775797ca2507ea5226d3b3c17f07494fcf6d28af",
+  "preFixIndependentUnpackSha256": "4a702f01526b13e395262f9f108fa20b1f218232727faa628528be8e71eb9fde",
+  "canonicalSha256": "7815b943bc7df09ab407c0a7d7de16de0274930b27e66358830f312ec556b301",
+  "canonicalUnpackedSha256": "7815b943bc7df09ab407c0a7d7de16de0274930b27e66358830f312ec556b301",
+  "entries": [
+    {
+      "entry": "extension.json",
+      "originalBytes": 3053,
+      "canonicalBytes": 2946,
+      "normalizedBytesEqual": true,
+      "oldSha256": "af96279f2c854f8fb03f7a9fc06c35391f9494953d091761b2544bd4d30734c1",
+      "canonicalSha256": "a37d3d94cf7d3cb4f3375bf5fe2e1632587d93c137ecb60e43ca07eca0bdcbc1"
+    },
+    {
+      "entry": "dist/index.js",
+      "originalBytes": 28227,
+      "canonicalBytes": 27476,
+      "normalizedBytesEqual": true,
+      "oldSha256": "ae66918120d387d3b236645f7a55b776bf4892e4a6ff6beee02a1f04e5b99e6b",
+      "canonicalSha256": "a9bad65cfd52554399c12bbfedc9f863d427d345b64dda0d8c8e315084b5ed47"
+    },
+    {
+      "entry": "iframe/index.html",
+      "originalBytes": 111004,
+      "canonicalBytes": 108743,
+      "normalizedBytesEqual": true,
+      "oldSha256": "5d9cc37f426f4b82dfd9eb9b23da7ad06a70c61a191171ded33dab7be3fd73de",
+      "canonicalSha256": "e78e1a18b56f1b6a708dd0272e8e4ce2d7ef57566cc648b4c236e8f6ea85a6dc"
+    },
+    {
+      "entry": "images/logo.png",
+      "originalBytes": 1562,
+      "canonicalBytes": 1562,
+      "normalizedBytesEqual": true,
+      "oldSha256": "caf613aa96ee87b16a42d31c3727ff5ef631b7b174197b54414433500be6c5e9",
+      "canonicalSha256": "caf613aa96ee87b16a42d31c3727ff5ef631b7b174197b54414433500be6c5e9"
+    },
+    {
+      "entry": "LICENSE",
+      "originalBytes": 11357,
+      "canonicalBytes": 11357,
+      "normalizedBytesEqual": true,
+      "oldSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "canonicalSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ],
+  "canonicalEqualsIndependentUnpacked": true,
+  "installedVideoArtifact": "historicalInstalledSha256",
+  "scope": "Text line-ending normalization only; binary logo unchanged; historical GUI footage retains prior installed artifact."
+}

@@ -1,5 +1,7 @@
 # CircuitGuard 多模型横向评测指南（`benchmarks/`）
 
+**当前参赛实证**见 [93d9f89 同版 12 家 × 7 例实测](93d9f89/README.md)，70/84，10 家完整 7/7，另两家 HTTP 403 计入分母。运行 `node scripts/check-release-evidence.mjs` 离线核验。下述六工程指南保留为早期评测流程。
+
 本目录用于记录 CircuitGuard 使用**同一代码版本**与**同一组 6 个标准测试工程（`examples/01`–`05b`）**横向接入国内外主流大模型厂商的真实实测日志与对比矩阵（对应 `ACCEPTANCE.md` 进阶目标 **A2**）。
 
 ## 快速开始

@@ -2,15 +2,16 @@ CircuitGuard 0.2.5｜嘉立创 EDA 原生画布高亮、MCP 只读实测与 93d9
 
 #嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛
 
-真实多窗口连续录屏拼接（总时长 05:55），静音配合克制中文字幕，无合成旁白、无假动画。基于最新 0.2.5 候选版（实证源码基线 93d9f89，扩展重建 SHA-256：8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF）。
+真实多窗口录屏精剪（1× 原速，总时长 03:42，等待剪辑以字幕说明），静音配合克制中文字幕，无合成旁白、无假动画。基于最新 0.2.5 候选版（实证源码基线 93d9f89，旧真机实装 SHA-256：8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF；当前可复现扩展 SHA-256：7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301）。
 开源仓库 https://github.com/IUaena-CC/circuitguard-eda
 
-【本片实录内容】
-1. 嘉立创 EDA 专业版 4.1.123 原生窗口连续录屏（Case-01，约 79 秒）：实装 0.2.5 扩展悬浮小窗在线，+05.0s 触发原生 quick_audit_highlight，+17.7s 原理图问题卡呈现 2 项 Critical（DC-DC 反馈过压、输入电容 C1 耐压不足），+27.5s 切换 PCB 视图，+36.4s 关闭小窗并新导出报告，+50.2s PCB 实际导出完成，+60.0s 原理图标记复核，+69.8s PCB 标记复核，生成非空双画布 PNG 及 HTML/JSON/MD 报告。
-2. 真实宿主 MCP 只读实测（不改图）：Codex CLI 首次触发 MCP 因工具审批被拒后，限定 inspect_project_hsg / run_electrical_audit / plan_auto_fixes 三个只读工具复跑成功，输出 11 器件、6 网络、1 Critical、0 Warning、预演 1 项、全程不改图；Antigravity（Gemini Neon High）只读实测结果：3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致。说明：本次录屏中的宿主环节均为只读实测，不等同于新的五重门禁写入闭环；完整的两宿主隔离试修与独立五门禁归档仍为 2026-12-20 A1 独立复验（docs/HOST_INTEGRATION_025.md，12/12 工具）。
-3. 终端实测证据复核：实际运行 node scripts/check-release-evidence.mjs 离线复核最新 93d9f89 同版 12 家 × 7 例实测（12/12 正式调度一次完成，70/84、10 家完整 7/7 通过、Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，小米 MiMo Case-03 同轮重试恢复；见 benchmarks/93d9f89/README.md），并回看原始 M1–M4 独立量化证据（M4 在 4.1.123 实测确认全板 ID 一致：Case-02 87/87、Case-03 98/98、14/14 目标、最大误差 0.0042 mm，见 docs/M4_MICRO_TRACE.md 与 docs/QUANTITATIVE_VALIDATION.md）、严格格式校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-93d9f89.json）及全量 191/191、离线 180/180 回归结果。
+【本片六场实录时间轴（03:42）】
+1. 00:00 嘉立创 EDA 专业版 4.1.123 原生窗口连续录屏（Case-01，保留 69.50 秒）：实装 0.2.5 扩展悬浮小窗在线，+05.0s 触发原生 quick_audit_highlight，+17.7s 原理图问题卡呈现 2 项 Critical（DC-DC 反馈过压、输入电容 C1 耐压不足），+27.5s 切换 PCB 视图，+36.4s 关闭小窗并新导出报告，+50.2s PCB 实际导出完成，+60.0s 原理图标记复核，生成非空双画布 PNG 及 HTML/JSON/MD 报告。
+2. 01:10 本轮新生成的单文件 HTML 审查报告：现场打开展示两项 Critical 证据链与 PCB 物理定位。
+3. 01:18 M4 双板原生测量复验与 Case-05A 冲突回滚：实时调用 EDA 4.1.123 原生 PCB API 验证 Case-02 87/87（最大误差 0.0014 mm）、Case-03 98/98（最大误差 0.0042 mm），并对 Case-05A 强制 45 mil 电源线宽触发真实 DRC/飞线门禁失败，返回 ROLLBACK_SAFE，逐字节恢复且引脚网络差异为 0。
+4. 01:48 Codex CLI 原生 MCP 只读实测（不改图）：首次触发 MCP 因工具审批被拒的日志保留于本机，限定 inspect_project_hsg / run_electrical_audit / plan_auto_fixes 三个只读工具复跑成功，输出 11 器件、6 网络、1 Critical、0 Warning、预演 1 项、源工程与输入副本哈希一致。
+5. 02:28 Antigravity CLI（Gemini Neon High）原生 MCP 只读实测（不改图）：3/3 工具成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致。说明：本次录屏中的两宿主环节均为只读实测，不等同于新的五重门禁写入闭环；完整的两宿主隔离试修与独立五门禁归档仍为 2026-12-20 A1 独立复验（docs/HOST_INTEGRATION_025.md，12/12 工具）。
+6. 03:05 终端实测证据复核：实际运行 node scripts/check-release-evidence.mjs 离线复核最新 93d9f89 同版 12 家 × 7 例实测（12/12 正式调度一次完成，70/84、10 家完整 7/7 通过、Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，小米 MiMo Case-03 同轮重试恢复；见 benchmarks/93d9f89/README.md），并回看原始 M1–M5 独立量化与真机证据（见 docs/M4_MICRO_TRACE.md 与 docs/QUANTITATIVE_VALIDATION.md）、2026-12-20 A1 两宿主归档、严格格式校验 8 工程 24 源文件 0 错误 19 警告（docs/reports/strict-93d9f89.json）及全量 191/191、离线 180/180 回归结果。
 
 【历史材料区分】
-最终仅保留本次真实拼接成片；此前录制的 03:05 合成旁白演示视频、B 站 02:18 历史视频（BV1NwCbz2EjN）、v0.2.3 .eext 旧发布包及历史 8a63201 / 0780eaf / 8b3455d 模型日志均保留为历史归档，不与当前版本混计。完整分镜与复现说明见 docs/DEMO_RECORDING_025.md 与 docs/DEMO_VIDEO_SCRIPT.md。
-
-本片还展示本轮新生成的 HTML 报告、M4 双板真机复验及 Case-05A 事务回滚（逐字节恢复、引脚网络差异 0）。成片时间轴和新证据见 docs/DEMO_RECORDING_025.md 与 docs/reports/demo-025-live.json。
+最终仅保留本次真实拼接成片；原始 05:55 初版、此前录制的 03:05 合成旁白演示视频、B 站 02:18 历史视频（BV1NwCbz2EjN）、v0.2.3 .eext 旧发布包及历史 8a63201 / 0780eaf / 8b3455d 模型日志均保留为历史归档，不与当前版本混计。完整六段分镜、成片清单与实录核验见 docs/DEMO_RECORDING_025.md、docs/DEMO_VIDEO_SCRIPT.md、docs/reports/demo-025-live.json 与 docs/reports/demo-025-media.json。
