@@ -1,7 +1,8 @@
-﻿#Requires -Version 7.0
+﻿#Requires -Version 5.1
 <#
-Final local judge-release packer. Run from repo root with PowerShell 7:
-  pwsh scripts/pack-judge-release.ps1 [-Version 0.2.5] [-EngineRev 89387b4] [-VideoDuration <MM:SS>] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
+Final local judge-release packer. Run from repo root with PowerShell 5.1+ / 7+:
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pack-judge-release.ps1 [-Version 0.2.5] [-EngineRev 89387b4] [-VideoDuration <MM:SS>] [-DemoVideoPath <mp4>] [-DemoSrtPath <srt>] [-DemoManifestPath <json>] [-QuantZipName benchmarks-quantitative-evidence.zip]
+  (or pwsh scripts/pack-judge-release.ps1 ...)
 Requires HEAD already committed and tracked files clean. Never overwrites outputs. Never pushes.
 
 Output:
@@ -21,6 +22,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+
+function Write-Utf8File([string]$path, [string]$text, [bool]$bom) {
+  [IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($bom)))
+}
 
 function Fail($m) { throw "pack-judge-release: $m" }
 function Need($p) { if (-not (Test-Path -LiteralPath $p)) { Fail "missing required input: $p" } }
@@ -274,6 +280,7 @@ $docs = @(
   'M4_MICRO_TRACE.md',
   'HOST_INTEGRATION_025.md',
   'ACCEPTANCE.md',
+  'STABILITY_025.md',
   'reports/cases-d189f59.json',
   'reports/judge-agent-d189f59.json',
   'reports/strict-93d9f89.json',
@@ -349,6 +356,7 @@ Assert-EvidenceSummary -Sum $sum -EngineRev $EngineRev -Providers $providers
 $blockedVendors = @($sum.results | Where-Object { $_.blocked } | ForEach-Object { [string]$_.id })
 Write-Host "Evidence summary ($EngineRev): firstPass=$($sum.firstPass)/$($sum.total), passed=$($sum.passed)/$($sum.total), complete=$($sum.complete)/$($sum.results.Count), blocked=$($blockedVendors.Count)"
 
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 function ZipEntries($p) {
   $z = [IO.Compression.ZipFile]::OpenRead($p)
@@ -369,8 +377,9 @@ function ZipNames($p) {
 # Parse node:test summary lines ("ℹ tests N", "ℹ pass N", "ℹ fail N", "ℹ skipped N").
 function Get-TestStats($path, $label) {
   $acc = @{ tests = @(); pass = @(); fail = @(); skipped = @() }
+  $infoChar = [char]0x2139
   foreach ($line in (Get-Content -LiteralPath $path -Encoding utf8)) {
-    if ($line -match '^\s*ℹ\s+(tests|pass|fail|skipped)\s+(\d+)\s*$') { $acc[$Matches[1]] += [int]$Matches[2] }
+    if ($line -match "^\s*$infoChar\s+(tests|pass|fail|skipped)\s+(\d+)\s*$") { $acc[$Matches[1]] += [int]$Matches[2] }
   }
   $n = $acc.tests.Count
   if ($n -lt 1) { Fail "$label has no 'ℹ tests N' summary line" }
@@ -447,11 +456,11 @@ try {
   $firstNames = @(ZipNames $benchZip | Where-Object { $_ -match '^first/[^/]+\.json$' })
   if ($firstNames.Count -ne 12) { Fail "evidence zip has $($firstNames.Count) first/*.json, expected exactly 12" }
   $ids = @($firstNames | ForEach-Object { ($_ -replace '^first/','' -replace '\.json$','') } | Sort-Object)
-  if (($ids -join ',') -ne ($providers | Sort-Object | Join-String -Separator ',')) { Fail "first/*.json providers mismatch: $($ids -join ',')" }
+  if (($ids -join ',') -ne (($providers | Sort-Object) -join ',')) { Fail "first/*.json providers mismatch: $($ids -join ',')" }
 
   # evidence summary (JSON) already verified from check-release-evidence before staging
   $summaryPath = Join-Path $outDir 'evidence-summary.json'
-  $rawSummary | Set-Content -LiteralPath $summaryPath -Encoding utf8
+  Write-Utf8File $summaryPath ((@($rawSummary) -join "`n") + "`n") $false
   $retestNames = @(ZipNames $benchZip | Where-Object { $_ -match '^retest/[^/]+\.json$' })
   $phaseText = if ($retestNames.Count -gt 0) { "12 家 first/*.json + $($retestNames.Count) 家 retest/*.json" } else { '12 家 first/*.json（无 retest/*.json）' }
   $blockedText = if ($blockedVendors.Count -gt 0) { "被 HTTP 403 阻断（不计为通过）：$($blockedVendors -join '、')" } else { '无 HTTP 403 阻断厂商' }
@@ -508,7 +517,7 @@ try {
   $demoManifestNote = if (-not [string]::IsNullOrWhiteSpace($demoManifestSrc)) { "，录制清单 $demoManifestLeaf" } else { '' }
 
   # 说明.txt
-  @"
+  $readmeText = @"
 CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
 
 【安装 / 使用顺序】
@@ -533,12 +542,13 @@ CircuitGuard EDA $Version 评审包（源码版本 ${rev}）
 - 核心文档与验收报告（外层根目录所附 Markdown 为平铺快速预览副本；如需点击文内相对链接、查看附图或跳转原始 JSON/基准日志，请打开已解压源码目录 circuitguard-eda/ 下的对应文件）：
   - README.md（对应源码根目录 circuitguard-eda/README.md）
   - ACCEPTANCE.md（对应源码 circuitguard-eda/docs/ACCEPTANCE.md）
+  - STABILITY_025.md（对应源码 circuitguard-eda/docs/STABILITY_025.md，含 6fae197 封版覆盖安装后的小窗 DeepSeek 只读在线对话、嘉立创开放平台绿油/白油对照实时询价与 SMT 库存核验、Case-01 四文件 SHA-256 一致及 26/26 专项回归；金额与库存为实测当时返回值，在线对话与报价需自备凭据，仅查询未下单）
   - DEMO_RECORDING_025.md、DEMO_VIDEO_SCRIPT.md、VIDEO_DESCRIPTION.txt、demo-025-live.json、demo-025-media.json（对应源码 circuitguard-eda/docs/ 及 docs/reports/）
   - eext-repro-evidence.json（本次规范换行后可复现扩展 SHA-256 与旧实装逐条等价对照）
   - QUANTITATIVE_VALIDATION.md（对应源码 circuitguard-eda/docs/QUANTITATIVE_VALIDATION.md）
   - M4_MICRO_TRACE.md（对应源码 circuitguard-eda/docs/M4_MICRO_TRACE.md）
   - HOST_INTEGRATION_025.md（对应源码 circuitguard-eda/docs/HOST_INTEGRATION_025.md）
-  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、cases-d189f59.json、judge-agent-d189f59.json、$otherReportsText。
+  - 其他随包文档与报告：JUDGE_REVIEW.md、FINAL_REVIEW.md、FINAL_JUDGE_ACCEPTANCE.md、cases-d189f59.json、judge-agent-d189f59.json、$otherReportsText。
 - 本轮独立量化与多宿主复验证据：$QuantZipName（来自 benchmarks/quantitative/ 整目录，打包已校验非空且包含 m1-result.json、m2-result.json、m3-result.json、m4-result.json、a1-toolset.json、a1-hosts.json）。
 - 重要口径：本轮复验证据的实际状态、通过/未通过/阻断项及适用边界，请以 QUANTITATIVE_VALIDATION.md 与 HOST_INTEGRATION_025.md 两个新增报告为准；本说明不预设通过。
 - ${benchLabel}：benchmarks-$EngineRev-evidence.zip（对应提交 ${EngineRev}，${phaseText}），首轮 $($sum.firstPass)/$($sum.total)、总计 $($sum.passed)/$($sum.total)、完整通过 $($sum.complete)/$($sum.results.Count) 家（门禁要求总数 84 且至少 10 家完整）；汇总见 evidence-summary.json 与 ${strictListText}。
@@ -550,14 +560,16 @@ $provenanceNote
 - 截图：judge025-screenshots.zip（d189f59 0.2.5 小窗验收截图）；最新实录双画布 PNG 位于源码包 circuitguard-eda/docs/assets/demo025/。
 - 本包仅为本地打包，未推送到远程。
 - 完整性校验：SHA256SUMS.txt。
-"@ | Set-Content -LiteralPath (Join-Path $outDir '说明.txt') -Encoding utf8BOM
+"@
+  Write-Utf8File (Join-Path $outDir '说明.txt') ($readmeText + "`r`n") $true
 
   # SHA256SUMS (all staged files except itself)
   $sumFile = Join-Path $outDir 'SHA256SUMS.txt'
   $staged = @(Get-ChildItem -LiteralPath $outDir -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | Sort-Object Name)
-  $staged | ForEach-Object {
+  $sumLines = @($staged | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower(), $_.Name
-  } | Set-Content -LiteralPath $sumFile -Encoding utf8
+  })
+  Write-Utf8File $sumFile (($sumLines -join "`r`n") + "`r`n") $false
 
   # inner zip checks
   foreach ($z in $srcZip, $benchZip, $shotZip, $quantZip, $oldZipOut) {
@@ -569,7 +581,14 @@ $provenanceNote
   # final outer zip: files at root
   $items = @(Get-ChildItem -LiteralPath $outDir -File | Sort-Object Name)
   if (@(Get-ChildItem -LiteralPath $outDir -Directory).Count -ne 0) { Fail 'unexpected subdirectory in staging' }
-  Compress-Archive -LiteralPath $items.FullName -DestinationPath $outZip
+  $zfOut = [IO.Compression.ZipFile]::Open($outZip, [IO.Compression.ZipArchiveMode]::Create, [System.Text.Encoding]::UTF8)
+  try {
+    foreach ($item in $items) {
+      [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zfOut, $item.FullName, $item.Name, [IO.Compression.CompressionLevel]::Optimal)
+    }
+  } finally {
+    $zfOut.Dispose()
+  }
 
   # verify outer zip: entry count, required files directly at root, per-entry SHA256 vs SHA256SUMS, no .env
   $outerNames = @(ZipNames $outZip)

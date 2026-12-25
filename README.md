@@ -85,7 +85,7 @@ M5 在 `b894c1d` 上重新导出原理图和 PCB。两个问题涉及 C1、U2、
 ## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（本地候选版 `v0.2.5`）
 
 > 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制圆形标记（颜色由画布决定），同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含首关严格格式校验、覆铜重建与严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。
-> **实机核验与构建说明**：嘉立创 EDA 专业版 `4.1.123` 实机已核验 `0.2.5` 安装、体检、报价与双画布圆形定位；升级后若小窗卡在 `检测中`，存好工程并重新打开工程窗口可恢复。[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未发布新版 `.eext`**；如需体验本地候选版 `0.2.5`，请执行 `npm run build:ext` 打包。核验记录见 [`docs/STABILITY_025.md`](docs/STABILITY_025.md)，详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
+> **实机核验与构建说明**：嘉立创 EDA 专业版 `4.1.123` 实机已核验 `0.2.5` 安装、体检、报价与双画布圆形定位；升级后若小窗卡在 `检测中`，存好工程并重新打开工程窗口可恢复。2026-12-25 在 `CircuitGuard-6fae197-RC.zip` 覆盖安装 `0.2.5` 后完成冷启动小窗在线补验（`Case-01` 隔离副本，Sidecar 运行 `6fae197` 源码；DeepSeek `deepseek-chat` 只读审计对话 3 轮完成 4 项工具调用并返回 `ByteIdentical=true`；嘉立创开放平台 5 片 2 层约 `5.33 × 3.05 cm` 绿油与白油对照均返回 PCB 预估 ¥22.00、单板 BOM ¥11.76、5 片批量 BOM ¥58.81，`C20504437` 缺料且未复现白油计价错误；4 个工程文件 SHA-256 不变，小窗与开放平台专项回归 `26/26` 通过；金额与库存为实测当时返回值，在线对话与报价需自备凭据，仅查询未下单），详见[在线补验记录](docs/STABILITY_025.md#6fae197-封版覆盖安装后的在线补验)。[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未发布新版 `.eext`**；如需体验本地候选版 `0.2.5`，请执行 `npm run build:ext` 打包。核验记录见 [`docs/STABILITY_025.md`](docs/STABILITY_025.md)，详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
 
 <table>
   <tr>
@@ -386,6 +386,7 @@ circuitguard-eda/
 │   ├── FINAL_REVIEW.md             # AI Agent 赛道终审记录与已知限制
 │   ├── JUDGE_REVIEW.md             # 0.2.5 候选包评委视角模拟验收与同步记录
 │   ├── LOCAL_SAFETY_VERIFICATION.md # 0780eaf 严格首关、本地安全修订与真机复测记录
+│   ├── STABILITY_025.md            # 0.2.5 小窗稳定性真机验收与 6fae197 覆盖安装后在线补验
 │   ├── REAL_WORLD_SHOWCASE.md      # 6 块真实开源板 (.eprj3/.epro2) 实战体检与分析报告
 │   ├── HOST_INTEGRATION_REPORT.md  # A1 历史宿主集成实测报告 (Claude Code + Antigravity + MCP)
 │   ├── DEMO_RECORDING_025.md       # 0.2.5 最新真实多窗口连续录屏采集记录与相对时间轴

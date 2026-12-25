@@ -1,5 +1,19 @@
 # 0.2.5 稳定性真机验收
 
+## 6fae197 封版覆盖安装后的在线补验
+
+2026-12-25（北京时间）在 Windows 上，从 `CircuitGuard-6fae197-RC.zip` 覆盖安装 0.2.5 后，于嘉立创 EDA 专业版 4.1.123 冷启动会话打开 Case-01 隔离副本。Sidecar 使用 `6fae197` 源码和本机现有 API 配置。
+
+| 项目 | 真机结果 |
+| --- | --- |
+| 小窗 AI 在线对话 | 框内选择 **只读审计对话**与 **DeepSeek (direct)**，实际启动 `deepseek-chat`。3 轮完成 `inspect_project_hsg`、`run_electrical_audit`、`query_lcsc_specs`、`plan_auto_fixes` 四项调用，并显示最终回复。识别两项 Critical（`PWR_FB_OVER_VOLTAGE`、`CAP_DERATING_VIOLATION`），预演为 `MANUAL_REVIEW_REQUIRED`。小窗显示 `ByteIdentical=true`。 |
+| 嘉立创实时询价及 SMT 库存 | 小窗查询 5 片绿色 PCB，自动推断为 2 层、约 5.33 × 3.05 cm。开放平台返回 PCB 预估 **¥22.00**、单板 BOM **¥11.76**、5 片批量 BOM **¥58.81**。10 个唯一料号中，`C20504437`（J1）显示库存不足或无库存。金额和库存为实测当时的返回值。 |
+| 工程完整性 | 独立核对查询前后 4 个工程文件的 SHA-256，全部一致。仅发起只读审计与询价，未下单。 |
+
+白色阻焊对照复测仅改变颜色，报价详情显示白色、2 层、5 片，PCB 预估仍为 ¥22.00，BOM 金额和缺料结果一致。本次未复现白色阻焊计价错误。小窗与开放平台专项回归 26/26 通过。
+
+## 2026-12-19 稳定性实测
+
 2026-12-19 · Windows · 嘉立创 EDA 专业版 4.1.123 · 0.2.5 · Case-01B 独立工程副本
 
 | 项目 | 实测结果 |
