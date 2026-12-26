@@ -17,6 +17,7 @@ import {
   DEFAULT_REVISION,
   LEGACY_REVISION,
 } from '../scripts/check-release-evidence.mjs';
+import { copyFixtureDir } from './helpers/copy-fixture-dir.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const PREVIOUS_REVISION = '93d9f89';
@@ -183,7 +184,7 @@ test('historical 93d9f89, 8a63201, and 0780eaf evidence still pass with explicit
   // Isolated copy of 93d9f89 passes explicitly, rejects default 89387b4, missing vendor, and cross-revision splice
   {
     const copy = mkTmp();
-    fs.cpSync(path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION), path.join(copy, 'benchmarks', PREVIOUS_REVISION), { recursive: true });
+    copyFixtureDir(path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION), path.join(copy, 'benchmarks', PREVIOUS_REVISION));
     const strictRel = `docs/reports/strict-${PREVIOUS_REVISION}.json`;
     write(copy, strictRel, fs.readFileSync(path.join(REPO_ROOT, strictRel), 'utf8'));
     assert.ok(checkCurrentEvidence(copy, PREVIOUS_REVISION).summary.complete >= 10);
@@ -207,7 +208,7 @@ test('historical 93d9f89, 8a63201, and 0780eaf evidence still pass with explicit
   // Isolated copy of 8a63201 passes explicitly and fails when a vendor log is missing
   {
     const copy = mkTmp();
-    fs.cpSync(path.join(REPO_ROOT, 'benchmarks', HISTORICAL_8A63201_REVISION), path.join(copy, 'benchmarks', HISTORICAL_8A63201_REVISION), { recursive: true });
+    copyFixtureDir(path.join(REPO_ROOT, 'benchmarks', HISTORICAL_8A63201_REVISION), path.join(copy, 'benchmarks', HISTORICAL_8A63201_REVISION));
     const strictRel = `docs/reports/strict-${HISTORICAL_8A63201_REVISION}.json`;
     write(copy, strictRel, fs.readFileSync(path.join(REPO_ROOT, strictRel), 'utf8'));
     assert.ok(checkCurrentEvidence(copy, HISTORICAL_8A63201_REVISION).summary.complete >= 10);
@@ -294,7 +295,7 @@ test('real 89387b4 repository evidence passes from source tree without hardcoded
   const strictRel = `docs/reports/strict-${DEFAULT_REVISION}.json`;
   const makeCopy = () => {
     const copy = mkTmp();
-    fs.cpSync(path.join(REPO_ROOT, 'benchmarks', DEFAULT_REVISION), path.join(copy, 'benchmarks', DEFAULT_REVISION), { recursive: true });
+    copyFixtureDir(path.join(REPO_ROOT, 'benchmarks', DEFAULT_REVISION), path.join(copy, 'benchmarks', DEFAULT_REVISION));
     write(copy, strictRel, fs.readFileSync(path.join(REPO_ROOT, strictRel), 'utf8'));
     return copy;
   };
@@ -362,15 +363,13 @@ test('only legacy or historical logs (no current 89387b4 archive) is not enough'
   );
   write(root, `docs/reports/strict-${DEFAULT_REVISION}.json`, validStrictBody);
   write(root, 'benchmarks/logs/openai.json', '{}');
-  fs.cpSync(
+  copyFixtureDir(
     path.join(REPO_ROOT, 'benchmarks', PREVIOUS_REVISION),
     path.join(root, 'benchmarks', PREVIOUS_REVISION),
-    { recursive: true },
   );
-  fs.cpSync(
+  copyFixtureDir(
     path.join(REPO_ROOT, 'benchmarks', HISTORICAL_8A63201_REVISION),
     path.join(root, 'benchmarks', HISTORICAL_8A63201_REVISION),
-    { recursive: true },
   );
   assert.throws(() => checkCurrentEvidence(root), /Missing release evidence archive directory/);
 });
@@ -417,10 +416,9 @@ test('checkCurrentEvidence rejects tampered or empty-object strict report', () =
   for (const rev of [PREVIOUS_REVISION, HISTORICAL_8A63201_REVISION]) {
     const histRoot = mkTmp();
     const histRel = `docs/reports/strict-${rev}.json`;
-    fs.cpSync(
+    copyFixtureDir(
       path.join(REPO_ROOT, 'benchmarks', rev),
       path.join(histRoot, 'benchmarks', rev),
-      { recursive: true },
     );
     write(histRoot, histRel, '{}');
     assert.throws(() => checkCurrentEvidence(histRoot, rev), new RegExp(`Invalid strict-${rev}\\.json`));

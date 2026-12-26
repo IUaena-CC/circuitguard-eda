@@ -7,6 +7,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { computeProjectDigest } from '../src/fixer/snapshot.ts';
 import { enrichProjectOnlineViaCli } from '../src/specs/spec-cache.ts';
+import { copyFixtureDir } from './helpers/copy-fixture-dir.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const examplesDir = path.join(repoRoot, 'examples');
@@ -104,7 +105,7 @@ test('CLI --export-report before <project> does not swallow target path and enri
       fs.rmSync(parentReports, { recursive: true, force: true });
     }
   });
-  fs.cpSync(path.join(examplesDir, '04_clean_reference_board'), tmpCopy, { recursive: true });
+  copyFixtureDir(path.join(examplesDir, '04_clean_reference_board'), tmpCopy);
 
   // 1. --export-report before <project>
   const auditOut = JSON.parse(runCli(['audit', '--export-report', tmpCopy, '--json']));

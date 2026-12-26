@@ -13,6 +13,7 @@ import test from 'node:test';
 import { autoFixProject, computeProjectDigest } from '../src/index.ts';
 import { copyProjectToEmptyDir } from '../src/fixer/working-copy.ts';
 import { getToolByName } from '../src/tools/registry.ts';
+import { copyFixtureDir } from './helpers/copy-fixture-dir.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const clean = path.join(root, 'examples', '04_clean_reference_board');
@@ -30,7 +31,7 @@ function cli(args) {
 test('Working copies preserve existing files and refuse overlapping paths', async (t) => {
   const base = sandbox(t);
   const src = path.join(base, 'board');
-  fs.cpSync(clean, src, { recursive: true });
+  copyFixtureDir(clean, src);
   const dst = path.join(base, 'dst');
   fs.mkdirSync(dst);
   fs.writeFileSync(path.join(dst, 'note.txt'), 'keep');
@@ -71,7 +72,7 @@ test('Dry-run and false flags cannot create copies or trigger live fixes', (t) =
 
 test('Refuse an unrelated session before save, and stop on a failed flush', async (t) => {
   const src = sandbox(t);
-  fs.cpSync(clean, src, { recursive: true });
+  copyFixtureDir(clean, src);
   let invokes = 0;
   const runner = {
     sessionList: () => ({ ok: true, value: [
@@ -88,7 +89,7 @@ test('Refuse an unrelated session before save, and stop on a failed flush', asyn
 
 test('Case-01 keeps C1 at 100uF when none of the candidates are equivalent', async (t) => {
   const src = sandbox(t);
-  fs.cpSync(path.join(root, 'examples', '01_ldo_dcdc_overvoltage'), src, { recursive: true });
+  copyFixtureDir(path.join(root, 'examples', '01_ldo_dcdc_overvoltage'), src);
   const before = computeProjectDigest(src);
   const result = await autoFixProject(src, { runner: {} });
   assert.equal(result.status, 'MANUAL_REVIEW_REQUIRED');
@@ -119,7 +120,7 @@ test('Capacitor matching rejects changed capacitance, package, ID, part and inad
 test('Multi-board, multi-page and ambiguous disk targets block both planner and writer', async (t) => {
   for (const kind of ['boards', 'sheets', 'pcbs', 'schematics', 'unlinked', 'cfg', 'duplicateManifest', 'misbound']) {
     const dir = sandbox(t);
-    fs.cpSync(path.join(root, 'examples', '02_typec_i2c_power_track'), dir, { recursive: true });
+    copyFixtureDir(path.join(root, 'examples', '02_typec_i2c_power_track'), dir);
     const m = resolveEprj3Project(dir);
     const profile = m.rawManifest.profile;
     const cfg = path.join(dir, 'sch', 'Schematic1', 'schematic1.ecfg');
@@ -229,7 +230,7 @@ test('The fixture generator does not delete unrelated EDA projects or documents'
 
 test('An unfinished routing job cannot commit even with a successful transport', async (t) => {
   const dir = sandbox(t);
-  fs.cpSync(path.join(root, 'examples', '05a_conflict_rollback'), dir, { recursive: true });
+  copyFixtureDir(path.join(root, 'examples', '05a_conflict_rollback'), dir);
   const before = computeProjectDigest(dir);
   let closed = false;
   let script = '';
@@ -308,7 +309,7 @@ test('Headless startup waits for readiness and cleans up failed sessions only', 
 
 async function captureRoutingBlock(t, exampleName = '03_level_mismatch_decoupling') {
   const dir = sandbox(t);
-  fs.cpSync(path.join(root, 'examples', exampleName), dir, { recursive: true });
+  copyFixtureDir(path.join(root, 'examples', exampleName), dir);
   let script = '';
   const runner = {
     open: () => ({ ok: true, value: { sessionId: 'test' } }),
@@ -507,7 +508,7 @@ test('Bounded routing retry refuses permanently unroutable boards at five-gate v
 
   // Five-gate verification still blocks when unrouted ratlines persist after bounded retry
   const dir = sandbox(t);
-  fs.cpSync(path.join(root, 'examples', '05a_conflict_rollback'), dir, { recursive: true });
+  copyFixtureDir(path.join(root, 'examples', '05a_conflict_rollback'), dir);
   const before = computeProjectDigest(dir);
   let invokeCount = 0;
   const runner = {

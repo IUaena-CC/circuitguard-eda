@@ -7,6 +7,7 @@ import {
   autoFixProject,
   LcedaRunner,
 } from '../src/index.ts';
+import { copyProjectToEmptyDir } from '../src/fixer/working-copy.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const examplesRoot = path.join(repoRoot, 'examples');
@@ -198,7 +199,7 @@ for (const c of CASES) {
   const fixProj = path.join(tmpRoot, 'fix_proj');
 
   try {
-    fs.cpSync(srcDir, preProj, { recursive: true });
+    copyProjectToEmptyDir(srcDir, preProj);
     console.log(`[Showcase] ${c.id}: capturing BEFORE highlight screenshots...`);
     const preAudit = auditProject(preProj);
     const preCap = await captureCanvasPair(preProj, preAudit, true);
@@ -214,7 +215,7 @@ for (const c of CASES) {
     let fixRes = null;
     for (let attempt = 1; attempt <= 2; attempt++) {
       fs.rmSync(fixProj, { recursive: true, force: true });
-      fs.cpSync(srcDir, fixProj, { recursive: true });
+      copyProjectToEmptyDir(srcDir, fixProj);
       console.log(`[Showcase] ${c.id}: running autoFixProject attempt ${attempt}...`);
       fixRes = await autoFixProject(fixProj, { runner });
       if (fixRes.status === 'FIXED_VERIFIED') break;

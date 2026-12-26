@@ -1,43 +1,89 @@
 # CircuitGuard：面向嘉立创EDA的跨手册深度语义审查、画布定位与事务级自动修复 Agent
 
-> 本地候选版包含扩展 **0.2.5**（可复现打包与旧真机实装仅换行不同，已独立重建 SHA 相同）与全新真实多窗口连续录屏成片（总时长 `04:27`，基于 `ae64a5b` / `89387b4` 全新实录 9 份真机录像精剪、零复用旧画面；静音配底部单行克制中文字幕，无合成旁白/假动画；本轮两宿主只读实测均 `3/3 工具底层协议成功，11 器件、6 网络、1 Critical、0 Warning，原工程与副本哈希一致`），**当前尚未推送，公开发布待用户**。CLI、Sidecar、MCP 与扩展统一为 0.2.5。[最新实录记录](docs/DEMO_RECORDING_025.md) · [成片分镜](docs/DEMO_VIDEO_SCRIPT.md) · [赛道终审与已知限制](docs/FINAL_REVIEW.md) · [独立终审记录](docs/FINAL_JUDGE_ACCEPTANCE.md)
+CircuitGuard 在嘉立创 EDA 专业版工程上做跨手册电气审查，在原理图和 PCB 画布上定位问题，并以五重门禁和字节级回滚完成可验证的自动修复。
 
-## 从候选 ZIP 开始
+## 获取 v0.2.5
 
-[独立验收与问题修复记录](docs/JUDGE_REVIEW.md) · [八个实测案例](docs/reports/cases-d189f59.json)
+- [GitHub Release v0.2.5](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5)
+- [下载扩展包 circuitguard-eda-assistant-0.2.5.eext](https://github.com/IUaena-CC/circuitguard-eda/releases/download/v0.2.5/circuitguard-eda-assistant-0.2.5.eext)
+- [下载同版源码 ZIP](https://github.com/IUaena-CC/circuitguard-eda/archive/refs/tags/v0.2.5.zip)
 
-> 公开 GitHub `main` 仍是旧版；本地候选 `0.2.5`（CLI、Sidecar、MCP、扩展）尚未推送或发布。候选 ZIP 不含 `.git`、`.env`。
+小窗需要同版源码中的本机服务（Sidecar）。本次发布只附带 `.eext`，`04:27` 演示视频未随包发布。可查阅[实录记录](docs/DEMO_RECORDING_025.md)。
 
-1. **解压并离线自检**：先解压 RC 外层包，再解压其中的 `CircuitGuard-<提交号>-source.zip`，进入其中的 `circuitguard-eda` 源码目录（外层根目录所附 Markdown 为快速预览副本，点击文内相对链接与附图请在解压后的 `circuitguard-eda/` 内打开）。需 Node.js `22.18+`（22.x）或 `23.6+`，推荐 24 LTS。依次运行 `npm ci`、`npm run typecheck`、`npm run preflight`（预检已支持 ZIP 并在独立解压目录通过）、`node scripts/check-release-evidence.mjs`（默认核验 `89387b4`；核验录像历史基线 `93d9f89` 加 `--revision 93d9f89`）、`npm run test:offline`。最终回归全量 `199/199`、独立源码 ZIP 离线 `188/188`，零失败、零跳过；Case-03 连续 `3/3`，归档工具专项 `31/31`；当前 `89387b4` 严格校验 8 工程 24 文件 0 错误 19 警告（[`strict-89387b4.json`](docs/reports/strict-89387b4.json)）。
-2. **无密钥可演示**：离线审计（Case-01、04、05B）、报告与 `fix --dry-run` 预演。确定性修复与五重门禁需本机嘉立创 EDA 专业版 `4.1.118+` 及其 `lceda-pro` CLI；先运行 `node bin/circuitguard.mjs doctor` 确认。
-3. **模型与报价需自备凭据**：`agent`、小窗 AI 对话、模型横向实测和嘉立创开放平台报价需在本地 `.env` 复制 `.env.example` 为 `.env`，按需填入自己的凭据，重新启动 Sidecar 后刷新小窗。模型调用可能产生费用，报价仅查询；密钥不随 ZIP 或 `.eext` 发布。
-4. **扩展**：`npm run build:ext` 生成 `circuitguard-eda-assistant-0.2.5.eext` 后导入，见[插件手册](extensions/circuitguard-jlc-ext/README.md)。当前 0.2.5 扩展采用 LF 规范化可复现打包，SHA-256 为 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`；与旧真机实装包 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 仅文本换行格式不同，五项归档条目规范化后完全一致且已在独立源码解包环境中独立重建得到相同 SHA-256（见[复现证据](docs/reports/eext-repro-evidence.json)）。
-5. **指标口径**：已完成 [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md)（含 [M4 微线段根因与严格全板对照](docs/M4_MICRO_TRACE.md)）、[`89387b4` 最新 12 家 × 7 例多模型同版实测](benchmarks/89387b4/README.md)（原始 12 家调度 `60/84` / 8 家完整；智谱经已配置 TokenHub 整套 `7/7` 替换后选定首轮 `67/84`；Anthropic 定向复测两轮 2/3 → 3/3 后最终 `70/84` / 10 家完整；Gemini 与 Qwen 各 7 项 HTTP 403 计入分母，详见[证据选择记录](benchmarks/89387b4/attempts/selection.json)）与 [A1 历史独立复验](docs/HOST_INTEGRATION_025.md)（2026-12-20，12/12 工具、两宿主闭环）。样本统计、适用边界与原始 JSON 均可复核；历史录像基线 `93d9f89` 及历史 `8a63201`、`0780eaf`、`8b3455d` 各自单独归档不混计。
+## 快速开始
 
-> **参赛话题**：`#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`  
-> **参赛赛道**：AI Agent 赛道 ｜ **最新 A2 评测源码**：`89387b4` ｜ **多模型实测**：[`89387b4` 12×7 汇总（选定首轮 67/84 · 原始 60/84 · 最终 70/84 · 10 家完整）](benchmarks/89387b4/README.md) ｜ **严格格式校验**：[8 工程 24 源文件 0 错误 19 警告](docs/reports/strict-89387b4.json) ｜ **在线交互展厅**：[GitHub Pages Showcase](https://iuaena-cc.github.io/circuitguard-eda/) ｜ **历史材料（非本版）**：[`93d9f89` 历史录像基线归档](benchmarks/93d9f89/README.md) · [`8a63201` 历史 12×7 归档](benchmarks/8a63201/README.md) · [旧发布包 v0.2.3 (未发新版)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) · [B站历史演示视频 (02:18)](https://www.bilibili.com/video/BV1NwCbz2EjN/) · [旧版 8b3455d 矩阵](benchmarks/multi_model_matrix.md) ｜ **实测文档**：[独立终审记录](docs/FINAL_JUDGE_ACCEPTANCE.md) · [安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md) · [A1 独立宿主报告](docs/HOST_INTEGRATION_025.md) · [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md) · [M4 微线段专项](docs/M4_MICRO_TRACE.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md) · [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md) · [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
+请使用 Node.js `22.18+`（22.x）或 `>=23.6`，推荐 24。只做离线审计可跳过小窗安装和 Sidecar 启动，无需 EDA 或密钥。
+
+1. 解压同版源码 ZIP 或克隆仓库并检出 `v0.2.5`。在含 `package.json` 的根目录安装依赖，首次安装可能需要联网。
+   ```bash
+   npm ci
+   ```
+2. 在第一个终端启动本机 Sidecar，默认监听 `127.0.0.1:18432`。请保持该终端打开。
+   ```bash
+   npm run serve
+   ```
+3. 在同一目录另开终端做离线自检。最后一条命令应检出 Case-01 的两项严重风险。
+   ```bash
+   npm run typecheck
+   npm run preflight
+   npm run test:offline
+   node bin/circuitguard.mjs audit examples/01_ldo_dcdc_overvoltage --json
+   ```
+4. 在嘉立创 EDA 专业版 `4.1.118+` 中依次点击 **高级 → 扩展管理器 → 导入**，选择 `.eext`。再进入 **已安装 → CircuitGuard AI 防烧板助手 → 配置 → 允许外部交互**。打开工程和任意原理图或 PCB 图页，点击顶部 **CircuitGuard → 打开 AI 防烧板助手小窗**。
+5. 也可以不下载 Release，直接在源码目录运行 `npm run build:ext` 本地构建同名 `.eext`。详见[插件手册](extensions/circuitguard-jlc-ext/README.md)。
+
+使用 AI 对话、模型实测或开放平台报价时，请把 `.env.example` 复制为 `.env`，填入自己的凭据后重启 Sidecar 并刷新小窗。模型调用可能产生费用，报价只查询不下单。请将密钥保留在本机。
+
+## 持续集成
+
+GitHub Actions 在 Windows 和 Ubuntu 上分别使用 Node.js 22 和 24。每个组合依次执行 `npm ci`、`npm run typecheck`、`npm run test:offline`、`npm run preflight` 和 `npm run build:ext`。
+
+完整回归需启动嘉立创 EDA 专业版并确保器件库可用。运行 `npm test` 后，可用 `npm run verify:strict` 检查源文件格式，用 `npm run verify-cases` 在临时副本上复核八套工程。
 
 [![CI](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/IUaena-CC/circuitguard-eda/actions/workflows/ci.yml)
-[![JLCEDA Extension Historical](https://img.shields.io/badge/Historical%20Release-v0.2.3%20.eext%20(%E6%9C%AA%E5%8F%91%E6%96%B0%E7%89%88)-64748b)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
-[![Bilibili Historical Demo](https://img.shields.io/badge/Bilibili-%E5%8E%86%E5%8F%B2%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91%2002%3A18-fb7299)](https://www.bilibili.com/video/BV1NwCbz2EjN/)
-[最新七例模型实测（89387b4）](benchmarks/89387b4/README.md) · [历史录像基线归档（93d9f89）](benchmarks/93d9f89/README.md) · [历史归档（8a63201）](benchmarks/8a63201/README.md) · [历史模型矩阵（8b3455d）](benchmarks/multi_model_matrix.md)
+[![JLCEDA Extension v0.2.5](https://img.shields.io/badge/Release-v0.2.5%20.eext-16a34a)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5)
 ![Protocols](https://img.shields.io/badge/Protocols-OpenAI%20%7C%20Anthropic%20%7C%20Gemini-blue)
-[严格校验与安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)
 ![MCP Tools](https://img.shields.io/badge/MCP%20Tools-12%20Deterministic-blueviolet)
 ![IC Specs](https://img.shields.io/badge/IC%20Library-69%20Verified%20Families-informational)
 ![Zero Deps](https://img.shields.io/badge/Runtime%20Deps-Zero-success)
 ![License](https://img.shields.io/badge/License-Apache--2.0-lightgrey)
 
-**当前版本状态与修图边界**
+## 参赛信息与文档索引
+
+> **AI Agent 赛道** · `#嘉立创EDA AI生态热身赛` ｜ `#嘉立创EDA CLI API AI硬件开发工具生态热身赛`
+
+### 验证记录
+- [`89387b4` 12×7 多模型实测](benchmarks/89387b4/README.md)（选定首轮 67/84，原始 60/84，最终 70/84，10 家完整）
+- [严格格式校验 `strict-89387b4.json`](docs/reports/strict-89387b4.json)（8 工程 24 源文件，0 错误 19 警告）
+- [扩展可复现打包证据](docs/reports/eext-repro-evidence.json)
+- [独立终审记录](docs/FINAL_JUDGE_ACCEPTANCE.md) 与 [验收修复记录](docs/JUDGE_REVIEW.md)
+- [M1–M4 独立量化](docs/QUANTITATIVE_VALIDATION.md) 与 [M4 微线段专项](docs/M4_MICRO_TRACE.md)
+- [A1 独立宿主报告](docs/HOST_INTEGRATION_025.md)（2026-12-20，12/12 工具，两宿主闭环）
+- `ae64a5b` 终审归档记录全量 `199/199`、独立源码 ZIP 离线 `188/188`、归档工具专项 `31/31`。本次发布的回归结果见 [v0.2.5 发布说明](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5)。
+
+### 使用与验收文档
+- [在线交互展厅](https://iuaena-cc.github.io/circuitguard-eda/)
+- [安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md) · [真实开源板体检](docs/REAL_WORLD_SHOWCASE.md)
+- [量化目标验收表](docs/ACCEPTANCE.md) · [API 验证报告](docs/API_VERIFICATION_REPORT.md)
+- [赛道终审与已知限制](docs/FINAL_REVIEW.md) · [成片分镜](docs/DEMO_VIDEO_SCRIPT.md)
+- [插件手册](extensions/circuitguard-jlc-ext/README.md) · [SKILL.md](SKILL.md)
+
+### 历史材料
+- [历史发布包 v0.2.3](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3)
+- [B站历史演示视频 02:18](https://www.bilibili.com/video/BV1NwCbz2EjN/)
+- [`93d9f89` 历史录像基线](benchmarks/93d9f89/README.md) · [`8a63201` 历史 12×7 归档](benchmarks/8a63201/README.md)
+- [`8b3455d` 旧版 6 例矩阵](benchmarks/multi_model_matrix.md) · [A1 历史宿主报告](docs/HOST_INTEGRATION_REPORT.md)
+
+## 当前版本状态与修图边界
 - **修图边界**：默认在小窗隔离副本中试修；只允许写入板、原理图、图页与 PCB 一一对应的单板工程；原始 `Case-01` 必须保留 `100 µF` 的 `C1` 并返回 `MANUAL_REVIEW_REQUIRED` 提示人工复核。
 - **独立量化**：M1 241/241 已连接引脚－网络对；M2 46/46 参数检查、8/8 UNKNOWN；M3 10/10 去除完全重复项的高危实例（9 个严格根场景），Case-04 零误报；M4 14/14 VBUS 目标线段与去耦目标定位，最大数值误差 `0.0042 mm`，两板全板 ID 严格一致（Case-02 `87/87`、Case-03 `98/98`，已在 `4.1.123` 实测确认微线段阈值与等价性）。[微线段根因与修复](docs/M4_MICRO_TRACE.md) · [最新严格校验 `strict-89387b4.json`](docs/reports/strict-89387b4.json) · [报告与原始数据](docs/QUANTITATIVE_VALIDATION.md)。
 - **A1 多宿主独立复验（2026-12-20 保留）**：本机 Antigravity CLI（Gemini Helium Extra High）和 Codex CLI 均完成审查、预演、隔离试修及独立五门禁复检，原始工程哈希一致；真实 stdio `12/12` 工具调用通过。[宿主报告](docs/HOST_INTEGRATION_025.md)。
-- **严格校验与最终测试计数**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（最新证据：[`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）。最终全量 `199/199`、独立源码 ZIP 离线 `188/188`（零失败、零跳过）；Case-03 连续 `3/3` 五门禁通过，归档工具专项 `31/31`。
+- **严格校验与终审回归计数**：五重门禁首关已改用严格 `format validate`（不加 `--lenient`）。8 套基准工程已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，经 `npm run verify:strict` 校验 **8 工程 24 源文件全部通过（0 错误、19 警告）**（最新证据：[`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）。`ae64a5b` 终审回归记录全量 `199/199`、独立源码 ZIP 离线 `188/188`（零失败、零跳过）；Case-03 连续 `3/3` 五门禁通过，归档工具专项 `31/31`。
 - **A2 最新同版实测（`89387b4`）**：0.2.5 含有界原生布线重试引擎 `89387b4` 已完成 12 家 × 7 例实测并入库，严格区分原始首轮与选定首轮（不将 `67/84` 称为原始一次性首轮）：
   - **原始首轮（12 家调度）**：`60/84`、8 家完整 `7/7`（[`scheduler-manifest.json`](benchmarks/89387b4/attempts/scheduler-manifest.json)）；智谱原网关 7 次 HTTP 503（`0/7`，原日志保留于 [`attempts/raw-original/zhipu.json`](benchmarks/89387b4/attempts/raw-original/zhipu.json)），Anthropic 3 例 HTTP 400（`4/7`），Gemini 与 Qwen 各 7 项 HTTP 403 计入分母；
   - **选定首轮**：智谱 `glm-5.4` 经已配置的腾讯云 TokenHub 完整七例重跑 `7/7` 整套替换（同厂商同引擎、无跨路由拼接，见 [`attempts/zhipu-tokenhub.json`](benchmarks/89387b4/attempts/zhipu-tokenhub.json) 与 [`first/zhipu.json`](benchmarks/89387b4/first/zhipu.json)），选定首轮 `67/84`；
   - **定向复测与最终累计**：Anthropic 针对首轮失败的 3 例（`Case-03`、`Case-05A`、`Case-05B`）第 1 轮定向复测 `2/3`（[`attempts/raw-retest/anthropic-1.json`](benchmarks/89387b4/attempts/raw-retest/anthropic-1.json)）、第 2 轮三例整体 `3/3`（[`retest/anthropic.json`](benchmarks/89387b4/retest/anthropic.json)），累计 `7/7`；最终累计 **`70/84`、10 家完整 `7/7`**，Gemini 和 Qwen 各 7 项 HTTP 403 计入分母。[逐厂商日志、实测型号和复现步骤](benchmarks/89387b4/README.md) · [证据选择记录](benchmarks/89387b4/attempts/selection.json)；历史录像基线 [`93d9f89`](benchmarks/93d9f89/README.md) 与更早 [`8a63201`](benchmarks/8a63201/README.md) 单独归档不混计。
-- **最新真机实录与历史材料区分**：当前参赛实录（总时长 `04:27`，实测 `266.700 s` / `5334` 帧 / `38` 条单行底部中文字幕，静音无合成旁白/假动画，零复用旧画面）基于 **`ae64a5b` / `89387b4` 全新 9 份真实原始录像** 19 段精剪而成：① `00:00` 嘉立创 EDA 专业版 `4.1.123` Case-01 `0.2.5` 小窗实录（保留 `70.20s`，前 `37.45s` 小窗路径框深色遮罩，移除末尾 `9.10s` 重复 PCB 尾帧：`quick_audit_highlight`、2 项 Critical、双画布 5+5 标记与新导出双 PNG/HTML/JSON/MD）；② `01:10` 无弹窗单文件 HTML 报告（`8.00s`）；③ `01:18` **Case-03 隔离副本真实五门禁修复与有界补布证明**（`33.50s`，省略 `36s` 与 `8s` 等待：直读 `src/fixer/auto-fixer.ts:L1046–L1140` + 实跑 `4/4` 离线回归 + Case-03 实机 `52.52s` `FIXED_VERIFIED`、Critical `3→0`、飞线 `0`、C3 移至 `~2.17 mm`、越界 `0`、原样例未变，原版日志无轮次字段不宣称本轮触发重试）及 `01:52` Case-03 真实前后 PCB/原理图对比（`24.00s`）；④ `02:16` M4 双板原生复验（`Case-02` 87/87、`Case-03` 98/98，最大误差 `0.0042 mm`）及 Case-05A 45 mil 冲突回滚（`ROLLBACK_SAFE`，1 条 DRC 违例 + 2 条飞线，逐字节恢复、Pin-Net 差异 `0`）；⑤ `02:47` Codex CLI 与 `03:17` Antigravity CLI（Gemini Neon High）隔离 Case-01B 只读三工具 MCP 实测（均 `3/3` 底层协议成功，11 器件、6 网络、1 Critical、0 Warning、预演 1 项，原样与副本哈希一致——两宿主本轮均为纯只读实测，不得称为新五门禁闭环，完整五门禁闭环仍为 2026-12-20 A1 归档）；⑥ `03:49` 终端连续实跑 `show-evidence.ps1` 核验 `89387b4`（原 `60/84` → 智谱 TokenHub 替换后选定 `67/84` → Anthropic 复测后最终 `70/84`、10 家 7/7、Gemini/Qwen 两家 403 计入分母）与 M1–M5、2026-12-20 A1 及 `ae64a5b` 最终回归 `199/199`（独立 ZIP 离线 `188/188`）（见[最新实录记录](docs/DEMO_RECORDING_025.md)与[视频简介](docs/VIDEO_DESCRIPTION.txt)）。最终交付仅保留本次 `04:27` 实际成片；此前 `93d9f89` 的 `03:42` 实录、`03:05` 合成旁白演示视频、B 站 `02:18` 演示视频（`BV1NwCbz2EjN`）、`v0.2.3` `.eext` 发布包、`8b3455d` 的 `66/66` 日志、`8a63201` 与 `93d9f89` 归档均各自独立保留，**不与最新 `89387b4` 混计，且当前尚未推送或发布新版安装包与新视频**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
+- **最新真机实录与历史材料区分**：当前参赛实录（总时长 `04:27`，实测 `266.700 s` / `5334` 帧 / `38` 条单行底部中文字幕，静音无合成旁白/假动画，零复用旧画面）基于 **`ae64a5b` / `89387b4` 全新 9 份真实原始录像** 19 段精剪而成：① `00:00` 嘉立创 EDA 专业版 `4.1.123` Case-01 `0.2.5` 小窗实录（保留 `70.20s`，前 `37.45s` 小窗路径框深色遮罩，移除末尾 `9.10s` 重复 PCB 尾帧：`quick_audit_highlight`、2 项 Critical、双画布 5+5 标记与新导出双 PNG/HTML/JSON/MD）；② `01:10` 无弹窗单文件 HTML 报告（`8.00s`）；③ `01:18` **Case-03 隔离副本真实五门禁修复与有界补布证明**（`33.50s`，省略 `36s` 与 `8s` 等待：直读 `src/fixer/auto-fixer.ts:L1046–L1140` + 实跑 `4/4` 离线回归 + Case-03 实机 `52.52s` `FIXED_VERIFIED`、Critical `3→0`、飞线 `0`、C3 移至 `~2.17 mm`、越界 `0`、原样例未变，原版日志无轮次字段不宣称本轮触发重试）及 `01:52` Case-03 真实前后 PCB/原理图对比（`24.00s`）；④ `02:16` M4 双板原生复验（`Case-02` 87/87、`Case-03` 98/98，最大误差 `0.0042 mm`）及 Case-05A 45 mil 冲突回滚（`ROLLBACK_SAFE`，1 条 DRC 违例 + 2 条飞线，逐字节恢复、Pin-Net 差异 `0`）；⑤ `02:47` Codex CLI 与 `03:17` Antigravity CLI（Gemini Neon High）隔离 Case-01B 只读三工具 MCP 实测（均 `3/3` 底层协议成功，11 器件、6 网络、1 Critical、0 Warning、预演 1 项，原样与副本哈希一致——两宿主本轮均为纯只读实测，不得称为新五门禁闭环，完整五门禁闭环仍为 2026-12-20 A1 归档）；⑥ `03:49` 终端连续实跑 `show-evidence.ps1` 核验 `89387b4`（原 `60/84` → 智谱 TokenHub 替换后选定 `67/84` → Anthropic 复测后最终 `70/84`、10 家 7/7、Gemini/Qwen 两家 403 计入分母）与 M1–M5、2026-12-20 A1 及 `ae64a5b` 最终回归 `199/199`（独立 ZIP 离线 `188/188`）（见[最新实录记录](docs/DEMO_RECORDING_025.md)与[视频简介](docs/VIDEO_DESCRIPTION.txt)）。该 `04:27` 实录成片（归属 `ae64a5b` / `89387b4`）**未随 `v0.2.5` Release 提供**，仓库内保留实录记录与分镜文档；此前 `93d9f89` 的 `03:42` 实录、`03:05` 合成旁白演示视频、B 站 `02:18` 历史演示视频（`BV1NwCbz2EjN`）、`v0.2.3` 历史 `.eext` 发布包、`8b3455d` 的 `66/66` 日志、`8a63201` 与 `93d9f89` 归档均各自独立保留，**不与最新 `89387b4` 混计**。详情见[安全验证记录](docs/LOCAL_SAFETY_VERIFICATION.md)。
 
 **`ERC = 0`、`DRC = 0` ≠ 上电不烧板。**  
 常规 EDA 检查只校验语法连通与线距规则，查不出“DC-DC 反馈按 `0.8V` 错算导致 `4.81V` 击穿 `3.3V` MCU”、“`12V` 电源端误贴 `6.3V` 电容”、“`5V→3.3V` 非耐压 IO 直连”、“Type-C CC 标 `NC`”、“去耦电容甩在 `26mm` 外”等致命硬件隐患。
@@ -82,10 +128,10 @@ M5 在 `b894c1d` 上重新导出原理图和 PCB。两个问题涉及 C1、U2、
 
 ---
 
-## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（本地候选版 `v0.2.5`）
+## 二、嘉立创 EDA 专业版内嵌 AI 悬浮小窗（`v0.2.5`）
 
 > 直接在嘉立创 EDA 专业版（`V4.1.118+`）画布旁开启非模态悬浮小窗：点击缺陷条目即飞镜定位原理图/PCB 并绘制圆形标记（颜色由画布决定），同步集成 **8 项 PCB 几何工艺评分**、**内置 AI 对话**、**一键五重门禁（含首关严格格式校验、覆铜重建与严格 DRC）事务修图** 与 **嘉立创开放平台实时打样估价**。
-> **实机核验与构建说明**：嘉立创 EDA 专业版 `4.1.123` 实机已核验 `0.2.5` 安装、体检、报价与双画布圆形定位；升级后若小窗卡在 `检测中`，存好工程并重新打开工程窗口可恢复。2026-12-25 在 `CircuitGuard-6fae197-RC.zip` 覆盖安装 `0.2.5` 后完成冷启动小窗在线补验（`Case-01` 隔离副本，Sidecar 运行 `6fae197` 源码；DeepSeek `deepseek-chat` 只读审计对话 3 轮完成 4 项工具调用并返回 `ByteIdentical=true`；嘉立创开放平台 5 片 2 层约 `5.33 × 3.05 cm` 绿油与白油对照均返回 PCB 预估 ¥22.00、单板 BOM ¥11.76、5 片批量 BOM ¥58.81，`C20504437` 缺料且未复现白油计价错误；4 个工程文件 SHA-256 不变，小窗与开放平台专项回归 `26/26` 通过；金额与库存为实测当时返回值，在线对话与报价需自备凭据，仅查询未下单），详见[在线补验记录](docs/STABILITY_025.md#6fae197-封版覆盖安装后的在线补验)。[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 为历史发布包，**当前尚未发布新版 `.eext`**；如需体验本地候选版 `0.2.5`，请执行 `npm run build:ext` 打包。核验记录见 [`docs/STABILITY_025.md`](docs/STABILITY_025.md)，详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
+> **实机核验与构建说明**：嘉立创 EDA 专业版 `4.1.123` 实机已核验 `0.2.5` 安装、体检、报价与双画布圆形定位；升级后若小窗卡在 `检测中`，存好工程并重新打开工程窗口可恢复。2026-12-25 在 `CircuitGuard-6fae197-RC.zip` 覆盖安装 `0.2.5` 后完成冷启动小窗在线补验（`Case-01` 隔离副本，Sidecar 运行 `6fae197` 源码；DeepSeek `deepseek-chat` 只读审计对话 3 轮完成 4 项工具调用并返回 `ByteIdentical=true`；嘉立创开放平台 5 片 2 层约 `5.33 × 3.05 cm` 绿油与白油对照均返回 PCB 预估 ¥22.00、单板 BOM ¥11.76、5 片批量 BOM ¥58.81，`C20504437` 缺料且未复现白油计价错误；4 个工程文件 SHA-256 不变，小窗与开放平台专项回归 `26/26` 通过；金额与库存为实测当时返回值，在线对话与报价需自备凭据，仅查询未下单），详见[在线补验记录](docs/STABILITY_025.md#6fae197-封版覆盖安装后的在线补验)。扩展包详见 [GitHub Release `v0.2.5`](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5)（可直接下载 [`circuitguard-eda-assistant-0.2.5.eext`](https://github.com/IUaena-CC/circuitguard-eda/releases/download/v0.2.5/circuitguard-eda-assistant-0.2.5.eext)，亦可在源码目录执行 `npm run build:ext` 本地构建）；[GitHub Release `v0.2.3` (`circuitguard-eda-assistant-0.2.3.eext`)](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 仅属历史发布归档。核验记录见 [`docs/STABILITY_025.md`](docs/STABILITY_025.md)，详细说明见 [extensions/circuitguard-jlc-ext/README.md](extensions/circuitguard-jlc-ext/README.md)。
 
 <table>
   <tr>
@@ -105,7 +151,7 @@ M5 在 `b894c1d` 上重新导出原理图和 PCB。两个问题涉及 C1、U2、
 ### 3 步接入嘉立创 EDA 专业版
 
 1. **启动本机 Sidecar 后端**：双击仓库根目录 [`start-circuitguard-sidecar.cmd`](start-circuitguard-sidecar.cmd)（或终端运行 `npm run serve`），默认监听 `http://127.0.0.1:18432`（支持浏览器打开 `http://127.0.0.1:18432/preview` 独立预览）。
-2. **导入 `.eext` 扩展**：先使用本地封版包或运行 `npm run build:ext` 生成新版扩展。在嘉立创 EDA 专业版 `4.1.123` 点击 **高级 → 扩展管理器 → 导入**，选择 `circuitguard-eda-assistant-0.2.5.eext`。
+2. **导入 `.eext` 扩展**：从 [GitHub Release `v0.2.5`](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5) 下载 [`circuitguard-eda-assistant-0.2.5.eext`](https://github.com/IUaena-CC/circuitguard-eda/releases/download/v0.2.5/circuitguard-eda-assistant-0.2.5.eext)（或在源码根目录运行 `npm run build:ext` 生成于 `extensions/circuitguard-jlc-ext/build/circuitguard-eda-assistant-0.2.5.eext`）。在嘉立创 EDA 专业版 `4.1.123` 点击 **高级 → 扩展管理器 → 导入**，选择 `circuitguard-eda-assistant-0.2.5.eext`。
 3. **授权并呼出小窗**：在扩展管理器进入 **已安装 → CircuitGuard AI 防烧板助手 → 配置 → 允许外部交互**，打开工程并打开任意原理图或 PCB 图页后，点击顶部菜单 **CircuitGuard → 打开 AI 防烧板助手小窗** 即可使用。
 
 ### 小窗与引擎新增工程闭环能力
@@ -120,7 +166,7 @@ M5 在 `b894c1d` 上重新导出原理图和 PCB。两个问题涉及 C1、U2、
 
 ### 1. 一键安装渐进式 Skill（`SKILL.md` + 5 大按需领域模块）
 
-> 评审本地候选 ZIP 时，公开 GitHub `main` 尚未同步 `0.2.5` 新版；如需测试候选版 Skill，请直接从已解压 `circuitguard-eda/` 目录复制 `SKILL.md` 与 `references/` 到目标宿主的 `skills/circuitguard/` 目录。公开同步后可使用下方一键安装命令：
+> 支持直接通过下方一键命令从 GitHub 安装；在离线环境或使用离线源码包时，也可直接从 `circuitguard-eda/` 目录复制 `SKILL.md` 与 `references/` 到目标宿主的 `skills/circuitguard/` 目录：
 
 ```bash
 # 方式 A：npx skills 跨宿主一键安装（Claude Code / Codex / Cursor / Windsurf / Trae）
@@ -169,7 +215,7 @@ curl -fsSL https://raw.githubusercontent.com/IUaena-CC/circuitguard-eda/main/scr
 > **环境要求**：Node.js `22.18+（22.x）或 23.6+，推荐 24 LTS`（零第三方运行时依赖）；如需跑画布高亮与自动修复真机闭环，需安装嘉立创 EDA 专业版桌面客户端 **`v4.1.118+`**（已验证于 `lceda-pro 4.1.123.e61f456f`）。
 
 ```bash
-# 1. 在本次候选源码 ZIP 解压后的 circuitguard-eda 目录逐行运行（纯离线，兼容 PowerShell 5.1 / cmd / bash）
+# 1. 在源码根目录逐行运行。首次安装依赖可能需要联网，安装后的自检可离线执行
 npm ci
 npm run typecheck
 npm run preflight
@@ -252,7 +298,7 @@ flowchart TD
 
 ## 八、8 套标准可运行测试工程与定量验收
 
-> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，最新报告见 [`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）；最终全量 `199/199`、独立源码 ZIP 离线 `188/188`，Case-03 连续 `3/3`，归档工具专项 `31/31`。
+> 全部 **8 套工程、24 个源文件（`.esch2` / `.epcb2` / `.epan2`）** 已按样例同层 `ALL.display` 补齐 `DRC` / `PROHIBITEDREGION` / `PARTITION` 与现有空串 `preferenceConfig`，通过严格校验 `npm run verify:strict`（**0 错误、19 警告**，最新报告见 [`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）；`ae64a5b` 终审回归记录全量 `199/199`、独立源码 ZIP 离线 `188/188`，Case-03 连续 `3/3`，归档工具专项 `31/31`。
 
 | 案例 ID | 工程目录 | 场景类型 | 核心缺陷 / 边界条件 | 验证结果（机检断言） |
 | --- | --- | --- | --- | --- |
@@ -334,14 +380,16 @@ node bin/circuitguard.mjs gerber-check examples/02_typec_i2c_power_track tmp/ger
 
 # 嘉立创开放平台供应链报价 + 本地 Sidecar 与扩展打包
 node bin/circuitguard.mjs quote examples/02_typec_i2c_power_track --qty 5 --html tmp/quote02.html
-npm run serve
 npm run build:ext
 
-# 全量测试（最终 199 项通过；归档工具 31 项通过）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
+# 全量测试（ae64a5b 归档记录 199 项通过；归档工具 31 项通过）需要已启动的嘉立创 EDA 专业版及可用器件库。仅离线测试用 npm run test:offline
 npm run typecheck
 npm run verify:strict
 npm run verify:eprj3
 npm test
+
+# 另开终端启动本机服务，使用小窗期间请保持运行
+npm run serve
 ```
 
 </details>
@@ -440,12 +488,12 @@ circuitguard-eda/
 - [x] **历史多模型评测存档（`8b3455d` 旧版 6 例）**：保留旧版源码（`8b3455d`）下 11 家厂商 6 组旧用例 66/66 历史日志归档（不代表当前版本）
 - [x] **可视化展示与工程化**：真机 Before/After 标记对比截图、GitHub Pages 在线展厅、单文件无外链 HTML 报告与 GitHub Actions 自动化 CI 上线
 - [x] **真实开源板体检与多宿主实测（`A1`）**：完成 6 块真实公开 `.eprj3` / `.epro2` 开源板体检与矢量 SVG 输出（[`docs/REAL_WORLD_SHOWCASE.md`](docs/REAL_WORLD_SHOWCASE.md)）、历史宿主实测报告（[`docs/HOST_INTEGRATION_REPORT.md`](docs/HOST_INTEGRATION_REPORT.md)，历史 Claude Code / Antigravity 记录保留；本轮使用 Codex CLI 与 Antigravity CLI 复验见 [A1 本轮报告](docs/HOST_INTEGRATION_025.md)，旧版 Case-01 自动换料已被现版安全修订调整为人工复核）及本版演示脚本（[`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)）
-- [x] **历史参赛演示视频与 `v0.2.3 .eext` 发布包**：已完成 1080p 演示视频并发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)、发布 `v0.2.3 .eext` 悬浮小窗与 `open.jlc.com` 计价/库存核验（上述发布包与视频均属历史版本，**尚未发布新版**）
+- [x] **历史参赛演示视频与 `v0.2.3 .eext` 发布包**：已完成 1080p 演示视频并发布于 [Bilibili (BV1NwCbz2EjN)](https://www.bilibili.com/video/BV1NwCbz2EjN/)、发布 `v0.2.3 .eext` 悬浮小窗与 `open.jlc.com` 计价/库存核验（上述发布包与视频均属历史版本归档）
 - [x] **PCB 几何工艺评分 + 覆铜重建 + Gerber 闸门 + PDF 直读 + 渐进式 Skill**：上线 8 项 PCB 几何工艺检查、Gate 3 覆铜重建、离线 Gerber 一致性校验、零依赖 PDF 手册 Layout Guidelines 提取、`SKILL.md + references/` 渐进模块与一键安装脚本
 - [x] **安全边界修订、严格首关与有界原生布线加固（历史 `b894c1d` → `93d9f89` → 最新 `89387b4`）**：默认隔离副本试修、单板严格校验、`Case-01` 人工复核与 `Case-01B`/`01C` 拆分、五重门禁首关切换严格 `format validate` 并完成 M4 Case-02 `87/87`、Case-03 `98/98` 全板 ID 严格一致复验（[`docs/M4_MICRO_TRACE.md`](docs/M4_MICRO_TRACE.md)）；`89387b4` 新增有界原生布线重试，Case-03 连续 `3/3` 五门禁全过，8 工程 24 源文件通过 `npm run verify:strict`（0 错误 19 警告，[`docs/reports/strict-89387b4.json`](docs/reports/strict-89387b4.json)）
 - [x] **A2 最新同版实测达标（`89387b4`）**：12 家 × 7 例在 `89387b4` 引擎上完成归档，原始 12 家调度 `60/84`（8 家完整；智谱原网关 7 次 HTTP 503；Anthropic 3 例 HTTP 400；Gemini/Qwen 各 7 项 HTTP 403 计入分母）；智谱经已配置 TokenHub 完整七例 `7/7` 整套替换后选定首轮 `67/84`；Anthropic 定向复测第 1 轮 `2/3`、第 2 轮 `3/3` 累计 `7/7`；最终 `70/84`、10 家完整 `7/7`。[89387b4 逐厂商日志、实测型号和复现步骤](benchmarks/89387b4/README.md) · [selection.json](benchmarks/89387b4/attempts/selection.json)（历史录像基线 [`93d9f89`](benchmarks/93d9f89/README.md) 与历史 [`8a63201`](benchmarks/8a63201/README.md) 各自单独归档）
-- [x] 本地封装扩展 0.2.5（可复现打包采用 LF 规范化、SHA-256 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`，与旧实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 仅换行不同且已独立重建 SHA 相同），并完成 `ae64a5b` / `89387b4` 全新 9 份真实多窗口连续录屏精剪成片（总时长 `04:27`、静音底部单行克制中文字幕、无合成旁白/假动画、零复用旧画面；涵盖 Case-01 扩展高亮、Case-03 隔离五门禁修复与前后对比、M4+Case-05A 回滚、两宿主只读 MCP 边界及 `89387b4` `60/84→67/84→70/84` 实跑核验，详见 [`docs/DEMO_RECORDING_025.md`](docs/DEMO_RECORDING_025.md)；此前 `93d9f89` 的 `03:42` 与 `03:05` 合成旁白视频退为历史存档）。
-- [ ] 推送公开仓库、发布新版扩展与最新成片视频并完成赛事提交（当前未推送，发布待用户）。
+- [x] **`v0.2.5` 扩展封装与 `ae64a5b` 实录归档**：完成 `0.2.5` 扩展可复现打包（LF 规范化，[`eext-repro-evidence.json`](docs/reports/eext-repro-evidence.json) 记录 SHA-256 `7815B943BC7DF09AB407C0A7D7DE16DE0274930B27E66358830F312EC556B301`，与早期实装 `8D4722E8D4EE9AADDC068C01775797CA2507EA5226D3B3C17F07494FCF6D28AF` 仅换行不同且已独立重建 SHA 相同；扩展包入口见 [GitHub Release `v0.2.5`](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5)），并完成 `ae64a5b` / `89387b4` 全新 9 份真实多窗口连续录屏精剪成片（总时长 `04:27`、静音底部单行克制中文字幕、无合成旁白/假动画、零复用旧画面；涵盖 Case-01 扩展高亮、Case-03 隔离五门禁修复与前后对比、M4+Case-05A 回滚、两宿主只读 MCP 边界及 `89387b4` `60/84→67/84→70/84` 实跑核验，该成片未随 `v0.2.5` Release 提供，详见 [`docs/DEMO_RECORDING_025.md`](docs/DEMO_RECORDING_025.md)；此前 `93d9f89` 的 `03:42` 与 `03:05` 合成旁白视频退为历史存档）。
+- [ ] **`04:27` 演示成片公开托管**：`v0.2.5` Release 仅附 `.eext` 扩展包，`ae64a5b` 实录成片暂未随发布提供，待后续单独决定公开渠道（历史 `02:18` 演示视频仍保留于 [Bilibili `BV1NwCbz2EjN`](https://www.bilibili.com/video/BV1NwCbz2EjN/)）。
 
 
 本机 Sidecar 默认绑定回环地址。若经非回环地址使用，或由 file/null 等不透明浏览器来源访问，请配置 `CIRCUITGUARD_SIDECAR_TOKEN`，在小窗设置中填同一令牌，并重启服务后刷新。本机原生 EDA 通常无需令牌。不要向公网暴露未经保护的服务。

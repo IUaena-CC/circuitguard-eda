@@ -8,6 +8,7 @@ import { computeProjectDigest } from '../src/fixer/snapshot.ts';
 import { runFiveGateVerification } from '../src/fixer/verifier.ts';
 import { resolveEprj3Project } from '../src/parser/hsg-builder.ts';
 import { executeVerifyFiveGates } from '../src/tools/registry.ts';
+import { copyFixtureDir as copyDir } from './helpers/copy-fixture-dir.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const case01bSrc = path.join(repoRoot, 'examples', '01b_feedback_only');
@@ -17,10 +18,6 @@ function makeTempDir(t, prefix = 'cg-erc-ready-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
-}
-
-function copyDir(src, dst) {
-  fs.cpSync(src, dst, { recursive: true });
 }
 
 function normPath(p) {

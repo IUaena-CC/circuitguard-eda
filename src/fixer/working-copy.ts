@@ -22,16 +22,25 @@ export function copyProjectToEmptyDir(source: string, destination: string): void
   if (contains(src, dst) || contains(dst, src)) {
     throw new Error('Source and working copy must be separate, non-overlapping directories');
   }
-  if (fs.existsSync(dst) && (!fs.statSync(dst).isDirectory() || fs.readdirSync(dst).length)) {
+  const destinationExists = fs.existsSync(dst);
+  if (destinationExists && (!fs.statSync(dst).isDirectory() || fs.readdirSync(dst).length)) {
     throw new Error('Working copy destination must be new or empty. Existing files were preserved.');
   }
-  fs.cpSync(src, dst, {
+  const options = {
     recursive: true,
     force: false,
     errorOnExist: true,
-    filter: (entry) => {
+    filter: (entry: string) => {
       if (fs.lstatSync(entry).isSymbolicLink()) throw new Error('Cannot isolate a linked project entry: ' + entry);
       return true;
     },
-  });
+  };
+  if (!destinationExists) {
+    fs.cpSync(src, dst, options);
+    return;
+  }
+  // Node 24.24.0 with errorOnExist rejects an already-existing (empty) root, so copy each top-level entry instead.
+  for (const entry of fs.readdirSync(src)) {
+    fs.cpSync(path.join(src, entry), path.join(dst, entry), options);
+  }
 }

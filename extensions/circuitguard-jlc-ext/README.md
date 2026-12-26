@@ -1,13 +1,20 @@
-# CircuitGuard AI 防烧板助手（嘉立创 EDA 专业版扩展）
+# CircuitGuard AI 防烧板助手（嘉立创 EDA 专业版扩展 `v0.2.5`）
+
+> **获取 v0.2.5**
+> - [GitHub Release v0.2.5](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5)
+> - [下载 circuitguard-eda-assistant-0.2.5.eext](https://github.com/IUaena-CC/circuitguard-eda/releases/download/v0.2.5/circuitguard-eda-assistant-0.2.5.eext)
+> - [下载同版源码 ZIP](https://github.com/IUaena-CC/circuitguard-eda/archive/refs/tags/v0.2.5.zip)（Sidecar 需要与扩展同版本的源码）
+> - Release 只附带 `.eext`，`04:27` 实录视频未随发布提供。[v0.2.3](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.3) 仅属历史版本。
 
 本扩展将 CircuitGuard 的 **跨手册防烧板体检 · 原理图/PCB 双向飞镜定位 · AI 对话与五重门禁事务修图 · 嘉立创开放平台实时报价/SMT 库存核验** 直接嵌入嘉立创 EDA 专业版悬浮小窗中。
 
-默认开启隔离试修，使用已保存的工程文件。先在编辑器保存所需变更。多板、多图页或关联缺失的工程仅供审查。`MANUAL_REVIEW_REQUIRED` 表示仍需人工决定，`ROLLBACK_SAFE` 表示本次修改已撤回。升级时请同时使用本地重新打包的扩展和同一份源码启动的 Sidecar。
+默认开启隔离试修，使用已保存的工程文件。先在编辑器保存所需变更。多板、多图页或关联缺失的工程仅供审查。`MANUAL_REVIEW_REQUIRED` 表示仍需人工决定，`ROLLBACK_SAFE` 表示本次修改已撤回。请让安装的扩展包与启动 Sidecar 的源码保持同一版本。
 
 ## 快速上手（3 步）
 
-1. **启动本机 Sidecar 服务**（在 `circuitguard-eda` 仓库根目录）：
-   - 双击根目录下的 `start-circuitguard-sidecar.cmd`，或在终端运行：
+1. **启动本机 Sidecar 服务**
+   - 推荐安装 Node.js 24。解压同版源码 ZIP，进入含 `package.json` 的目录，首次安装运行 `npm ci`。
+   - 双击根目录下的 `start-circuitguard-sidecar.cmd`，或运行以下命令并保持终端打开。
      ```bash
      npm run serve
      ```
@@ -15,7 +22,8 @@
    - 大模型 API Key 与嘉立创开放平台 `JLC_OPEN_SECRET_KEY` 仅留在本地 `.env` 中，绝不会打包进 `.eext` 前端插件。
 
 2. **导入扩展包（嘉立创 EDA 专业版 4.1.123）**：
-   - 构建 `.eext`：在仓库根目录运行 `npm run build:ext`（产物位于 `extensions/circuitguard-jlc-ext/build/circuitguard-eda-assistant-0.2.5.eext`）。
+   - **直接下载（推荐）**：从 [GitHub Release `v0.2.5`](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5) 下载 [`circuitguard-eda-assistant-0.2.5.eext`](https://github.com/IUaena-CC/circuitguard-eda/releases/download/v0.2.5/circuitguard-eda-assistant-0.2.5.eext)（`v0.2.3` 仅属历史版本）。
+   - **源码本地构建**：在仓库根目录运行 `npm run build:ext`（产物位于 `extensions/circuitguard-jlc-ext/build/circuitguard-eda-assistant-0.2.5.eext`）。
    - 在嘉立创 EDA 专业版顶部点击 **高级 → 扩展管理器 → 导入**，选择上述 `.eext` 文件。
 
 3. **开启「允许外部交互」并打开小窗**：
@@ -78,7 +86,7 @@
 - 报价与库存：先使用本地规格，再查询实时库存；仅供参考，不自动下单。
 - AI 工具进度与取消：显示工具调用进度；取消仅针对只读审计，不会改动工程。
 - ERC：在隔离副本中运行，不修改原工程。
-- 安装：构建 `.eext` 后，菜单 **高级 → 扩展管理器 → 导入**。
+- 安装：从 [GitHub Release `v0.2.5`](https://github.com/IUaena-CC/circuitguard-eda/releases/tag/v0.2.5) 下载 [`circuitguard-eda-assistant-0.2.5.eext`](https://github.com/IUaena-CC/circuitguard-eda/releases/download/v0.2.5/circuitguard-eda-assistant-0.2.5.eext) 或运行 `npm run build:ext` 本地构建后，菜单 **高级 → 扩展管理器 → 导入**。
 
 [0.2.5 真机验收](../../docs/STABILITY_025.md)。
 

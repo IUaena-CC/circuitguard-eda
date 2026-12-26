@@ -17,6 +17,7 @@ import {
   verifyReleaseEvidence,
   verifyReleaseEvidenceRecords,
 } from '../scripts/check-release-evidence.mjs';
+import { copyFixtureDir } from './helpers/copy-fixture-dir.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const LEGACY_BASE_PROVIDER_IDS = Object.freeze([
@@ -1378,7 +1379,7 @@ test('verifies real historical 93d9f89 repository archive via explicit --revisio
   const withCopiedHistoricalArchive = (fn) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-real-93d9f89-'));
     try {
-      fs.cpSync(PREVIOUS_ARCHIVE_DIR, tmpDir, { recursive: true });
+      copyFixtureDir(PREVIOUS_ARCHIVE_DIR, tmpDir);
       return fn(tmpDir);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1486,7 +1487,7 @@ test('verifies real 89387b4 repository archive without hardcoded failure or rete
   const withCopiedRealArchive = (fn) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-real-latest-'));
     try {
-      fs.cpSync(archiveDir, tmpDir, { recursive: true });
+      copyFixtureDir(archiveDir, tmpDir);
       return fn(tmpDir);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

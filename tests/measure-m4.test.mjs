@@ -24,6 +24,7 @@ import {
   selectDeterministicSampleTracks,
   validateLiveDump,
 } from '../scripts/measure-m4.mjs';
+import { copyFixtureDir } from './helpers/copy-fixture-dir.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const SCRIPT_PATH = path.join(REPO_ROOT, 'scripts', 'measure-m4.mjs');
@@ -882,9 +883,7 @@ test('runM4Measurement manages temp copies, preserves examples, cleans up create
 
     // 2. Temp fixture repo with re-injected 0.01mil micro-segment verifies automatic get(id) probe & strictBoardParity=false.
     for (const folder of [CASE_SPECS['02'].folder, CASE_SPECS['03'].folder]) {
-      fs.cpSync(path.join(REPO_ROOT, 'examples', folder), path.join(tmpMicroRepo, 'examples', folder), {
-        recursive: true,
-      });
+      copyFixtureDir(path.join(REPO_ROOT, 'examples', folder), path.join(tmpMicroRepo, 'examples', folder));
     }
     const microPcbPath = path.join(tmpMicroRepo, 'examples', CASE_SPECS['02'].folder, 'pcb', 'pcb1.epcb2');
     const rawMicroPcb = fs.readFileSync(microPcbPath, 'utf8');

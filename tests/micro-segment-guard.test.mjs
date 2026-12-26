@@ -12,6 +12,7 @@ import {
   isVerifiedEditorVersion,
   pruneVerifiedCase02PadMicroSegments,
 } from '../scripts/build-benchmarks/micro-segment-guard.mjs';
+import { copyFixtureDir } from './helpers/copy-fixture-dir.mjs';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..');
 const CASE02_DIR = path.join(REPO_ROOT, 'examples', '02_typec_i2c_power_track');
@@ -140,7 +141,7 @@ test('Case-02 verified micro-stub 9fc03f4a8f7c0b06 is pruned byte-cleanly and re
   const injectedPcb = normalizedPcb.replace(CASE02_ANCHOR, CASE02_ANCHOR + eol + CASE02_MICRO_REC);
   const tmpProjDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cg-case02-reinject-'));
   t.after(() => fs.rmSync(tmpProjDir, { recursive: true, force: true }));
-  fs.cpSync(CASE02_DIR, tmpProjDir, { recursive: true });
+  copyFixtureDir(CASE02_DIR, tmpProjDir);
   const tmpPcbFile = path.join(tmpProjDir, 'pcb', 'pcb1.epcb2');
   fs.writeFileSync(tmpPcbFile, injectedPcb, 'utf8');
 
